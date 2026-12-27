@@ -1,0 +1,9 @@
+# HACF per-project selections: team defaults only (tracked; never shipped or overwritten).
+openrig:
+  id_prefix: OPR
+code_graph:
+  backend: codebase-memory-mcp
+data:
+  guard: "on"
+  project_id: eta-chemkit
+  paths: ["tests/fixtures/**"]

@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+# HACF pre-commit hook — block forbidden internal paths, then lint (installed by HACF-install.sh)
+# Ruff gets --force-exclude, so a staged file the project's ruff config excludes is not linted.
+# `git config hacf.lint false` skips the lint step; the forbidden-path block and the lore origin
+# gate still run. `git config --add hacf.forbiddenPath <prefix>` forbids one more path prefix.
+# An accident guard, not a security boundary: `git commit --no-verify` skips this hook.
+# `git config hacf.homePaths refuse` (or `warn`) checks the lines a commit adds for this machine's home
+# path (a home root, the Linux or macOS one, followed by your login name, or $HOME) and never prints it; unset, the check
+# prints nothing and starts no process. `git config --add hacf.homePathAllow <path-prefix>` excuses
+# the files under a literal path prefix. The check code is the branch's own tree.
+# The data guard (adopted repos only) is early feedback; the pre-push guard is the boundary, and merge, cherry-pick, rebase and am do not run this hook.
+set -euo pipefail
+
+list_file=$(mktemp)
+blob_file=$(mktemp)
+staged_graph=""
+trap 'rm -f -- "$list_file" "$blob_file" ${staged_graph:+"$staged_graph"}' EXIT
+# git writes each NUL-separated list to $list_file first, so a failing git blocks the commit
+# (set -e does not see a failure inside a process substitution).
+
+# --- Block internal/forbidden files (agent_safeguards_setup PRD) ---
+# Define directories you want strictly blocked from version control. Each prefix is literal.
+prefixes=("spec/process/")
+rc=0
+git config -z --get-all hacf.forbiddenPath </dev/null >"$list_file" || rc=$?
+if [[ $rc -gt 1 ]]; then  # 1: the key is unset
+    echo "❌ COMMIT BLOCKED! git could not read hacf.forbiddenPath (exit $rc)."
+    exit 1
+fi
+while IFS= read -r -d '' prefix; do
+    if [[ -n $prefix ]]; then
+        prefixes+=("$prefix")
+    fi
+done <"$list_file"
+
+# Records are "status NUL path NUL", with two paths (old, new) for a rename or copy.
+git diff --cached --name-status -z -M --ignore-submodules=none >"$list_file"
+graph_staged=false
+while IFS= read -r -d '' status; do
+    IFS= read -r -d '' file
+    if [[ $status == [RC]* ]]; then
+        IFS= read -r -d '' file  # only the new path is checked
+    fi
+    if [[ $status == D* ]]; then  # removing a forbidden file is the fix
+        continue
+    fi
+    for prefix in "${prefixes[@]}"; do
+        if [[ $file == "$prefix"* ]]; then
+            printf -v quoted '%q' "$file"
+            echo "❌ COMMIT BLOCKED!"
+            echo "Error: You are trying to commit a forbidden internal file:"
+            echo "  -> $quoted"
+            echo "Please unstage this file by running: git restore --staged -- $quoted"
+            exit 1
+        fi
+    done
+    if [[ $file == lore_hypergraph.yml ]]; then
+        graph_staged=true
+    fi
+done <"$list_file"
+
+# --- Data guard: only a repo that has adopted it ---
+# Adoption is a root SOURCES.yml that declares the hacf.sources schema, in the index or HEAD. git
+# and grep pick the candidates (a copy that mentions hacf.sources/) and hyper_data.py decides. A
+# repo with no such copy prints nothing and starts no python3.
+# mentions <blob id>: 0 the blob mentions hacf.sources/, 1 it does not, else git or grep failed.
+mentions() {
+    local status=0
+    git cat-file blob "$1" >"$blob_file" || status=$?
+    if [[ $status -ne 0 ]]; then
+        if [[ $status -eq 1 ]]; then  # 1 means "no mention": a git failure must not read as it
+            status=128
+        fi
+        return "$status"
+    fi
+    grep -qF 'hacf.sources/' "$blob_file"
+}
+adopted=false
+blobs=""
+rc=0
+git ls-files -s -z -- SOURCES.yml >"$list_file" || rc=$?
+if [[ $rc -eq 0 ]]; then
+    while IFS= read -r -d '' record; do  # "mode id stage<TAB>path"
+        read -r file_mode oid _ <<<"${record%%$'\t'*}"
+        if [[ ${record#*$'\t'} == SOURCES.yml && $file_mode != 160000 ]]; then
+            blobs+=" $oid"
+        fi
+    done <"$list_file"
+    git rev-parse -q --verify HEAD >/dev/null || rc=$?  # 1: no commit yet
+    if [[ $rc -eq 0 ]]; then
+        git ls-tree -z HEAD -- SOURCES.yml >"$list_file" || rc=$?
+        if [[ $rc -eq 0 ]]; then
+            while IFS= read -r -d '' record; do  # "mode type id<TAB>path"
+                read -r _ kind oid <<<"${record%%$'\t'*}"
+                if [[ ${record#*$'\t'} == SOURCES.yml && $kind == blob ]]; then
+                    blobs+=" $oid"
+                fi
+            done <"$list_file"
+        fi
+    elif [[ $rc -eq 1 ]]; then
+        rc=0
+    fi
+fi
+if [[ $rc -eq 0 ]]; then
+    for oid in $blobs; do
+        found=0
+        mentions "$oid" || found=$?
+        if [[ $found -eq 0 ]]; then
+            adopted=true
+            break
+        elif [[ $found -ne 1 ]]; then
+            rc=$found
+            break
+        fi
+    done
+fi
+if [[ $rc -ne 0 ]]; then
+    echo "❌ COMMIT BLOCKED!"
+    echo "Error: git could not tell whether this repo has adopted the data guard (exit $rc)."
+    exit 1
+fi
+if [[ $adopted == true ]]; then
+    if [[ ! -f .agents/scripts/hyper_data.py ]]; then
+        if [[ $(git config --local --get hacf.dataGuard </dev/null || true) == off ]]; then
+            echo "⚠️  data guard off (git config --local hacf.dataGuard)"
+        else
+            echo "❌ COMMIT BLOCKED!"
+            echo "Error: SOURCES.yml is tracked but .agents/scripts/hyper_data.py is missing: upgrade the HACF kit, or: git config --local hacf.dataGuard off"
+            exit 1
+        fi
+    else
+        rc=0
+        # exit 3 (cannot tell) BLOCKS here, unlike the lore gate's rc 3 below.
+        report=$(python3 -B .agents/scripts/hyper_data.py check --staged </dev/null 2>&1) || rc=$?
+        if [[ -n $report ]]; then
+            printf '%s\n' "$report"
+        fi
+        if [[ $rc -ne 0 ]]; then
+            echo "❌ COMMIT BLOCKED!"
+            if [[ $rc -eq 1 ]]; then
+                echo "Error: the data guard refused this commit (above)."
+            else
+                echo "Error: the data guard could not run (exit $rc)."
+            fi
+            exit 1
+        fi
+    fi
+fi
+
+# --- Home-path check: only a clone that sets hacf.homePaths (unset: no output, no process) ---
+# refuse blocks the commit on a hit, warn prints the hits and goes on. Switch on, and a scanner
+# that is missing or exits with anything but 0 or 1 blocks the commit, as the data guard does.
+rc=0
+home_paths=$(git config --get hacf.homePaths </dev/null) || rc=$?
+if [[ $rc -gt 1 ]]; then  # 1: the key is unset
+    echo "❌ COMMIT BLOCKED! git could not read hacf.homePaths (exit $rc)."
+    exit 1
+elif [[ $rc -eq 0 ]]; then
+    if [[ $home_paths == refuse || $home_paths == warn ]]; then
+        rc=0
+        report=$(python3 -B .agents/scripts/hyper_scans.py home-paths --staged </dev/null 2>&1) || rc=$?
+        if [[ $rc -gt 1 ]]; then
+            echo "❌ COMMIT BLOCKED! The home-path check could not run (exit $rc); fix it, or: git config --unset hacf.homePaths"
+            exit 1
+        fi
+        if [[ $rc -eq 1 ]]; then
+            printf '%s\n' "$report"
+            if [[ $home_paths == refuse ]]; then
+                echo "❌ COMMIT BLOCKED! An added line holds this machine's home path (above). Remove it, or excuse a fixture: git config --add hacf.homePathAllow <path-prefix>"
+                exit 1
+            fi
+            echo "⚠️  an added line holds this machine's home path (above); hacf.homePaths=warn lets the commit go"
+        fi
+    else
+        echo "⚠️  hacf.homePaths=$home_paths is not refuse or warn; the home-path check did not run"
+    fi
+fi
+
+# --- Lore origin gate: the staged graph holds no new, changed or revived user-decision node ---
+if [[ $graph_staged == true && -f .agents/scripts/hyper_lore.py ]]; then
+    staged_graph=$(mktemp)
+    git show :lore_hypergraph.yml >"$staged_graph"
+    rc=0
+    report=$(python3 -B .agents/scripts/hyper_lore.py validate --origin-gate --against HEAD \
+        --graph "$staged_graph" </dev/null 2>&1) || rc=$?
+    if [[ $rc -eq 3 ]]; then  # git cannot tell: warn, do not block
+        reason=$(sed -n 's/^origin gate: unknown (\(.*\))$/\1/p' <<<"$report")
+        echo "⚠️  origin gate unknown: ${reason:-$report}"
+    elif [[ $rc -ne 0 ]]; then
+        printf '%s\n' "$report"
+        echo "❌ COMMIT BLOCKED!"
+        if [[ $rc -eq 1 ]]; then
+            echo "Error: the staged lore_hypergraph.yml fails validate --origin-gate (above)."
+        else
+            echo "Error: the origin gate could not run (exit $rc) on the staged lore_hypergraph.yml."
+        fi
+        exit 1
+    fi
+fi
+
+# --- Lint switch: `git config hacf.lint false` skips the lint step (unset or any other value: on) ---
+if [[ $(git config --get hacf.lint </dev/null || true) == false ]]; then
+  echo "⚠️  lint skipped (git config hacf.lint=false)"
+  exit 0
+fi
+
+# --- Lint check: only the staged *.py files (added, copied or modified) ---
+py_files=()
+while IFS= read -r -d '' file; do
+    if [[ $file == *.py ]]; then
+        py_files+=("$file")
+    fi
+done < <(git diff --cached --name-only --diff-filter=ACM -z)
+
+if [[ ${#py_files[@]} -eq 0 ]]; then
+  exit 0
+fi
+
+# --- Resolve ruff: an existing .venv/bin/ruff, else ruff on PATH, else skip ---
+# Git runs this hook from the work-tree root, so only the root .venv is considered;
+# parent directories are never searched. The hook never installs, syncs or downloads.
+if [[ -x .venv/bin/ruff ]]; then
+  ruff=(.venv/bin/ruff)
+elif command -v ruff &>/dev/null; then
+  ruff=(ruff)
+else
+  echo "⚠️  ruff not found (.venv/bin/ruff or PATH) — skipping lint check. HACF never downloads ruff at commit time."
+  exit 0
+fi
+
+echo "🔍  ruff lint (${#py_files[@]} staged file(s))... using ${ruff[*]}"
+
+# ruff exits 1 for findings; any other non-zero exit means ruff itself could not run.
+rc=0
+"${ruff[@]}" check --force-exclude -- "${py_files[@]}" || rc=$?
+if [[ $rc -eq 1 ]]; then
+  echo "❌  Lint failed. Run: ${ruff[*]} check -- <staged files>"; exit 1
+elif [[ $rc -ne 0 ]]; then
+  echo "❌  ruff could not run (exit $rc): ${ruff[*]}"; exit 1
+fi
+
+rc=0
+"${ruff[@]}" format --check --force-exclude -- "${py_files[@]}" || rc=$?
+if [[ $rc -eq 1 ]]; then
+  echo "❌  Format check failed. Run: ${ruff[*]} format -- <staged files>"; exit 1
+elif [[ $rc -ne 0 ]]; then
+  echo "❌  ruff could not run (exit $rc): ${ruff[*]}"; exit 1
+fi
+
+echo "✅  Lint passed."

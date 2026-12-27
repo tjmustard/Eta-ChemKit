@@ -1,0 +1,13 @@
+# SOURCES.yml (hacf.sources/v1), written by hyper_data.py adopt.
+# Every verdict is `unknown` until someone checks the source's licence statement
+# (the dataset's landing page or the article's header), never the data file itself.
+schema: hacf.sources/v1
+entries:
+- glob: tests/fixtures/.gitkeep
+  verdict: own
+  provenance: Empty placeholder written by HACF's installer (v0.6.19) so the fixtures folder exists; no data.
+  checked:
+    by: orch-lead@hacf
+    'on': '2026-12-27'
+    how: the installer's own output; the file is empty
+  allow_overlap: true

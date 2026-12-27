@@ -1,0 +1,53 @@
+# Eta-ChemKit Living Master Plan
+
+## Project Objectives
+- Build `Eta-ChemKit` (`eta_chemkit`), a 100% user-owned, shared, deterministic foundation library, CLI (`eta-chem`), and CodeMode execution layer for computational chemistry, cheminformatics, and quantum chemistry job orchestration across the Eta ecosystem.
+- Eliminate duplicate chemical structure storage, 3D coordinate manipulation (including ring/macrocycle internal-coordinate scans), molecular mapping/overlay, pre/post-optimization validation, calculation logging, and external-engine runner scaffolding across Eta repositories (`Eta-RxnCat`, `Eta-TSOpt`, and future projects).
+- Serve as the single source of truth that downstream Eta repos depend on and request new shared primitives from, rather than reimplementing ad-hoc geometry or validation code locally.
+- Keep heavy standalone research repositories like `OIN-SMILES` separate for independent R&D, exposing them through optional lazy-loaded adapters in `eta_chemkit` without forcing their heavy backends onto downstream consumers.
+
+## Current Hypotheses & Architecture
+- **Stateless Three-Interface Architecture:** Expose three equivalent interfaces over a shared core engine:
+  1. Python SDK (`eta_chemkit`) for direct agent CodeMode script execution and import by other Eta repos.
+  2. Deterministic CLI (`eta-chem`) emitting structured JSON (`--json`) or human-readable tables, with lazy backend imports for low startup latency.
+  3. Agent Skill Manifest (`SKILL.md` + `API_REFERENCE.md`) for `eta-skills`, enabling agents to compose multi-step workflows in single Python scripts rather than chatty tool-call loops.
+- **Core + Optional Adapters Hub Topology (Decided):** `eta_chemkit` core holds canonical `ChemicalAsset` / `SystemState` models, reversible atom-index permutation tracking, 3D rigid transforms, internal-coordinate ring/macrocycle scan builders, molecular mapping/overlay, pre-flight and post-opt topology validation, standardized calculation logging, and external runner harnesses.
+- **External-Runner-Only Engine Boundary (Decided):** Never integrate code, model code, or weights for `PySCF`, `xTB`, `MACE`, or `UMA` into `eta_chemkit`. Every external engine is invoked exclusively through runner scripts calling externally installed binaries/environments.
+- **In-Ring Scan Strategy (Decided):** Support bond stretch/contract, angle expand/contract, and dihedral scans inside rings and macrocycles via temporary ring break + rebond metadata tracking, reversible atom renumbering (`i,j,k,l -> 1,2,3,4` and back), and double-ended/bidirectional Z-matrix construction rooted at the target internal coordinate, emitting explicit ring-closure strain/distance diagnostics.
+- **Three-Tier Post-Optimization Topology Diff (Decided):** Distinguish `IDENTICAL_INDEXED`, `EQUIVALENT_RELABELED` (e.g., harmless equivalent hydrogen swaps on methyl/cyclopentane groups, returning the `old_idx -> new_idx` permutation map as info/warning), and `CHEMICALLY_CHANGED` (broken/formed bonds, rearrangements, stereochemical inversion).
+- **Standardized `RunnerContract` & `CalculationRecord` (Decided):** All external engine runners share one Pydantic input/output envelope (scratch dir lifecycle, timeout, exit-code classification, provenance capture, energy/convergence/mode logging) and fail loudly with `MISSING_OPTIONAL_BACKEND` rather than silently falling back.
+
+## Actionable Steps
+- [ ] `v0.1.0`: Scaffold repository, `pyproject.toml`, `ChemicalAsset`, `IndexPermutation`, XYZ I/O, and `ChemKitError` taxonomy.
+- [ ] `v0.2.0`: Implement rigid transforms, Kabsch/SVD alignment, and conserved-core molecular mapping/overlay.
+- [ ] `v0.3.0`: Implement XYZ <-> Z-matrix round-tripping, reversible renumbering, and double-ended Z-matrix ring/macrocycle scan engine.
+- [ ] `v0.4.0`: Implement two-tier pre-flight validator and three-tier post-optimization topology diff.
+- [ ] `v0.5.0`: Implement `CalculationRecord` logging, `RunnerContract`, and external runners for `xTB`, `MACE`, `UMA`, and `PySCF`.
+- [ ] `v0.6.0`: Implement optional lazy adapters for `OIN-SMILES` and `RDKit`.
+- [ ] `v0.7.0`: Implement `eta-chem` CLI (`--json`) and `eta-skills` CodeMode manifest.
+- [ ] `v0.9.0`: Run full verification harness, license audit, and Linux/macOS CI matrix.
+- [ ] `v0.9.1`: Audit and migrate `Eta-RxnCat` to import shared primitives from `eta_chemkit`.
+- [ ] `v0.9.2`: Audit and migrate `Eta-TSOpt` to import shared primitives from `eta_chemkit`.
+- [ ] `v1.0.0`: Tag production release with frozen SDK/CLI/JSON contracts.
+
+## Known Constraints & Open Questions
+- **IP & Ownership Constraint (Hard):** `eta_chemkit` must be 100% user-owned. Do not build from or copy code out of `Eta_Scripts` due to partial Oregon State University ownership.
+- **License Constraint (Hard):** Strictly permissive open-source licenses (MIT, Apache-2.0, BSD-2/3-Clause). Zero copyleft dependencies in `eta_chemkit` (explicitly excluding ASE or GPL/LGPL libraries).
+- **External Engine Constraint (Hard):** Do not bundle code, models, or weights for `xTB`, `MACE`, `UMA`, or `PySCF`. All are called exclusively via runner scripts targeting externally installed environments.
+- **Runtime Constraint (Hard):** No MCP server runtime or background daemon. Must execute natively in local Python environments (`uv`/`micromamba`) on Linux and macOS.
+- **Extraction Order (Decided):** (1) `Eta-RxnCat`, (2) `Eta-TSOpt`, (3) `OIN-SMILES`.
+- **Open Question 1:** Final exact CLI flag naming conventions across `Eta-RxnCat` and `Eta-TSOpt` during `v0.9.1` and `v0.9.2` audits.
+
+## The Graveyard
+- **Monolithic Wrapper Architecture (Discarded 2026-12-27):** Initial concept framed `eta_chemkit` purely as an outer wrapper pulling `OIN-SMILES`, `Eta_Scripts`, and `Eta-RxnCat` together. Discarded because it leaves duplicate geometry/structure code scattered across Eta repos and creates tight coupling to heavy R&D dependencies. Replaced with the shared foundation core + external-runner hub topology.
+- **`Eta_Scripts` as Extraction Baseline / Upstream Source (Discarded 2026-12-27):** Excluded completely because `Eta_Scripts` has partial Oregon State University ownership and `eta_chemkit` must be 100% user-owned clean-room code.
+
+## Custom Commands
+- *No custom commands defined yet.*
+
+## Change Log
+- **2026-11-25:** Initialized Living Master Plan for `Eta-ChemKit`, scoped v1 objectives, added architectural critique, and recorded initial open questions.
+- **2026-12-27 (v2):** Pivoted architecture to a shared core foundation library + optional extras hub topology; locked v1 engines (`PySCF`, `xTB`, `MACE`/`UMA`); logged circular-dependency and `xTB` LGPL subprocess guardrails.
+- **2026-12-27 (v3):** Locked external-runner-only boundary; excluded `Eta_Scripts` due to partial OSU ownership; set extraction order to (1) `Eta-RxnCat`, (2) `Eta-TSOpt`, (3) `OIN-SMILES`.
+- **2026-12-27 (v4):** Expanded core scope to include ring/macrocycle internal-coordinate scans, molecular mapping/overlay, three-tier post-opt topology diffing (handling equivalent H-swaps), and standardized calculation logging.
+- **2026-12-27 (v5):** Packaged complete HACF handoff suite (`v0.1.0` through `v1.0.0` plus `v0.9.x` migration milestones).
