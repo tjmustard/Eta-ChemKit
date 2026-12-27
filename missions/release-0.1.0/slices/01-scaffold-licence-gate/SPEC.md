@@ -2,7 +2,7 @@
 id: OPR.0.1.0.1
 slice: 01-scaffold-licence-gate
 mission: release-0.1.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-27 against scaffold (hyper_scope slice create)"
 created: "2026-12-27"
@@ -10,7 +10,7 @@ intent: "Create the installable, MIT-licensed eta-chemkit package skeleton with 
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: [LICENSE, README.md, pyproject.toml, uv.lock, ".gitignore", src/eta_chemkit/__init__.py, src/eta_chemkit/core/__init__.py, tools/licence_gate.py, tests/test_licence_gate.py]

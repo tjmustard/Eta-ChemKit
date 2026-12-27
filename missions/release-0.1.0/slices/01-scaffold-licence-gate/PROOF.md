@@ -11,6 +11,7 @@ Every Proof contract item (OPEN-1 verdicts and the lock-derived licence table, `
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: licence gate exit 0, 25 tests pass, wheel built with PEP 639 metadata and 3 extras
+- proof/02-qa.md - qa PASS: audit reruns: gate rc=0, 25 tests pass, wheel MIT with 3 extras, LGPL synthetic rc=1
 
 ## Residue / caveats
 
