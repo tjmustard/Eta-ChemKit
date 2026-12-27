@@ -11,6 +11,7 @@ Every Proof contract item (oracle exit 0 with 32 tests, value semantics of Froze
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: oracle exit 0, 32 passed; full 57 passed; licence gate exit 0; model_construct override held
+- proof/02-qa.md - qa PASS: audit: oracle 32 passed rc 0; full 57 passed rc 0; licence gate rc 0; ledger core reconciled
 
 ## Residue / caveats
 

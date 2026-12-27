@@ -69,15 +69,45 @@ nodes:
       edges.member_of
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
   - src/eta_chemkit/core/elements.py
   - tests/test_core_asset.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    Core value-semantics primitives, error taxonomy and element table (slice OPR.0.1.0.2).
+    src/eta_chemkit/core/frozen.py: FrozenMap, a generic immutable Mapping that copies
+    its input into a private dict; __setitem__, __delitem__, __setattr__ and __delattr__
+    raise TypeError; equal to any Mapping with the same items; __hash__ is hash(tuple(sorted(items))),
+    cached; __reduce__ returns (FrozenMap, (dict,)); __copy__ returns self and __deepcopy__
+    deep-copies the data; its Pydantic core schema converts any Mapping to a dict
+    before validating it with the dict[K, V] schema, wraps the result in FrozenMap
+    and serialises as a plain dict. FrozenModel is a Pydantic BaseModel with frozen=True,
+    extra=forbid, strict=True; model_copy(update=...) re-validates via model_validate
+    of the merged field values (without update it returns Pydantic's copy), and model_construct
+    validates via model_validate (R7 override held, no fallback). src/eta_chemkit/core/errors.py:
+    ErrorCode, a StrEnum of 16 registered codes whose values equal their names (13
+    for v0.1.0, 3 reserved for v0.5.0); ERROR_CODES, the frozenset of their values;
+    ErrorPayload, a FrozenModel with seven fields (error_code, severity ERROR/WARNING/INFO,
+    message, offending_atom_indices, measured_value, expected_range, suggested_fix)
+    whose before-validator accepts an ErrorCode member or a registered string and
+    rejects anything else; ChemKitError, an Exception (not ValueError) built from
+    a payload or from keyword fields (both together raise TypeError), with args ==
+    (payload,) and str() == '[<code>] <message>'. src/eta_chemkit/core/elements.py:
+    SYMBOLS, a literal tuple of the 118 element symbols (index + 1 = Z, IUPAC 2016
+    names for 113, 115, 117, 118); symbol_to_z (canonical case only), z_to_symbol
+    (int 1-118, bool rejected) and normalise_symbol (strips whitespace, any case,
+    or an ASCII-digit Z) raise ChemKitError INVALID_ELEMENT on anything else. tests/test_core_asset.py
+    holds this slice's 32 tests.
+  inputs:
+  - data_type: Python mappings, keyword field values and element symbols or atomic
+      numbers passed by callers
+    external: python_caller
+  outputs:
+  - data_type: FrozenMap, FrozenModel base, ErrorCode/ERROR_CODES/ErrorPayload/ChemKitError
+      and the element lookup functions, imported by later core modules
+    external: eta_chemkit_core_api
   edges:
     depends_on: []
     implements: []
@@ -85,3 +115,8 @@ nodes:
     - eta_chemkit
   provenance:
     last_slice: OPR.0.1.0.2
+  review:
+    reviewed_at: '2026-12-27T22:04:07+00:00'
+    reviewed_by: audit:OPR.0.1.0.2
+    summary: patched description, inputs, outputs, files, edges.depends_on, edges.implements,
+      edges.member_of
