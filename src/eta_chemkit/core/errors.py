@@ -1,0 +1,74 @@
+"""The registered error taxonomy: codes, the structured payload and the one exception type."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import field_validator
+
+from eta_chemkit.core.frozen import FrozenModel
+
+
+class ErrorCode(StrEnum):
+    """Registered error codes. Values are literal strings equal to the member name (R15)."""
+
+    # v0.1.0
+    INVALID_ELEMENT = "INVALID_ELEMENT"
+    SYMBOL_NUMBER_MISMATCH = "SYMBOL_NUMBER_MISMATCH"
+    LENGTH_MISMATCH = "LENGTH_MISMATCH"
+    EMPTY_ASSET = "EMPTY_ASSET"
+    NON_FINITE_COORDINATE = "NON_FINITE_COORDINATE"
+    INVALID_MULTIPLICITY = "INVALID_MULTIPLICITY"
+    INVALID_CHARGE = "INVALID_CHARGE"
+    INVALID_BOND = "INVALID_BOND"
+    INVALID_ATOM_MAP = "INVALID_ATOM_MAP"
+    INVALID_PERMUTATION = "INVALID_PERMUTATION"
+    XYZ_PARSE_ERROR = "XYZ_PARSE_ERROR"
+    XYZ_WRITE_ERROR = "XYZ_WRITE_ERROR"
+    IO_ERROR = "IO_ERROR"
+    # reserved by the Master Handoff section 2 rule 5 for v0.5.0
+    MISSING_OPTIONAL_BACKEND = "MISSING_OPTIONAL_BACKEND"
+    SCF_FAILED = "SCF_FAILED"
+    TIMEOUT = "TIMEOUT"
+
+
+ERROR_CODES: frozenset[str] = frozenset(member.value for member in ErrorCode)
+
+
+class ErrorPayload(FrozenModel):
+    """The structured content of a ``ChemKitError``."""
+
+    error_code: str
+    severity: Literal["ERROR", "WARNING", "INFO"] = "ERROR"
+    message: str
+    offending_atom_indices: tuple[int, ...] = ()
+    measured_value: float | None = None
+    expected_range: str | None = None
+    suggested_fix: str | None = None
+
+    @field_validator("error_code", mode="before")
+    @classmethod
+    def _registered_code(cls, value: Any) -> Any:
+        if isinstance(value, ErrorCode):
+            return value.value
+        if isinstance(value, str) and value in ERROR_CODES:
+            return value
+        raise ValueError(f"unregistered error_code: {value!r}")
+
+
+class ChemKitError(Exception):
+    """Raised for every domain failure; subclasses ``Exception``, not ``ValueError`` (D-2)."""
+
+    payload: ErrorPayload
+
+    def __init__(self, payload: ErrorPayload | None = None, /, **fields: Any) -> None:
+        if payload is None:
+            payload = ErrorPayload(**fields)
+        elif fields:
+            raise TypeError("pass either a payload or keyword fields, not both")
+        self.payload = payload
+        super().__init__(payload)
+
+    def __str__(self) -> str:
+        return f"[{self.payload.error_code}] {self.payload.message}"

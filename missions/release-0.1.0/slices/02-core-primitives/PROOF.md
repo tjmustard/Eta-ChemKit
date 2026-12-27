@@ -6,10 +6,12 @@
 
 ## What this proves
 
-[Each Proof contract item, mapped to the artifact that demonstrates it]
+Every Proof contract item (oracle exit 0 with 32 tests, value semantics of FrozenMap and a FrozenModel holding one, model_copy raising and the model_construct override holding, the pinned 16-code list, the ChemKitError pickle and prefix, the 118-element table and INVALID_ELEMENT cases) is shown in proof/01-qa.md.
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: oracle exit 0, 32 passed; full 57 passed; licence gate exit 0; model_construct override held
+
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+No dependency added, so no new licence read. macOS is `unknown` (R-7). ruff is not installed in this environment, so the pre-commit lint is skipped by the hook.

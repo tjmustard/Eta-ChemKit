@@ -10,7 +10,7 @@ intent: "Build the value-semantics base (FrozenMap, FrozenModel), the registered
 depends_on: [OPR.0.1.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: core
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/core/frozen.py, src/eta_chemkit/core/errors.py, src/eta_chemkit/core/elements.py, tests/test_core_asset.py]
@@ -44,11 +44,11 @@ US12
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `src/eta_chemkit/core/frozen.py`: `FrozenMap` (generic `Mapping`, `__reduce__`, `__hash__`, `__eq__`, `__repr__`, Pydantic core schema via `__get_pydantic_core_schema__`) and `FrozenModel` with the two overrides.
-- [ ] Write `src/eta_chemkit/core/errors.py` per mission §5.4.
-- [ ] Write `src/eta_chemkit/core/elements.py`: a literal tuple of 118 symbols, index + 1 = Z, plus the three functions.
-- [ ] Add a section to `tests/test_core_asset.py` for this slice: FrozenMap semantics; FrozenModel overrides on a tiny test model; every ErrorCode value equals its name; the sorted code list pinned literally; ErrorPayload registry and extra-key rejection; JSON dump has all seven fields; `str(err)` prefix; pickle round trip of `ChemKitError`; `issubclass(ChemKitError, ValueError) is False`; element table length 118, spot checks (H=1, C=6, Cl=17, Og=118), `normalise_symbol("CL") == "Cl"`, `normalise_symbol("6") == "C"`, unknowns and `True` raise `INVALID_ELEMENT`.
-- [ ] Run the oracle; write the proof.
+- [x] Write `src/eta_chemkit/core/frozen.py`: `FrozenMap` (generic `Mapping`, `__reduce__`, `__hash__`, `__eq__`, `__repr__`, Pydantic core schema via `__get_pydantic_core_schema__`) and `FrozenModel` with the two overrides.
+- [x] Write `src/eta_chemkit/core/errors.py` per mission §5.4.
+- [x] Write `src/eta_chemkit/core/elements.py`: a literal tuple of 118 symbols, index + 1 = Z, plus the three functions.
+- [x] Add a section to `tests/test_core_asset.py` for this slice: FrozenMap semantics; FrozenModel overrides on a tiny test model; every ErrorCode value equals its name; the sorted code list pinned literally; ErrorPayload registry and extra-key rejection; JSON dump has all seven fields; `str(err)` prefix; pickle round trip of `ChemKitError`; `issubclass(ChemKitError, ValueError) is False`; element table length 118, spot checks (H=1, C=6, Cl=17, Og=118), `normalise_symbol("CL") == "Cl"`, `normalise_symbol("6") == "C"`, unknowns and `True` raise `INVALID_ELEMENT`.
+- [x] Run the oracle; write the proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -61,12 +61,12 @@ US12
 
 ## Proof contract
 
-- [ ] `uv run pytest tests/test_core_asset.py -q` exit 0, with the count of this slice's tests recorded.
-- [ ] Tests show `pickle`, `copy.deepcopy`, `hash` and `{x, copy}` one-element for `FrozenMap` and for a `FrozenModel` holding one.
-- [ ] Tests show `model_copy(update=<invalid>)` raises, and record whether the `model_construct` override held or the R7 fallback was taken.
-- [ ] Tests pin the sorted 16-code list and `value == name` for every member.
-- [ ] Tests show `pickle.loads(pickle.dumps(err)).payload == err.payload` and `str(err).startswith("[INVALID_ELEMENT]")`.
-- [ ] Tests show 118 elements, the IUPAC 2016 symbols for 113/115/117/118, and `INVALID_ELEMENT` for `"Xx"`, `0`, `119`, `True`.
+- [x] `uv run pytest tests/test_core_asset.py -q` exit 0, with the count of this slice's tests recorded.
+- [x] Tests show `pickle`, `copy.deepcopy`, `hash` and `{x, copy}` one-element for `FrozenMap` and for a `FrozenModel` holding one.
+- [x] Tests show `model_copy(update=<invalid>)` raises, and record whether the `model_construct` override held or the R7 fallback was taken.
+- [x] Tests pin the sorted 16-code list and `value == name` for every member.
+- [x] Tests show `pickle.loads(pickle.dumps(err)).payload == err.payload` and `str(err).startswith("[INVALID_ELEMENT]")`.
+- [x] Tests show 118 elements, the IUPAC 2016 symbols for 113/115/117/118, and `INVALID_ELEMENT` for `"Xx"`, `0`, `119`, `True`.
 
 ## Source material
 
