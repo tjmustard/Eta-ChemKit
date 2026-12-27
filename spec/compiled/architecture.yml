@@ -69,7 +69,7 @@ nodes:
       edges.member_of
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -99,7 +99,7 @@ nodes:
     names for 113, 115, 117, 118); symbol_to_z (canonical case only), z_to_symbol
     (int 1-118, bool rejected) and normalise_symbol (strips whitespace, any case,
     or an ASCII-digit Z) raise ChemKitError INVALID_ELEMENT on anything else. tests/test_core_asset.py
-    holds this slice's 32 tests.
+    holds slice 02's 32 tests and slice 03's 115 asset tests (147 in all).
   inputs:
   - data_type: Python mappings, keyword field values and element symbols or atomic
       numbers passed by callers
@@ -116,18 +116,42 @@ nodes:
   provenance:
     last_slice: OPR.0.1.0.3
   review:
-    reviewed_at: '2026-12-27T22:04:07+00:00'
-    reviewed_by: audit:OPR.0.1.0.2
-    summary: patched description, inputs, outputs, files, edges.depends_on, edges.implements,
-      edges.member_of
+    reviewed_at: '2026-12-27T22:17:14+00:00'
+    reviewed_by: audit:OPR.0.1.0.3
+    summary: patched description
 - id: asset
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/asset.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    Bond and ChemicalAsset, the immutable structure every later module consumes (slice
+    OPR.0.1.0.3). Bond is a FrozenModel (i, j, order=1.0) whose before-validator requires
+    integer i < j, i >= 0 (bool rejected) and a finite positive real order, else ChemKitError
+    INVALID_BOND. ChemicalAsset is a FrozenModel with symbols, atomic_numbers, coords
+    ((n, 3) Python-float triples), charge=0, multiplicity=1, bonds (tuple of Bond
+    sorted by (i, j)), atom_map_ids (optional) and provenance (FrozenMap[str, str]).
+    One model_validator(mode=before) checks the raw input in the mission section 5.4
+    order and normalises it: step 0 (unknown keys, non-mapping input, a non-sequence
+    symbols/atomic_numbers/bonds/atom_map_ids including a 0-d numpy array, a non-numeric
+    coordinate, non-str provenance) raises a Pydantic ValidationError; every later
+    fault raises ChemKitError unwrapped with its code (EMPTY_ASSET, LENGTH_MISMATCH,
+    INVALID_ELEMENT, SYMBOL_NUMBER_MISMATCH, NON_FINITE_COORDINATE, INVALID_CHARGE,
+    INVALID_MULTIPLICITY, INVALID_BOND, INVALID_ATOM_MAP). numpy arrays and scalars
+    are converted to Python floats and ints; bonds may be tuples, lists, mappings
+    or Bond values. Methods: n_atoms, coords_array() (a fresh read-only float64 (n,
+    3) array) and the from_symbols(symbols, coords, **kw) constructor that fills atomic_numbers.
+    Imports FrozenMap/FrozenModel, ChemKitError/ErrorCode and the element lookups
+    from the core node files frozen.py, errors.py and elements.py.
+  inputs:
+  - data_type: 'Raw structure fields from callers: symbols, atomic numbers, coordinates
+      as sequences or numpy arrays, charge, multiplicity, bonds, atom map ids and
+      provenance, or a JSON document'
+    external: python_caller
+  outputs:
+  - data_type: Validated immutable Bond and ChemicalAsset values, or ChemKitError
+      / ValidationError on a fault
+    external: eta_chemkit_core_api
   edges:
     depends_on: []
     implements:
@@ -135,3 +159,7 @@ nodes:
     member_of: []
   provenance:
     last_slice: OPR.0.1.0.3
+  review:
+    reviewed_at: '2026-12-27T22:17:14+00:00'
+    reviewed_by: audit:OPR.0.1.0.3
+    summary: patched description, inputs, outputs

@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | OPR.0.1.0.1 | 01-scaffold-licence-gate | audited |  | 2026-12-27T21:11:49+00:00 audited |
 | OPR.0.1.0.2 | 02-core-primitives | audited | OPR.0.1.0.1 | 2026-12-27T22:04:20+00:00 audited |
-| OPR.0.1.0.3 | 03-chemical-asset | executed | OPR.0.1.0.2 | 2026-12-27T22:15:20+00:00 executed |
+| OPR.0.1.0.3 | 03-chemical-asset | audited | OPR.0.1.0.2 | 2026-12-27T22:17:32+00:00 audited |
 | OPR.0.1.0.4 | 04-index-permutation | compiled | OPR.0.1.0.3 | 2026-12-27T20:20:39+00:00 compiled |
 | OPR.0.1.0.5 | 05-xyz-io-and-acceptance | compiled | OPR.0.1.0.4 | 2026-12-27T20:20:39+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->

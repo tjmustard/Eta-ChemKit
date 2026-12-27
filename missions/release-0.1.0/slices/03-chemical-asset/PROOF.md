@@ -11,6 +11,7 @@ Every Proof contract item (oracle exit 0 with 110 new tests, one test per US3 fa
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: oracle exit 0, 142 passed (110 new); full 167 passed; licence gate exit 0; pass-through held on pydantic 2.14.4
+- proof/02-qa.md - qa PASS: audit iter 2: full 172 passed exit 0; new tests fail on old _is_seq (5 failed, exit 1); 36-input probe no escape
 
 ## Residue / caveats
 
