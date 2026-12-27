@@ -16,6 +16,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2026-12-27 [field-note] (agent:hyper-execute, slice OPR.0.1.0.2) ensure-node for a new node needs --dimension Module (core registered so); model_construct override held, no R7 fallback; FrozenMap schema needs a before-validator to accept any Mapping under strict mode. anchors: none
 - 2026-12-27 [field-note] (agent:hyper-execute, slice OPR.0.1.0.3) Pydantic wraps only ValueError and AssertionError from a validator, so step-0 type faults raise ValueError (-> ValidationError) while ChemKitError (an Exception) passes through unwrapped; a TypeError would escape raw. anchors: none
 - 2026-12-27 [field-note] (agent:hyper-execute, slice OPR.0.1.0.3) ensure-node --from-spec skipped tests/test_core_asset.py (owned by core), so node asset lists only asset.py; its section 5.2 edges to frozen, elements and errors are absent because the ledger has no such nodes. anchors: none
+- 2026-12-27 [field-note] (agent:hyper-execute, slice OPR.0.1.0.4) IndexPermutation._permute guards isinstance(asset, ChemicalAsset) before n_atoms, so a 0-d array or None is INVALID_PERMUTATION, not AttributeError; from_mapping derives the inverse under try/except TypeError so an unhashable value reaches the validator. anchors: none
 
 ## Lore capture
 

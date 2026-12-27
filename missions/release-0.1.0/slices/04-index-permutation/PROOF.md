@@ -6,10 +6,12 @@
 
 ## What this proves
 
-[Each Proof contract item, mapped to the artifact that demonstrates it]
+Every Proof contract item (oracle exit 0 with 95 new tests, every US9 invalid construction including bool keys and values with pickle/deepcopy/hash/set, US7 placement, identity, errors and determinism, US8 bitwise round trips for water, the rich asset and a seeded random 12-atom permutation, and the atom-count mismatch) is shown in proof/01-qa.md.
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: oracle 242 passed exit 0 (95 new); full 267 passed rc=0; licence gate rc=0; guard removal fails 8 tests
+
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+No dependency added, so no new licence read. `candidate_sha` in proof/01-qa.md is a work-tree snapshot taken before the commit. `asset.py` was not edited. The ledger has no `frozen` or `errors` node, so `permutations`' section 5.2 edges to them are not recorded; the `asset` edge is not recorded either (see the handoff). ruff is not installed; `uvx ruff` at line length 100 was clean on this slice's files. macOS is `unknown` (R-7).

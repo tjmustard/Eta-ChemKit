@@ -10,7 +10,7 @@ intent: "Build IndexPermutation, a validated bijection on 0..n-1 with determinis
 depends_on: [OPR.0.1.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: permutations
 parent: core
 hacf_touches: [src/eta_chemkit/core/permutations.py, tests/test_core_asset.py]
@@ -43,10 +43,10 @@ US7, US8, US9
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `src/eta_chemkit/core/permutations.py`: `IndexPermutation(FrozenModel)` with a `mode="before"` validator (bool rejection, totality, injectivity, mutual inverse), `n_atoms`, `from_mapping`, `from_front_focus`, `apply`, `invert`.
-- [ ] Build the permuted asset through `ChemicalAsset`'s validator (no `model_construct`).
-- [ ] Add this slice's section to `tests/test_core_asset.py`: every US7/US8/US9 case, bitwise coordinate comparison (`==` on the stored float tuples, and `np.array_equal` on `coords_array()`), the `i,j,k,l -> 0,1,2,3` example from the handoff with `focus=[i, j, k, l]`.
-- [ ] Run the oracle; write the proof.
+- [x] Write `src/eta_chemkit/core/permutations.py`: `IndexPermutation(FrozenModel)` with a `mode="before"` validator (bool rejection, totality, injectivity, mutual inverse), `n_atoms`, `from_mapping`, `from_front_focus`, `apply`, `invert`.
+- [x] Build the permuted asset through `ChemicalAsset`'s validator (no `model_construct`).
+- [x] Add this slice's section to `tests/test_core_asset.py`: every US7/US8/US9 case, bitwise coordinate comparison (`==` on the stored float tuples, and `np.array_equal` on `coords_array()`), the `i,j,k,l -> 0,1,2,3` example from the handoff with `focus=[i, j, k, l]`.
+- [x] Run the oracle; write the proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -58,10 +58,10 @@ US7, US8, US9
 
 ## Proof contract
 
-- [ ] `uv run pytest tests/test_core_asset.py -q` exit 0, with the count of this slice's tests recorded.
-- [ ] Every US9 invalid construction raises `INVALID_PERMUTATION`, including `bool` keys and values; pickle, deepcopy, hash and set tests pass.
-- [ ] US7 tests pass: input-order placement, relative order of the rest, empty focus identity, every error case, determinism.
-- [ ] US8 round-trip tests pass bitwise for every listed asset, and the atom-count mismatch raises `INVALID_PERMUTATION`.
+- [x] `uv run pytest tests/test_core_asset.py -q` exit 0, with the count of this slice's tests recorded.
+- [x] Every US9 invalid construction raises `INVALID_PERMUTATION`, including `bool` keys and values; pickle, deepcopy, hash and set tests pass.
+- [x] US7 tests pass: input-order placement, relative order of the rest, empty focus identity, every error case, determinism.
+- [x] US8 round-trip tests pass bitwise for every listed asset, and the atom-count mismatch raises `INVALID_PERMUTATION`.
 
 ## Source material
 

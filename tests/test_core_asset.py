@@ -1,4 +1,4 @@
-"""Core asset tests. Sections: slice 02 primitives (frozen, errors, elements); slice 03 asset."""
+"""Core asset tests. Sections: slice 02 primitives; slice 03 asset; slice 04 IndexPermutation."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from eta_chemkit.core.elements import (
 )
 from eta_chemkit.core.errors import ERROR_CODES, ChemKitError, ErrorCode, ErrorPayload
 from eta_chemkit.core.frozen import FrozenMap, FrozenModel
+from eta_chemkit.core.permutations import IndexPermutation
 
 # ---- FrozenMap -------------------------------------------------------------------------
 
@@ -720,3 +721,306 @@ def test_r12_construction_time_of_a_ten_thousand_atom_asset(record_property):
     print(f"construct 10^4 atoms + {n - 1} bonds: {elapsed:.3f} s")
     assert a.n_atoms == n
     assert math.isfinite(elapsed)
+
+
+# ---- slice 04: IndexPermutation ---------------------------------------------------------
+
+
+def _perm_code(call) -> str:
+    with pytest.raises(ChemKitError) as ei:
+        call()
+    return ei.value.payload.error_code
+
+
+def _water() -> ChemicalAsset:
+    return ChemicalAsset(**_kw())
+
+
+def _random_asset(n: int = 12, seed: int = 7) -> ChemicalAsset:
+    rng = np.random.default_rng(seed)
+    coords = rng.uniform(-5, 5, size=(n, 3))
+    bonds = [(i, i + 1, 1.5) for i in range(0, n - 1, 2)] + [(0, n - 1)]
+    maps = [0 if i % 3 == 0 else i + 10 for i in range(n)]
+    return ChemicalAsset.from_symbols(
+        ["C", "H", "O", "N"] * (n // 4),
+        coords,
+        bonds=bonds,
+        atom_map_ids=maps,
+        charge=1,
+        multiplicity=2,
+        provenance={"k": "v"},
+    )
+
+
+def _random_perm(n: int = 12, seed: int = 3) -> IndexPermutation:
+    order = np.random.default_rng(seed).permutation(n).tolist()
+    return IndexPermutation.from_mapping({o: w for w, o in enumerate(order)})
+
+
+# US9: validation
+
+
+def test_us9_valid_construction_and_frozen_maps():
+    p = IndexPermutation(orig_to_work={0: 1, 1: 0}, work_to_orig={0: 1, 1: 0})
+    assert p.n_atoms == 2
+    assert isinstance(p.orig_to_work, FrozenMap)
+    assert isinstance(p.work_to_orig, FrozenMap)
+    with pytest.raises(TypeError):
+        p.orig_to_work[0] = 5  # type: ignore[index]
+    with pytest.raises(pydantic.ValidationError):
+        p.orig_to_work = FrozenMap({0: 0})  # type: ignore[misc]
+
+
+def test_us9_from_mapping_derives_the_inverse():
+    p = IndexPermutation.from_mapping({0: 2, 1: 0, 2: 1})
+    assert dict(p.work_to_orig) == {2: 0, 0: 1, 1: 2}
+
+
+@pytest.mark.parametrize(
+    ("o2w", "w2o"),
+    [
+        ({}, {}),
+        ({0: 1, 1: 0}, {0: 0, 1: 1}),  # not mutual inverses
+        ({0: 0, 1: 1}, {0: 0}),  # sizes differ
+        ({0: 0, 2: 1}, {0: 0, 1: 2}),  # not total over 0..n-1
+        ({1: 0, 2: 1}, {0: 1, 1: 2}),  # starts at 1
+        ({-1: 0, 0: 1}, {0: -1, 1: 0}),  # negative key
+        ({0: 0, 1: 0}, {0: 0, 1: 0}),  # not injective
+        ({True: 0, 2: 1}, {0: 1, 1: 1}),  # bool key
+        ({False: 1, 1: 0}, {0: 1, 1: 0}),  # bool key
+        ({0: True, 1: 0}, {0: 1, 1: 0}),  # bool value
+        ({0: 0, 1: 1}, {False: 0, 1: 1}),  # bool key in the inverse
+        ({0: 0, 1: 1}, {0: 0, 1: True}),  # bool value in the inverse
+        ({0: 0.0, 1: 1}, {0: 0, 1: 1}),  # float value
+        ({"0": 0}, {0: "0"}),  # string
+        ({0: None}, {0: 0}),  # None
+        ({0: np.bool_(True)}, {1: 0}),  # numpy bool
+        ({0: np.float64(0)}, {0: 0}),  # numpy float
+        ({0: np.array(0)}, {0: 0}),  # 0-d array value (unhashable-safe, not an int)
+        ({0: (0,)}, {0: 0}),  # tuple value
+    ],
+)
+def test_us9_invalid_constructions_are_invalid_permutation(o2w, w2o):
+    assert _perm_code(lambda: IndexPermutation(orig_to_work=o2w, work_to_orig=w2o)) == (
+        "INVALID_PERMUTATION"
+    )
+
+
+@pytest.mark.parametrize(
+    "o2w",
+    [{}, {0: 0, 1: 0}, {0: 2, 1: 0}, {True: 0}, {0: True}, {0: [0]}, {0: {}}, {0: np.array([0])}],
+)
+def test_us9_from_mapping_faults(o2w):
+    assert _perm_code(lambda: IndexPermutation.from_mapping(o2w)) == "INVALID_PERMUTATION"
+
+
+@pytest.mark.parametrize("bad", [None, 3, "ab", [(0, 0)], np.array(1), np.arange(3)])
+def test_us9_from_mapping_non_mapping_is_a_validation_error(bad):
+    with pytest.raises(ValidationError):
+        IndexPermutation.from_mapping(bad)  # type: ignore[arg-type]
+
+
+def test_us9_step_zero_type_faults_and_misspelt_keyword():
+    with pytest.raises(ValidationError):
+        IndexPermutation(orig_to_work={0: 0}, work_to_orig={0: 0}, orig_to_wrk={})
+    with pytest.raises(ValidationError):
+        IndexPermutation(orig_to_work={0: 0})
+    with pytest.raises(ValidationError):
+        IndexPermutation(orig_to_work=[0], work_to_orig=[0])
+    with pytest.raises(ValidationError):
+        IndexPermutation(orig_to_work=np.array(0), work_to_orig=np.array(0))
+    with pytest.raises(ValidationError):
+        IndexPermutation.model_validate(None)
+
+
+def test_us9_numpy_integer_scalars_are_normalised_to_int():
+    p = IndexPermutation.from_mapping({np.int64(0): np.int32(1), np.int8(1): np.uint8(0)})
+    assert all(type(k) is int and type(v) is int for k, v in p.orig_to_work.items())
+    assert all(type(k) is int and type(v) is int for k, v in p.work_to_orig.items())
+    assert p == IndexPermutation.from_mapping({0: 1, 1: 0})
+
+
+def test_us9_value_semantics():
+    p = _random_perm()
+    q = IndexPermutation.from_mapping(dict(p.orig_to_work))
+    assert p == q
+    assert hash(p) == hash(q)
+    assert len({p, q}) == 1
+    assert pickle.loads(pickle.dumps(p)) == p
+    assert copy.deepcopy(p) == p
+    assert copy.copy(p) == p
+    assert p != IndexPermutation.from_mapping({i: i for i in range(12)})
+    assert p.model_copy() == p
+    with pytest.raises(ChemKitError):
+        p.model_copy(update={"work_to_orig": {0: 0}})
+    with pytest.raises(ChemKitError):
+        IndexPermutation.model_construct(orig_to_work={0: 1}, work_to_orig={0: 1})
+
+
+# US7: from_front_focus
+
+
+def test_us7_handoff_example_ijkl_to_0123():
+    i, j, k, l = 7, 3, 9, 5
+    p = IndexPermutation.from_front_focus(10, [i, j, k, l])
+    assert [p.orig_to_work[x] for x in (i, j, k, l)] == [0, 1, 2, 3]
+    rest = [x for x in range(10) if x not in (i, j, k, l)]
+    assert [p.orig_to_work[x] for x in rest] == [4, 5, 6, 7, 8, 9]
+
+
+def test_us7_focus_in_input_order_and_rest_keep_relative_order():
+    p = IndexPermutation.from_front_focus(6, [4, 1])
+    assert dict(p.work_to_orig) == {0: 4, 1: 1, 2: 0, 3: 2, 4: 3, 5: 5}
+    assert dict(p.orig_to_work) == {4: 0, 1: 1, 0: 2, 2: 3, 3: 4, 5: 5}
+
+
+@pytest.mark.parametrize("focus", [[], (), range(0), np.array([], dtype=int)])
+def test_us7_empty_focus_is_the_identity(focus):
+    p = IndexPermutation.from_front_focus(5, focus)
+    assert dict(p.orig_to_work) == {i: i for i in range(5)}
+    a = _random_asset()
+    assert IndexPermutation.from_front_focus(12, focus).apply(a) == a
+
+
+def test_us7_full_focus_and_numpy_inputs():
+    p = IndexPermutation.from_front_focus(np.int64(3), np.array([2, 0, 1]))
+    assert dict(p.work_to_orig) == {0: 2, 1: 0, 2: 1}
+    assert IndexPermutation.from_front_focus(3, range(3)) == IndexPermutation.from_mapping(
+        {0: 0, 1: 1, 2: 2}
+    )
+
+
+@pytest.mark.parametrize(
+    ("n", "focus"),
+    [
+        (4, [1, 1]),
+        (4, [4]),
+        (4, [-1]),
+        (4, [True]),
+        (4, [np.bool_(True)]),
+        (4, [0, 1.0]),
+        (4, ["1"]),
+        (4, [None]),
+        (4, [0, 1, 2, 3, 0]),  # k > n
+        (2, [0, 1, 2]),  # k > n
+        (0, []),
+        (-3, []),
+        (True, []),
+        (False, []),
+        (2.0, []),
+        ("3", []),
+        (None, []),
+        (np.float64(3), []),
+        (np.array(3), []),  # 0-d array n
+        (3, 1),  # not a sequence
+        (3, None),
+        (3, "01"),
+        (3, b"\x00"),
+        (3, {0, 1}),  # unordered
+        (3, {0: 1}),
+        (3, np.array(1)),  # 0-d array focus
+        (3, np.array([[0, 1]])),  # 2-d array focus
+        (3, [[0]]),
+        (3, [np.array(0)]),
+        (3, [np.array([0])]),
+        (3, np.array([True, False])),  # bool array
+        (3, np.array([0.0, 1.0])),  # float array
+    ],
+)
+def test_us7_every_fault_is_invalid_permutation(n, focus):
+    assert _perm_code(lambda: IndexPermutation.from_front_focus(n, focus)) == (
+        "INVALID_PERMUTATION"
+    )
+
+
+def test_us7_deterministic():
+    runs = {IndexPermutation.from_front_focus(9, [5, 2, 8]) for _ in range(5)}
+    assert len(runs) == 1
+    a = IndexPermutation.from_front_focus(9, [5, 2, 8])
+    assert dict(a.orig_to_work) == dict(
+        IndexPermutation.from_front_focus(9, (5, 2, 8)).orig_to_work
+    )
+
+
+# US8: apply and invert
+
+
+def test_us8_apply_moves_atoms_and_remaps_everything():
+    a = _rich()  # O,H,H; bonds (0,1,1.0) (1,2,0.5); maps [3,0,1]; charge -1, mult 2
+    p = IndexPermutation.from_front_focus(3, [2])  # atom 2 -> work 0, then 0, 1
+    b = p.apply(a)
+    assert b.symbols == ("H", "O", "H")
+    assert b.coords == (a.coords[2], a.coords[0], a.coords[1])
+    assert b.atom_map_ids == (1, 3, 0)
+    assert [(x.i, x.j, x.order) for x in b.bonds] == [(0, 2, 0.5), (1, 2, 1.0)]
+    assert (b.charge, b.multiplicity) == (-1, 2)
+    assert b.provenance == a.provenance  # unchanged: no permutation stamp (D-8)
+    assert p.invert(b) == a
+
+
+def test_us8_bond_orientation_and_sorting_after_a_reversing_permutation():
+    a = ChemicalAsset(**_kw(bonds=[(0, 1, 2.0), (0, 2)]))
+    p = IndexPermutation.from_mapping({0: 2, 1: 1, 2: 0})
+    b = p.apply(a)
+    assert [(x.i, x.j, x.order) for x in b.bonds] == [(0, 2, 1.0), (1, 2, 2.0)]
+    assert all(x.i < x.j for x in b.bonds)
+
+
+def test_us8_none_atom_map_ids_stay_none():
+    a = _water()
+    assert a.atom_map_ids is None
+    assert IndexPermutation.from_front_focus(3, [1]).apply(a).atom_map_ids is None
+
+
+@pytest.mark.parametrize(
+    "asset", [_water(), _rich(), _random_asset()], ids=["water", "rich", "random12"]
+)
+def test_us8_round_trip_is_bitwise(asset):
+    n = asset.n_atoms
+    perms = [
+        IndexPermutation.from_front_focus(n, [n - 1, 0]),
+        IndexPermutation.from_front_focus(n, []),
+        _random_perm(n) if n == 12 else IndexPermutation.from_mapping({0: 2, 1: 0, 2: 1}),
+    ]
+    for p in perms:
+        forward = p.apply(asset)
+        back = p.invert(forward)
+        assert back == asset
+        assert back.coords == asset.coords
+        assert np.array_equal(back.coords_array(), asset.coords_array())
+        assert back.coords_array().tobytes() == asset.coords_array().tobytes()
+        assert back.bonds == asset.bonds
+        assert back.atom_map_ids == asset.atom_map_ids
+        assert back.provenance == asset.provenance
+        # the other direction too
+        assert p.apply(p.invert(asset)) == asset
+
+
+def test_us8_apply_preserves_signed_zero_and_extreme_floats():
+    coords = ((-0.0, 1e-320, 1.7976931348623157e308), (0.0, -1e-320, 5e-324), (1.0, 2.0, 3.0))
+    a = ChemicalAsset(**_kw(coords=coords))
+    p = IndexPermutation.from_mapping({0: 1, 1: 2, 2: 0})
+    back = p.invert(p.apply(a))
+    assert back.coords_array().tobytes() == a.coords_array().tobytes()
+
+
+def test_us8_random_permutation_changes_the_asset():
+    a, p = _random_asset(), _random_perm()
+    assert p.apply(a) != a
+    assert sorted(p.apply(a).coords) == sorted(a.coords)
+
+
+def test_us8_atom_count_mismatch_is_invalid_permutation():
+    p = IndexPermutation.from_front_focus(4, [1])
+    assert _perm_code(lambda: p.apply(_water())) == "INVALID_PERMUTATION"
+    assert _perm_code(lambda: p.invert(_water())) == "INVALID_PERMUTATION"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [None, 3, "water", {"symbols": ["O"]}, [1, 2, 3], np.array(0), np.zeros((3, 3)), object()],
+)
+def test_us8_a_non_asset_is_invalid_permutation_not_a_type_error(bad):
+    p = IndexPermutation.from_front_focus(3, [1])
+    assert _perm_code(lambda: p.apply(bad)) == "INVALID_PERMUTATION"
+    assert _perm_code(lambda: p.invert(bad)) == "INVALID_PERMUTATION"
