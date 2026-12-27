@@ -81,6 +81,7 @@ These rules are the project's own and sit outside HACF's managed block. Each one
 - **Licence before code, for every dependency** (TJ's hard rule: "Don't look at any code unless the license is confirmed safe first"):
   - read only a licence until it is confirmed safe;
   - the package and its required dependency tree are MIT, Apache-2.0 or BSD-2/3-Clause only (Master Handoff, section 2, rule 2): no ASE, and nothing GPL, AGPL or LGPL;
+  - TJ's named exceptions (27 Dec 2026): PSF-2.0 for typing-extensions only, once the licence check confirms it (ChemKit Q5 "A"); numpy's declared licence expression as published, BSD-3-Clause core with bundled runtime libraries under their own licences, including GPL-3.0 WITH GCC-exception-3.1 ("A"). Nothing else widens without TJ's word;
   - record each check (package, version, licence, how it was read) in the slice proof.
 - **External engines are runners only.** PySCF, xTB, MACE and UMA are invoked only as externally installed executables or Python environments. Never bundle, copy or read their source, model code or weights. A missing or failed engine returns a structured error, never a silent fallback to another backend.
 - **Denied:** the `treg` tool and skill.
@@ -88,7 +89,7 @@ These rules are the project's own and sit outside HACF's managed block. Each one
 - **Licence of this repository.** The code is MIT (`LICENSE`, written in the first mission). The licence of any data this project ships is TJ's decision: ask before adding data files under another licence.
 - **Compute.** CPU jobs only, and only through the host's heavy-job queue (lease). Any GPU use needs TJ's word.
 - **Portability.** Linux and macOS (Master Handoff, section 2, rule 4). Put no home paths, hostnames or machine-specific setup in tracked files.
-- **Priority.** The lowest-priority project on the host. It stops first when the weekly meter is tight; its stop line is 80% weekly.
+- **Priority.** Just above OTSLib on the host (TJ, ChemKit Q4 "B"); the full order is kept off this public repo. Its stop line is 80% weekly.
 - **Commit footer:** the two lines HACF's commit-msg hook checks, as every HACF project uses:
   - `Agentic-Assistant: OpenRig (Claude Code harness) · model <model-id>`
   - `Agentic-Framework: HACF v<version> (OpenRig)`

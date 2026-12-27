@@ -1,0 +1,3 @@
+**Decision (resolve, release-0.1.0, R1; red team RT-01, RT-02).** `ChemicalAsset` runs every domain check in one Pydantic `mode="before"` validator on the raw input, in a fixed order (types, EMPTY_ASSET, LENGTH_MISMATCH, INVALID_ELEMENT, SYMBOL_NUMBER_MISMATCH, NON_FINITE_COORDINATE, INVALID_CHARGE, INVALID_MULTIPLICITY, INVALID_BOND, INVALID_ATOM_MAP), and the fields are strict. `bool` is never coerced to `int`; it raises the field's domain code.
+
+**Trade-off.** Chosen: one deterministic error code per input, at the cost of keeping all checks in one validator rather than per field. Rejected: per-field validators (Pydantic's field order would decide the code) and lax coercion (`True` silently becomes 1, `"1.0"` becomes a coordinate).

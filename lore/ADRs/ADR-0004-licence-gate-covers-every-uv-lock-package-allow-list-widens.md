@@ -1,0 +1,3 @@
+**Decision (resolve, release-0.1.0, R10, R13; red team RT-12, RT-13, RT-16).** The licence gate judges every package in `uv.lock`, not only the installed ones: an uninstalled lock entry must be listed in the gate's `lock-only` table with a licence read from index metadata. The allow-list is widened (PSF-2.0, numpy's compound identifiers) only by TJ's word in OPEN-1's answer, never by a seat. Declared dependency floors are proven by a lowest-direct run, or raised to what passed.
+
+**Trade-off.** Chosen: the gate's verdict covers the whole lock on every platform and the floors claimed in `pyproject.toml`. Rejected: a hand-kept table, a per-package exception for numpy without TJ, and floors that were never run.
