@@ -1,0 +1,72 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "eta-chemkit"
+dynamic = ["version"]
+description = "Validated, immutable chemical structure model and exchange formats for the Eta projects."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.6",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+cli = []
+oin = []
+rdkit = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.hatch.version]
+path = "src/eta_chemkit/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/eta_chemkit"]
+
+[tool.eta-chemkit.licence-gate]
+# Exact licence gate (tools/licence_gate.py). No substring matching anywhere.
+allowed = ["MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"]
+allowed-exceptions = []
+deny = ["ase"]
+
+[tool.eta-chemkit.licence-gate.classifiers]
+# Last segment of a "License ::" classifier -> SPDX id. "BSD License" is deliberately absent:
+# it does not say which BSD variant, so a package that states only that classifier fails.
+"MIT License" = "MIT"
+"Apache Software License" = "Apache-2.0"
+
+[tool.eta-chemkit.licence-gate.names]
+# Exact (case-insensitive) short License-field strings -> SPDX id.
+"MIT" = "MIT"
+
+# Package-scoped admissions: TJ's exceptions, each for the named package only.
+[[tool.eta-chemkit.licence-gate.admit]]
+package = "typing-extensions"
+ids = ["PSF-2.0"]
+decision = "TJ ChemKit Q5 A (qitem-20261227201309-16b512c5b982e050)"
+
+[[tool.eta-chemkit.licence-gate.admit]]
+package = "numpy"
+ids = ["0BSD", "Zlib", "CC0-1.0"]
+decision = "TJ OPEN-1 A (qitem-20261227202208-7e1e646e8ad38250)"
+
+# Locked packages that are not installed on this platform, with the licence read from index data.
+[[tool.eta-chemkit.licence-gate.lock-only]]
+package = "colorama"
+version = "0.4.6"
+licence = "BSD-3-Clause"
+read-from = "index"
+
+# Build-backend-only exception: must never appear in uv.lock, the environment or a wheel.
+[[tool.eta-chemkit.licence-gate.build-time]]
+package = "pathspec"
+version = "1.1.1"
+licence = "MPL-2.0"
+pulled-in-by = "hatchling 1.33.0"
+decision = "TJ ChemKit Q7 A (qitem-20261227205128-ec6e7dc6571e2392)"

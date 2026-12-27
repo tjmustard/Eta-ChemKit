@@ -12,6 +12,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 ## Notes
 
 - 2026-12-27 - mission scaffolded.
+- 2026-12-27 [field-note] (agent:hyper-execute, slice OPR.0.1.0.1) uv.lock lists the dynamic-version project without a version; the gate skips it. hatchling 1.33.0 also needs tomlkit (MIT), which the first-pass note missed. numpy 2.5.5's declared expression has no GPL; libgfortran (GPL-3.0-or-later WITH GCC-exception-3.1) is only in its bundled LICENSE.txt. The ledger did not exist; ran hyper_ledger.py init, then ensure-node eta_chemkit as System. anchors: none
 
 ## Lore capture
 

@@ -10,7 +10,7 @@ intent: "Create the installable, MIT-licensed eta-chemkit package skeleton with 
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [LICENSE, README.md, pyproject.toml, uv.lock, ".gitignore", src/eta_chemkit/__init__.py, src/eta_chemkit/core/__init__.py, tools/licence_gate.py, tests/test_licence_gate.py]
@@ -49,16 +49,16 @@ Verify at build, each a stop-and-report on failure: (a) the exact hatchling floo
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Confirm the OPEN-1 verdict is recorded on its row; record it (quoted) in the proof. Stop if absent.
-- [ ] Read only the licence field and LICENSE file of each package to be locked (start from mission §5.6), before reading any of its code; record each.
-- [ ] Write `LICENSE` and `README.md`.
-- [ ] Write `pyproject.toml`: `[build-system]` hatchling; `[project]` with `dynamic = ["version"]`, `license`, `license-files`, `requires-python = ">=3.12"`, `dependencies`, empty `[project.optional-dependencies]` for `cli`, `oin`, `rdkit`; `[dependency-groups] dev = ["pytest"]`; `[tool.hatch.version] path`; `[tool.hatch.build.targets.wheel] packages = ["src/eta_chemkit"]`; `[tool.eta-chemkit.licence-gate]` (allow-list per D-12 plus only what TJ's OPEN-1 answer admits; `deny = ["ase"]`; a `lock-only` table).
-- [ ] Write `src/eta_chemkit/__init__.py` and `src/eta_chemkit/core/__init__.py`; add `.gitignore` entries for `.venv/`, `dist/`, `__pycache__/` if not present.
-- [ ] `uv lock`, `uv sync`; derive the lock package list and fill any `lock-only` entries after reading their index licence metadata.
-- [ ] Adapt `tools/licence_gate.py` from Eta-RxnCat `tools/licence_gate.py` at `5dd8b20` (read with `git -C <repo> show 5dd8b20:tools/licence_gate.py` only); header names the source repository, path and commit and keeps MIT attribution; exact SPDX parsing with `AND`/`OR`/parentheses, no substring matching; config from `[tool.eta-chemkit.licence-gate]`; reads installed distributions' metadata and `uv.lock`.
-- [ ] Write `tests/test_licence_gate.py` with the synthetic-metadata cases (no network, no install).
-- [ ] `uv build`; inspect the wheel's file list and `METADATA`.
-- [ ] Run the oracle; write the proof.
+- [x] Confirm the OPEN-1 verdict is recorded on its row; record it (quoted) in the proof. Stop if absent.
+- [x] Read only the licence field and LICENSE file of each package to be locked (start from mission §5.6), before reading any of its code; record each.
+- [x] Write `LICENSE` and `README.md`.
+- [x] Write `pyproject.toml`: `[build-system]` hatchling; `[project]` with `dynamic = ["version"]`, `license`, `license-files`, `requires-python = ">=3.12"`, `dependencies`, empty `[project.optional-dependencies]` for `cli`, `oin`, `rdkit`; `[dependency-groups] dev = ["pytest"]`; `[tool.hatch.version] path`; `[tool.hatch.build.targets.wheel] packages = ["src/eta_chemkit"]`; `[tool.eta-chemkit.licence-gate]` (allow-list per D-12 plus only what TJ's OPEN-1 answer admits; `deny = ["ase"]`; a `lock-only` table).
+- [x] Write `src/eta_chemkit/__init__.py` and `src/eta_chemkit/core/__init__.py`; add `.gitignore` entries for `.venv/`, `dist/`, `__pycache__/` if not present.
+- [x] `uv lock`, `uv sync`; derive the lock package list and fill any `lock-only` entries after reading their index licence metadata.
+- [x] Adapt `tools/licence_gate.py` from Eta-RxnCat `tools/licence_gate.py` at `5dd8b20` (read with `git -C <repo> show 5dd8b20:tools/licence_gate.py` only); header names the source repository, path and commit and keeps MIT attribution; exact SPDX parsing with `AND`/`OR`/parentheses, no substring matching; config from `[tool.eta-chemkit.licence-gate]`; reads installed distributions' metadata and `uv.lock`.
+- [x] Write `tests/test_licence_gate.py` with the synthetic-metadata cases (no network, no install).
+- [x] `uv build`; inspect the wheel's file list and `METADATA`.
+- [x] Run the oracle; write the proof.
 
 ## 4. The Negative Space (Constraints)
 

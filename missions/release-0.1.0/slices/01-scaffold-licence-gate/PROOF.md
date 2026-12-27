@@ -6,10 +6,12 @@
 
 ## What this proves
 
-[Each Proof contract item, mapped to the artifact that demonstrates it]
+Every Proof contract item (OPEN-1 verdicts and the lock-derived licence table, `uv sync` and gate exit 0, the 25 gate tests, `uv build` and wheel metadata, the version assertion, the `tomllib` read) is shown in proof/01-qa.md.
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: licence gate exit 0, 25 tests pass, wheel built with PEP 639 metadata and 3 extras
+
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+macOS is `unknown` (R-7); lowest-direct floors belong to slice 05 (R13). The pathspec build-time exception is not yet in the project CLAUDE.md rule (the lead adds it).
