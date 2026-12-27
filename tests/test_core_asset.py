@@ -382,6 +382,10 @@ def test_us3_error_payload_carries_indices_and_values():
         {"atomic_numbers": 8},
         {"bonds": 5},
         {"atom_map_ids": 5},
+        {"symbols": np.array("O")},
+        {"atomic_numbers": np.array(8)},
+        {"atom_map_ids": np.array(5)},
+        {"bonds": np.array(5)},
         {"provenance": {"k": 1}},
         {"provenance": {1: "v"}},
         {"provenance": [("k", "v")]},
@@ -390,6 +394,11 @@ def test_us3_error_payload_carries_indices_and_values():
 def test_us3_step0_type_faults_are_validation_errors(over):
     with pytest.raises(ValidationError):
         ChemicalAsset(**_kw(**over))
+
+
+def test_us3_zero_d_array_bond_item_is_invalid_bond():
+    assert _code(bonds=[np.array(5)]) == "INVALID_BOND"
+    assert _code(bonds=[None]) == "INVALID_BOND"
 
 
 def test_us3_missing_required_field_and_non_mapping_input():

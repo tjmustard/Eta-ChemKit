@@ -61,10 +61,10 @@ def _fail(
 
 
 def _is_seq(value: Any) -> bool:
-    """A real sequence: a list, tuple or numpy array, never a ``str`` or ``bytes``."""
-    return isinstance(value, Sequence | np.ndarray) and not isinstance(
-        value, str | bytes | bytearray
-    )
+    """A real sequence: a list, tuple or numpy array of ndim >= 1, never a ``str`` or ``bytes``."""
+    if isinstance(value, np.ndarray):
+        return value.ndim >= 1
+    return isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray)
 
 
 def _as_int(value: Any) -> int | None:
