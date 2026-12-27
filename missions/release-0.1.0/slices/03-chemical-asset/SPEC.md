@@ -10,7 +10,7 @@ intent: "Build Bond and ChemicalAsset so that no validating path can produce an 
 depends_on: [OPR.0.1.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: asset
 parent: core
 hacf_touches: [src/eta_chemkit/core/asset.py, tests/test_core_asset.py]
@@ -45,12 +45,12 @@ US3, US4, US5, US6, US13
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `Bond(FrozenModel)` in `src/eta_chemkit/core/asset.py` with its own `mode="before"` check (no `bool`, `0 <= i < j`, finite `order > 0`).
-- [ ] Write `ChemicalAsset(FrozenModel)` with the single `mode="before"` normaliser implementing steps 0-9 of mission §5.4 in order: unknown keys; numpy conversion and dtype-kind check (`i`, `u`, `f` only) for coords; shape `(n, 3)`; lengths; elements via `elements.py`; finiteness with `offending_atom_indices`; charge; multiplicity with `measured_value`; bonds (accept `Bond`, `(i, j)`, `(i, j, order)` or a mapping; range, duplicates, sort); atom maps; provenance to `FrozenMap`.
-- [ ] Add `n_atoms`, `coords_array()`, `from_symbols()`.
-- [ ] Add this slice's section to `tests/test_core_asset.py`: one test per US3 fault, the multi-fault ordering ladder, the pinned pass-through test (`ChemicalAsset(... nan ...)` raises `ChemKitError`, not `ValidationError`), US4 value-semantics tests, numpy dtype tests, bond-order equality, JSON round trip.
-- [ ] Record, informationally, construction time of a 10⁴-atom asset (R12).
-- [ ] Run the oracle; write the proof.
+- [x] Write `Bond(FrozenModel)` in `src/eta_chemkit/core/asset.py` with its own `mode="before"` check (no `bool`, `0 <= i < j`, finite `order > 0`).
+- [x] Write `ChemicalAsset(FrozenModel)` with the single `mode="before"` normaliser implementing steps 0-9 of mission §5.4 in order: unknown keys; numpy conversion and dtype-kind check (`i`, `u`, `f` only) for coords; shape `(n, 3)`; lengths; elements via `elements.py`; finiteness with `offending_atom_indices`; charge; multiplicity with `measured_value`; bonds (accept `Bond`, `(i, j)`, `(i, j, order)` or a mapping; range, duplicates, sort); atom maps; provenance to `FrozenMap`.
+- [x] Add `n_atoms`, `coords_array()`, `from_symbols()`.
+- [x] Add this slice's section to `tests/test_core_asset.py`: one test per US3 fault, the multi-fault ordering ladder, the pinned pass-through test (`ChemicalAsset(... nan ...)` raises `ChemKitError`, not `ValidationError`), US4 value-semantics tests, numpy dtype tests, bond-order equality, JSON round trip.
+- [x] Record, informationally, construction time of a 10⁴-atom asset (R12).
+- [x] Run the oracle; write the proof.
 
 ## 4. The Negative Space (Constraints)
 

@@ -69,7 +69,7 @@ nodes:
       edges.member_of
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -114,9 +114,24 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.1.0.2
+    last_slice: OPR.0.1.0.3
   review:
     reviewed_at: '2026-12-27T22:04:07+00:00'
     reviewed_by: audit:OPR.0.1.0.2
     summary: patched description, inputs, outputs, files, edges.depends_on, edges.implements,
       edges.member_of
+- id: asset
+  dimension: Atomic
+  status: dirty
+  files:
+  - src/eta_chemkit/core/asset.py
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on: []
+    implements:
+    - core
+    member_of: []
+  provenance:
+    last_slice: OPR.0.1.0.3
