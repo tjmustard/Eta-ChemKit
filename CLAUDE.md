@@ -81,7 +81,7 @@ These rules are the project's own and sit outside HACF's managed block. Each one
 - **Licence before code, for every dependency** (TJ's hard rule: "Don't look at any code unless the license is confirmed safe first"):
   - read only a licence until it is confirmed safe;
   - the package and its required dependency tree are MIT, Apache-2.0 or BSD-2/3-Clause only (Master Handoff, section 2, rule 2): no ASE, and nothing GPL, AGPL or LGPL;
-  - TJ's named exceptions (27 Dec 2026): PSF-2.0 for typing-extensions only, once the licence check confirms it (ChemKit Q5 "A"); numpy's declared licence expression as published, BSD-3-Clause core with bundled runtime libraries under their own licences, including GPL-3.0 WITH GCC-exception-3.1 ("A"). Nothing else widens without TJ's word;
+  - TJ's named exceptions (27 Dec 2026): PSF-2.0 for typing-extensions only, once the licence check confirms it (ChemKit Q5 "A"); numpy's declared licence expression as published, BSD-3-Clause core with bundled runtime libraries under their own licences, including GPL-3.0 WITH GCC-exception-3.1 ("A"); pathspec (MPL-2.0) as a build-time-only exception for hatchling, pinned and listed separately in the licence gate, which fails if pathspec ever reaches the wheel or the runtime environment (Q7 "A"). Nothing else widens without TJ's word;
   - record each check (package, version, licence, how it was read) in the slice proof.
 - **External engines are runners only.** PySCF, xTB, MACE and UMA are invoked only as externally installed executables or Python environments. Never bundle, copy or read their source, model code or weights. A missing or failed engine returns a structured error, never a silent fallback to another backend.
 - **Denied:** the `treg` tool and skill.

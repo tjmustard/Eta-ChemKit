@@ -1,0 +1,69 @@
+schema: hacf.ledger/v2
+nodes:
+- id: eta_chemkit
+  dimension: System
+  status: clean
+  files:
+  - LICENSE
+  - README.md
+  - pyproject.toml
+  - uv.lock
+  - .gitignore
+  - src/eta_chemkit/__init__.py
+  - src/eta_chemkit/core/__init__.py
+  - tools/licence_gate.py
+  - tests/test_licence_gate.py
+  description: >-
+    Python package scaffold plus an exact licence gate. src/eta_chemkit/__init__.py
+    sets __version__ = "0.1.0" and has only a docstring. src/eta_chemkit/core/__init__.py
+    is a placeholder holding only a docstring. pyproject.toml builds the package with
+    hatchling. The version is read from __init__.py, Python must be >=3.12, the runtime
+    dependencies are pydantic>=2.6 and numpy>=1.26, the extras cli, oin and rdkit
+    are empty, and the dev group is pytest. It also holds the [tool.eta-chemkit.licence-gate]
+    table: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase),
+    maps from classifiers and License-field names to SPDX ids, per-package admissions
+    (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama
+    0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock
+    pins 13 packages. tools/licence_gate.py, adapted from Eta-RxnCat, reads this config
+    and judges each installed distribution except eta-chemkit and pip. For each it
+    uses the first licence source present: License-Expression, parsed by a recursive-descent
+    SPDX parser that handles AND, OR, WITH and parentheses; then exact License classifiers;
+    then an exact or single-line SPDX License field. There is no substring matching.
+    Denied packages fail. Unnamed or duplicate dists fail. Every uv.lock package must
+    be installed at its locked version or match a non-stale lock-only entry whose
+    licence passes. Build-time packages fail if found in uv.lock, the installed environment,
+    the runtime, optional or group requirements, or the Requires-Dist of an optional
+    --wheel. The gate prints a per-package report table and FAIL lines, and exits
+    0 on pass, 1 on fail, 2 on a config or usage error. tests/test_licence_gate.py
+    tests the parser, verdicts, admissions, lock-only and build-time rules with synthetic
+    metadata, dist-info folders and lock files. LICENSE is MIT. README describes install
+    and licence. .gitignore excludes .venv, dist, __pycache__ and HACF state paths.
+  inputs:
+  - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
+      or --path)
+    external: python_environment
+  - data_type: uv.lock TOML package name/version list
+    external: uv_lock
+  - data_type: pyproject.toml [tool.eta-chemkit.licence-gate] config and project dependencies
+    external: pyproject_toml
+  - data_type: optional built wheel (.whl) Requires-Dist metadata via --wheel
+    external: built_wheel
+  outputs:
+  - data_type: licence gate report table and FAIL lines on stdout (errors on stderr)
+    external: licence_report
+  - data_type: process exit status 0 pass / 1 fail / 2 usage or config error
+    external: exit_status
+  - data_type: eta_chemkit Python package exposing __version__ (built by hatchling
+      as a wheel)
+    external: eta_chemkit_package
+  edges:
+    depends_on: []
+    implements: []
+    member_of: []
+  provenance:
+    last_slice: OPR.0.1.0.1
+  review:
+    reviewed_at: '2026-12-27T21:11:30+00:00'
+    reviewed_by: audit:OPR.0.1.0.1
+    summary: patched description, inputs, outputs, files, edges.depends_on, edges.implements,
+      edges.member_of
