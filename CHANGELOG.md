@@ -5,6 +5,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 ### Added
 - **`eta_chemkit` package**: MIT-licensed, hatchling-built, with `pydantic>=2.6` and
   `numpy>=2.4.1` as its only runtime dependencies, and `requires-python >=3.12`.
@@ -23,3 +25,5 @@ All notable changes to this project are recorded here. The format follows
   against the permitted licence list. It is adapted from Eta-RxnCat, with attribution in the
   file header.
 - `README.md` with install, usage, licence and status.
+
+### Data licence
