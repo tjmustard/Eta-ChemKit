@@ -10,8 +10,8 @@ Every Proof contract item (slice file 376 passed, whole suite 401 passed on the 
 
 ## Artifacts
 
-- proof/01-qa.md - qa PASS: full 401 passed job=slice05-full-final rc=0; lowest-direct (pydantic 2.6.0, numpy 2.4.1) 401 passed rc=0 and gate rc=0; numpy floor raised to 2.4.0; py3.13 unknown
+- proof/01-qa.md - qa PASS: full 401 passed job=slice05-full-final rc=0; lowest-direct (pydantic 2.6.0, numpy 2.4.1) 401 passed rc=0 and gate rc=0; numpy floor raised to 2.4.1 (fix round 1; 2.4.0 is yanked); py3.13 unknown
 
 ## Residue / caveats
 
-Python 3.13 and macOS are `unknown` (3.13 is not installed here; no interpreter was downloaded). The numpy floor rose from 1.26 to 2.4.0 (the gate cannot accept the classifier-only licence of earlier releases); uv resolved 2.4.1 as the lowest. The lowest-direct run uses a scratch lock and `pytest>=8` in the scratch dev group only. No dependency was added, so no new licence read; the table in proof/01-qa.md derives from uv.lock. ruff is not installed; `uvx ruff` at line length 100 was clean. `elements.normalise_symbol` still raises a raw ValueError on a digit string past Python's int limit; io_xyz guards its own calls and elements.py was left alone (outside this slice's touches).
+Python 3.13 and macOS are `unknown` (3.13 is not installed here; no interpreter was downloaded). The numpy floor rose from 1.26 to 2.4.1 (the gate cannot accept the classifier-only licence of earlier releases; 2.4.0 is yanked and never ran, so 2.4.1, the lowest uv resolves, is the floor). The lowest-direct run uses a scratch lock and `pytest>=8` in the scratch dev group only. No dependency was added, so no new licence read; the table in proof/01-qa.md derives from uv.lock. ruff is not installed; `uvx ruff` at line length 100 was clean. `elements.normalise_symbol` still raises a raw ValueError on a digit string past Python's int limit; io_xyz guards its own calls and elements.py was left alone (outside this slice's touches).

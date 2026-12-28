@@ -151,7 +151,9 @@ def _parse_comment(comment: str, line: int) -> tuple[int, int, dict[str, str]]:
 
 
 def _parse_number(text: str, line: int, atom: int) -> float:
-    if text.lstrip("+-").lower() in _NON_FINITE:
+    # at most one sign: `--inf` is not a number word, so it is a parse error (R17)
+    unsigned = text[1:] if text[:1] in "+-" and text else text
+    if unsigned.lower() in _NON_FINITE:
         raise _fail(
             ErrorCode.NON_FINITE_COORDINATE, line, f"non-finite coordinate {_clip(text)}", atom=atom
         )
