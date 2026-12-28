@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -14,30 +14,30 @@ nodes:
   - tools/licence_gate.py
   - tests/test_licence_gate.py
   description: >-
-    Python package scaffold plus an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.1.0" and has only a docstring. src/eta_chemkit/core/__init__.py
-    is a placeholder holding only a docstring. pyproject.toml builds the package with
-    hatchling. The version is read from __init__.py, Python must be >=3.12, the runtime
-    dependencies are pydantic>=2.6 and numpy>=1.26, the extras cli, oin and rdkit
-    are empty, and the dev group is pytest. It also holds the [tool.eta-chemkit.licence-gate]
-    table: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase),
-    maps from classifiers and License-field names to SPDX ids, per-package admissions
-    (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama
-    0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock
-    pins 13 packages. tools/licence_gate.py, adapted from Eta-RxnCat, reads this config
-    and judges each installed distribution except eta-chemkit and pip. For each it
-    uses the first licence source present: License-Expression, parsed by a recursive-descent
-    SPDX parser that handles AND, OR, WITH and parentheses; then exact License classifiers;
-    then an exact or single-line SPDX License field. There is no substring matching.
-    Denied packages fail. Unnamed or duplicate dists fail. Every uv.lock package must
-    be installed at its locked version or match a non-stale lock-only entry whose
-    licence passes. Build-time packages fail if found in uv.lock, the installed environment,
-    the runtime, optional or group requirements, or the Requires-Dist of an optional
-    --wheel. The gate prints a per-package report table and FAIL lines, and exits
-    0 on pass, 1 on fail, 2 on a config or usage error. tests/test_licence_gate.py
-    tests the parser, verdicts, admissions, lock-only and build-time rules with synthetic
-    metadata, dist-info folders and lock files. LICENSE is MIT. README describes install
-    and licence. .gitignore excludes .venv, dist, __pycache__ and HACF state paths.
+    Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
+    sets __version__ = "0.1.0" and re-exports, with __all__, the 11 names of src/eta_chemkit/core/__init__.py:
+    ERROR_CODES, Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap,
+    IndexPermutation, read_xyz, read_xyz_trajectory, write_xyz (imported from core
+    asset, errors, frozen, io_xyz and permutations). pyproject.toml builds with hatchling,
+    reads the version from __init__.py, needs Python >=3.12, runtime deps pydantic>=2.6
+    and numpy>=2.4.1, empty extras cli, oin, rdkit, dev group pytest, and holds the
+    [tool.eta-chemkit.licence-gate] table: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause,
+    Apache-2.0), deny (ase), classifier and License-field maps to SPDX ids, per-package
+    admissions (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only entry
+    (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec 1.1.1 MPL-2.0).
+    uv.lock pins 13 packages (eta-chemkit included). tools/licence_gate.py, adapted
+    from Eta-RxnCat, judges each installed distribution except eta-chemkit and pip
+    by the first licence source present: License-Expression (recursive-descent SPDX
+    parser with AND, OR, WITH, parentheses), then exact License classifiers, then
+    an exact or single-line SPDX License field; no substring matching. Denied, unnamed
+    or duplicate dists fail. Every uv.lock package must be installed at its locked
+    version or match a non-stale lock-only entry whose licence passes. Build-time
+    packages fail if found in uv.lock, the environment, runtime, optional or group
+    requirements, or an optional --wheel's Requires-Dist. It prints a report table
+    and FAIL lines; exit 0 pass, 1 fail, 2 config or usage error. tests/test_licence_gate.py
+    covers parser, verdicts, admissions, lock-only and build-time rules with synthetic
+    metadata. LICENSE is MIT; README covers install and licence; .gitignore excludes
+    .venv, dist, __pycache__ and HACF state paths.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -53,8 +53,8 @@ nodes:
     external: licence_report
   - data_type: process exit status 0 pass / 1 fail / 2 usage or config error
     external: exit_status
-  - data_type: eta_chemkit Python package exposing __version__ (built by hatchling
-      as a wheel)
+  - data_type: eta_chemkit Python package (hatchling wheel) exposing __version__ and
+      the 11-name public API in __all__
     external: eta_chemkit_package
   edges:
     depends_on: []
@@ -63,13 +63,12 @@ nodes:
   provenance:
     last_slice: OPR.0.1.0.5
   review:
-    reviewed_at: '2026-12-27T21:11:30+00:00'
-    reviewed_by: audit:OPR.0.1.0.1
-    summary: patched description, inputs, outputs, files, edges.depends_on, edges.implements,
-      edges.member_of
+    reviewed_at: '2026-12-28T04:57:14+00:00'
+    reviewed_by: audit:OPR.0.1.0.5
+    summary: patched description, outputs
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -86,20 +85,20 @@ nodes:
     and serialises as a plain dict. FrozenModel is a Pydantic BaseModel with frozen=True,
     extra=forbid, strict=True; model_copy(update=...) re-validates via model_validate
     of the merged field values (without update it returns Pydantic's copy), and model_construct
-    validates via model_validate (R7 override held, no fallback). src/eta_chemkit/core/errors.py:
-    ErrorCode, a StrEnum of 16 registered codes whose values equal their names (13
-    for v0.1.0, 3 reserved for v0.5.0); ERROR_CODES, the frozenset of their values;
-    ErrorPayload, a FrozenModel with seven fields (error_code, severity ERROR/WARNING/INFO,
-    message, offending_atom_indices, measured_value, expected_range, suggested_fix)
-    whose before-validator accepts an ErrorCode member or a registered string and
-    rejects anything else; ChemKitError, an Exception (not ValueError) built from
-    a payload or from keyword fields (both together raise TypeError), with args ==
-    (payload,) and str() == '[<code>] <message>'. src/eta_chemkit/core/elements.py:
-    SYMBOLS, a literal tuple of the 118 element symbols (index + 1 = Z, IUPAC 2016
-    names); symbol_to_z (canonical case only), z_to_symbol (int 1-118, bool rejected)
-    and normalise_symbol (strips whitespace, any case, or an ASCII-digit Z) raise
-    ChemKitError INVALID_ELEMENT on anything else. tests/test_core_asset.py holds
-    slice 02's 32, slice 03's 115 and slice 04's 95 tests (242 in all).
+    validates via model_validate. src/eta_chemkit/core/errors.py: ErrorCode, a StrEnum
+    of 16 registered codes whose values equal their names (13 for v0.1.0, 3 reserved
+    for v0.5.0); ERROR_CODES, the frozenset of their values; ErrorPayload, a FrozenModel
+    with seven fields (error_code, severity ERROR/WARNING/INFO, message, offending_atom_indices,
+    measured_value, expected_range, suggested_fix) whose before-validator accepts
+    an ErrorCode member or a registered string and rejects anything else; ChemKitError,
+    an Exception (not ValueError) built from a payload or from keyword fields (both
+    together raise TypeError), with args == (payload,) and str() == '[<code>] <message>'.
+    src/eta_chemkit/core/elements.py: SYMBOLS, a literal tuple of the 118 element
+    symbols (index + 1 = Z, IUPAC 2016 names); symbol_to_z (canonical case only),
+    z_to_symbol (int 1-118, bool rejected) and normalise_symbol (strips whitespace,
+    any case, or an ASCII-digit Z) raise ChemKitError INVALID_ELEMENT on anything
+    else. tests/test_core_asset.py holds slice 02's 32, slice 03's 115, slice 04's
+    95 and slice 05's 137 tests (379; slice 05 covers io_xyz and exports).
   inputs:
   - data_type: Python mappings, keyword field values and element symbols or atomic
       numbers passed by callers
@@ -116,8 +115,8 @@ nodes:
   provenance:
     last_slice: OPR.0.1.0.5
   review:
-    reviewed_at: '2026-12-28T01:46:31+00:00'
-    reviewed_by: audit:OPR.0.1.0.4
+    reviewed_at: '2026-12-28T04:57:14+00:00'
+    reviewed_by: audit:OPR.0.1.0.5
     summary: patched description
 - id: asset
   dimension: Atomic
@@ -211,12 +210,51 @@ nodes:
       edges.member_of
 - id: io_xyz
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/io_xyz.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    Strict XYZ reader and deterministic writer for ChemicalAsset. Public: read_xyz(path_or_str)
+    -> ChemicalAsset, read_xyz_trajectory(path_or_str) -> list[ChemicalAsset], write_xyz(asset,
+    path=None, *, decimals=10) -> str. Input: a str holding \n or \r is XYZ text;
+    any other str or os.PathLike is a path read as bytes and decoded as UTF-8; another
+    type or an OS error raises IO_ERROR, invalid UTF-8 XYZ_PARSE_ERROR. Grammar: \n,
+    \r\n, \r endings, trailing whitespace, trailing blank lines and a first-line BOM
+    accepted; a frame is a count line (digits, >= 1, checked against the lines left),
+    a comment line and count rows of exactly 4 fields (symbol in any case or integer
+    Z; plain decimal/exponent numbers only). Comment: charge= and multiplicity= integers
+    before any ' title=' (duplicate fails); a missing one gives 0 or 1 and sets provenance
+    xyz_charge_source / xyz_multiplicity_source = 'default'; the writer's exact form
+    restores provenance title, any other comment is kept as xyz_comment. Each fault
+    is a ChemKitError with message 'line <N>: ...' (1-based); atom-row faults set
+    offending_atom_indices to the 0-based atom in its frame: XYZ_PARSE_ERROR (format,
+    unknown element, bad number, empty input, a second frame in read_xyz), NON_FINITE_COORDINATE
+    (nan/inf/infinity with at most one sign, or overflow), and ChemicalAsset's INVALID_CHARGE
+    / INVALID_MULTIPLICITY re-prefixed with the comment line. Trajectory frames may
+    differ in atom count; blank lines between frames are skipped. Writer: count, 'charge=<c>
+    multiplicity=<m>[ title=<t>]', rows f'{symbol:<2} x y z' at fixed decimals (0..17),
+    negative zero dropped, \n endings, trailing newline; a non-asset, bad decimals
+    or a title with a non-printable character or surrounding whitespace raises XYZ_WRITE_ERROR.
+    With path it writes UTF-8 atomically (O_EXCL temp file in the same folder, os.replace;
+    OSError -> IO_ERROR) and always returns the text. XYZ drops bonds, atom_map_ids
+    and all provenance but title; JSON is lossless.
+  inputs:
+  - data_type: XYZ text passed as a str containing a newline
+    external: xyz_text
+  - data_type: XYZ file read from a path (str or os.PathLike), UTF-8
+    external: filesystem
+  - data_type: ChemicalAsset to write (write_xyz); ChemicalAsset constructor used
+      to build each read frame
+    source_id: asset
+  outputs:
+  - data_type: ChemicalAsset (read_xyz) or list of ChemicalAsset (read_xyz_trajectory),
+      or ChemKitError on a fault
+    external: eta_chemkit_core_api
+  - data_type: deterministic XYZ text returned by write_xyz
+    external: xyz_text
+  - data_type: XYZ file written atomically (temp file + os.replace) when write_xyz
+      gets a path
+    external: filesystem
   edges:
     depends_on:
     - asset
@@ -225,3 +263,7 @@ nodes:
     member_of: []
   provenance:
     last_slice: OPR.0.1.0.5
+  review:
+    reviewed_at: '2026-12-28T04:57:14+00:00'
+    reviewed_by: audit:OPR.0.1.0.5
+    summary: patched description, inputs, outputs

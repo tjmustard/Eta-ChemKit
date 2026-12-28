@@ -2,7 +2,7 @@
 id: OPR.0.1.0.5
 slice: 05-xyz-io-and-acceptance
 mission: release-0.1.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-27 against scaffold (hyper_scope slice create)"
 created: "2026-12-27"
@@ -10,7 +10,7 @@ intent: "Build strict XYZ reading and deterministic, always-readable XYZ writing
 depends_on: [OPR.0.1.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: io_xyz
 parent: core
 hacf_touches: [src/eta_chemkit/core/io_xyz.py, src/eta_chemkit/core/__init__.py, src/eta_chemkit/__init__.py, tests/test_core_asset.py, pyproject.toml, uv.lock]

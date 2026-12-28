@@ -11,6 +11,7 @@ Every Proof contract item (slice file 376 passed, whole suite 401 passed on the 
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: full 401 passed job=slice05-full-final rc=0; lowest-direct (pydantic 2.6.0, numpy 2.4.1) 401 passed rc=0 and gate rc=0; numpy floor raised to 2.4.1 (fix round 1; 2.4.0 is yanked); py3.13 unknown
+- proof/02-qa.md - qa PASS: auditor reran at 9850a6f: 404 passed locked and lowest-direct (numpy 2.4.1, pydantic 2.6.0), gate rc=0 both; --inf/+-nan/-+infinity XYZ_PARSE_ERROR
 
 ## Residue / caveats
 
