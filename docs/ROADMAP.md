@@ -1,0 +1,18 @@
+# Roadmap
+
+## Built
+
+- v0.1.0: Core Foundation & Data Schema
+
+## Planned
+
+- v0.2.0: Rigid Geometry & Conserved-Core Overlay
+- v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
+- v0.4.0: Validation & Three-Tier Topology Diff
+- v0.5.0: Calculation Logging & External Runner Contract
+- v0.6.0: Optional Standalone Adapters
+- v0.7.0: Deterministic CLI & Agent CodeMode Skill
+- v0.9.0: Verification Harness & Ecosystem Integration Plan
+- v0.9.1: Eta-RxnCat Audit & Migration
+- v0.9.2: Eta-TSOpt Audit & Migration
+- v1.0.0: Production Release
