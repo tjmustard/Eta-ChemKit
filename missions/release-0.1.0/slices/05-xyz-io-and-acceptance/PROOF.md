@@ -6,10 +6,12 @@
 
 ## What this proves
 
-[Each Proof contract item, mapped to the artifact that demonstrates it]
+Every Proof contract item (slice file 376 passed, whole suite 401 passed on the locked environment and in a lowest-direct scratch environment, licence gate rc=0 in both, every US10 fault with its code, line prefix and atom index, byte-identical write-read-write including the sub-precision negatives, round trips, the exports, the timings) is shown in proof/01-qa.md.
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: full 401 passed job=slice05-full-final rc=0; lowest-direct (pydantic 2.6.0, numpy 2.4.1) 401 passed rc=0 and gate rc=0; numpy floor raised to 2.4.0; py3.13 unknown
+
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+Python 3.13 and macOS are `unknown` (3.13 is not installed here; no interpreter was downloaded). The numpy floor rose from 1.26 to 2.4.0 (the gate cannot accept the classifier-only licence of earlier releases); uv resolved 2.4.1 as the lowest. The lowest-direct run uses a scratch lock and `pytest>=8` in the scratch dev group only. No dependency was added, so no new licence read; the table in proof/01-qa.md derives from uv.lock. ruff is not installed; `uvx ruff` at line length 100 was clean. `elements.normalise_symbol` still raises a raw ValueError on a digit string past Python's int limit; io_xyz guards its own calls and elements.py was left alone (outside this slice's touches).

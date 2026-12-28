@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -61,7 +61,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.1.0.1
+    last_slice: OPR.0.1.0.5
   review:
     reviewed_at: '2026-12-27T21:11:30+00:00'
     reviewed_by: audit:OPR.0.1.0.1
@@ -69,7 +69,7 @@ nodes:
       edges.member_of
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -114,7 +114,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.1.0.4
+    last_slice: OPR.0.1.0.5
   review:
     reviewed_at: '2026-12-28T01:46:31+00:00'
     reviewed_by: audit:OPR.0.1.0.4
@@ -209,3 +209,19 @@ nodes:
     reviewed_by: audit:OPR.0.1.0.4
     summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
       edges.member_of
+- id: io_xyz
+  dimension: Atomic
+  status: dirty
+  files:
+  - src/eta_chemkit/core/io_xyz.py
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - asset
+    implements:
+    - core
+    member_of: []
+  provenance:
+    last_slice: OPR.0.1.0.5

@@ -10,7 +10,7 @@ intent: "Build strict XYZ reading and deterministic, always-readable XYZ writing
 depends_on: [OPR.0.1.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: io_xyz
 parent: core
 hacf_touches: [src/eta_chemkit/core/io_xyz.py, src/eta_chemkit/core/__init__.py, src/eta_chemkit/__init__.py, tests/test_core_asset.py, pyproject.toml, uv.lock]
@@ -46,15 +46,15 @@ US10, US11
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `src/eta_chemkit/core/io_xyz.py`: input resolution (R9), line splitting, comment parser (R5), number grammar (R17), frame parser with count-vs-remaining check before building anything (R12), error mapping (R11), writer with sign normalisation (R4), title and `decimals` checks, atomic file write.
-- [ ] Docstrings state what XYZ drops (bonds, `atom_map_ids`, provenance other than `title`) and name JSON as the lossless form.
-- [ ] Write the exports in `src/eta_chemkit/core/__init__.py` and `src/eta_chemkit/__init__.py`.
-- [ ] Add this slice's section to `tests/test_core_asset.py` with inline XYZ strings (water, methane, a 2-frame trajectory with different atom counts and a blank line between frames, each malformed case), using `tmp_path` for file cases.
-- [ ] Record, informationally, `import eta_chemkit` time and read time of a generated 1000-frame, 100-atom trajectory (generated in the test or a scratch script, not committed as a file).
-- [ ] Run the oracle on the locked environment.
-- [ ] In a scratch directory outside the repository: `uv venv`, install the project with `--resolution lowest-direct` plus `pytest`, run the suite and the licence gate; if either fails, raise the failing floor in `pyproject.toml` to the lowest version that passes, re-lock, and record both versions.
-- [ ] Try the suite on Python 3.13 in a scratch environment; record pass, fail or `unknown`.
-- [ ] Write the proof.
+- [x] Write `src/eta_chemkit/core/io_xyz.py`: input resolution (R9), line splitting, comment parser (R5), number grammar (R17), frame parser with count-vs-remaining check before building anything (R12), error mapping (R11), writer with sign normalisation (R4), title and `decimals` checks, atomic file write.
+- [x] Docstrings state what XYZ drops (bonds, `atom_map_ids`, provenance other than `title`) and name JSON as the lossless form.
+- [x] Write the exports in `src/eta_chemkit/core/__init__.py` and `src/eta_chemkit/__init__.py`.
+- [x] Add this slice's section to `tests/test_core_asset.py` with inline XYZ strings (water, methane, a 2-frame trajectory with different atom counts and a blank line between frames, each malformed case), using `tmp_path` for file cases.
+- [x] Record, informationally, `import eta_chemkit` time and read time of a generated 1000-frame, 100-atom trajectory (generated in the test or a scratch script, not committed as a file).
+- [x] Run the oracle on the locked environment.
+- [x] In a scratch directory outside the repository: `uv venv`, install the project with `--resolution lowest-direct` plus `pytest`, run the suite and the licence gate; if either fails, raise the failing floor in `pyproject.toml` to the lowest version that passes, re-lock, and record both versions.
+- [x] Try the suite on Python 3.13 in a scratch environment; record pass, fail or `unknown`.
+- [x] Write the proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -67,14 +67,14 @@ US10, US11
 
 ## Proof contract
 
-- [ ] `uv run pytest tests/test_core_asset.py -q` exit 0 with the total count, every US3-US13 case present; `uv run pytest -q` (whole suite) exit 0.
-- [ ] One passing test per US10 fault asserting its code and the `line <N>: ` prefix, plus the no-bare-`ValueError`/`OSError` cases (NUL path, invalid UTF-8, `\r`-only text, missing file).
-- [ ] Byte-identity tests pass: two writes equal; write → read → write equal for every asset, including the four sub-precision negative coordinates.
-- [ ] Round-trip tests pass for charge, multiplicity, title (including `"run charge=2"`), coordinates within `0.5e-10`; the bad-title and bad-`decimals` cases raise `XYZ_WRITE_ERROR`.
-- [ ] `uv run python -I tools/licence_gate.py` exit 0 on the locked environment.
-- [ ] The lowest-direct run: resolved pydantic and numpy versions, suite and gate exit codes, and any floor change.
-- [ ] Python 3.13 result (pass, fail or `unknown`); macOS recorded as `unknown`.
-- [ ] Import time, 1000-frame read time recorded.
+- [x] `uv run pytest tests/test_core_asset.py -q` exit 0 with the total count, every US3-US13 case present; `uv run pytest -q` (whole suite) exit 0.
+- [x] One passing test per US10 fault asserting its code and the `line <N>: ` prefix, plus the no-bare-`ValueError`/`OSError` cases (NUL path, invalid UTF-8, `\r`-only text, missing file).
+- [x] Byte-identity tests pass: two writes equal; write → read → write equal for every asset, including the four sub-precision negative coordinates.
+- [x] Round-trip tests pass for charge, multiplicity, title (including `"run charge=2"`), coordinates within `0.5e-10`; the bad-title and bad-`decimals` cases raise `XYZ_WRITE_ERROR`.
+- [x] `uv run python -I tools/licence_gate.py` exit 0 on the locked environment.
+- [x] The lowest-direct run: resolved pydantic and numpy versions, suite and gate exit codes, and any floor change.
+- [x] Python 3.13 result (pass, fail or `unknown`); macOS recorded as `unknown`.
+- [x] Import time, 1000-frame read time recorded.
 
 ## Source material
 

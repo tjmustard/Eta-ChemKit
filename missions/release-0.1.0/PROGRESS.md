@@ -17,5 +17,5 @@
 | OPR.0.1.0.2 | 02-core-primitives | audited | OPR.0.1.0.1 | 2026-12-27T22:04:20+00:00 audited |
 | OPR.0.1.0.3 | 03-chemical-asset | audited | OPR.0.1.0.2 | 2026-12-27T22:17:32+00:00 audited |
 | OPR.0.1.0.4 | 04-index-permutation | audited | OPR.0.1.0.3 | 2026-12-28T01:46:49+00:00 audited |
-| OPR.0.1.0.5 | 05-xyz-io-and-acceptance | compiled | OPR.0.1.0.4 | 2026-12-27T20:20:39+00:00 compiled |
+| OPR.0.1.0.5 | 05-xyz-io-and-acceptance | executed | OPR.0.1.0.4 | 2026-12-28T04:45:47+00:00 executed |
 <!-- END HACF GENERATED: slice-table -->
