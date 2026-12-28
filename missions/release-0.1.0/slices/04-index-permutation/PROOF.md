@@ -11,6 +11,7 @@ Every Proof contract item (oracle exit 0 with 95 new tests, every US9 invalid co
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: oracle 242 passed exit 0 (95 new); full 267 passed rc=0; licence gate rc=0; guard removal fails 8 tests
+- proof/02-qa.md - qa PASS: oracle 242 passed run=manual rc=0 (95 slice); full job=audit04-full rc=0 267 passed; 200 random round trips bitwise
 
 ## Residue / caveats
 

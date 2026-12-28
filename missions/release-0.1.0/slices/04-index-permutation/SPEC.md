@@ -2,7 +2,7 @@
 id: OPR.0.1.0.4
 slice: 04-index-permutation
 mission: release-0.1.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-27 against scaffold (hyper_scope slice create)"
 created: "2026-12-27"
@@ -10,7 +10,7 @@ intent: "Build IndexPermutation, a validated bijection on 0..n-1 with determinis
 depends_on: [OPR.0.1.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: permutations
 parent: core
 hacf_touches: [src/eta_chemkit/core/permutations.py, tests/test_core_asset.py]

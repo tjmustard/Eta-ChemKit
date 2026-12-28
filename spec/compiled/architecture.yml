@@ -69,7 +69,7 @@ nodes:
       edges.member_of
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -96,10 +96,10 @@ nodes:
     a payload or from keyword fields (both together raise TypeError), with args ==
     (payload,) and str() == '[<code>] <message>'. src/eta_chemkit/core/elements.py:
     SYMBOLS, a literal tuple of the 118 element symbols (index + 1 = Z, IUPAC 2016
-    names for 113, 115, 117, 118); symbol_to_z (canonical case only), z_to_symbol
-    (int 1-118, bool rejected) and normalise_symbol (strips whitespace, any case,
-    or an ASCII-digit Z) raise ChemKitError INVALID_ELEMENT on anything else. tests/test_core_asset.py
-    holds slice 02's 32 tests and slice 03's 115 asset tests (147 in all).
+    names); symbol_to_z (canonical case only), z_to_symbol (int 1-118, bool rejected)
+    and normalise_symbol (strips whitespace, any case, or an ASCII-digit Z) raise
+    ChemKitError INVALID_ELEMENT on anything else. tests/test_core_asset.py holds
+    slice 02's 32, slice 03's 115 and slice 04's 95 tests (242 in all).
   inputs:
   - data_type: Python mappings, keyword field values and element symbols or atomic
       numbers passed by callers
@@ -116,8 +116,8 @@ nodes:
   provenance:
     last_slice: OPR.0.1.0.4
   review:
-    reviewed_at: '2026-12-27T22:17:14+00:00'
-    reviewed_by: audit:OPR.0.1.0.3
+    reviewed_at: '2026-12-28T01:46:31+00:00'
+    reviewed_by: audit:OPR.0.1.0.4
     summary: patched description
 - id: asset
   dimension: Atomic
@@ -165,16 +165,47 @@ nodes:
     summary: patched description, inputs, outputs
 - id: permutations
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/permutations.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    IndexPermutation, a validated bijection on 0..n-1 that reorders a ChemicalAsset
+    (slice OPR.0.1.0.4). A FrozenModel with orig_to_work and work_to_orig, both FrozenMap[int,
+    int]. One model_validator(mode=before): step 0 (unknown keys, missing field, a
+    non-mapping field) raises a Pydantic ValidationError; every later fault (empty
+    map, bool or non-integer key or value, size mismatch, not total over 0..n-1, not
+    injective, not mutual inverses) raises ChemKitError INVALID_PERMUTATION unwrapped;
+    numpy integer scalars are normalised to int. n_atoms is the map size (>= 1). from_mapping(orig_to_work)
+    derives work_to_orig. from_front_focus(n_atoms, focus_indices) places the focus
+    atoms at 0..k-1 in input order and the rest after them in their relative order;
+    empty focus is the identity; a non-integer or bool n or index, n < 1, a duplicate
+    or out-of-range index, or a non-sequence focus (str, bytes, set, 0-d array) raises
+    INVALID_PERMUTATION. apply(asset) puts original atom work_to_orig[w] at work index
+    w, remaps bonds through orig_to_work, re-orients them to i < j and re-sorts them,
+    permutes atom_map_ids and keeps charge, multiplicity and provenance; invert does
+    the same with the maps swapped. Both rebuild the result through ChemicalAsset's
+    validator; a non-ChemicalAsset or an atom-count mismatch raises INVALID_PERMUTATION.
+    invert(apply(a)) == a bitwise. No JSON form (D-8, D-6 0-based).
+  inputs:
+  - data_type: Index maps or a front-focus atom list from callers, and the ChemicalAsset
+      to reorder
+    external: python_caller
+  - data_type: ChemicalAsset and Bond values it reads and rebuilds
+    source_id: asset
+  outputs:
+  - data_type: Validated immutable IndexPermutation values and reordered ChemicalAssets,
+      or ChemKitError / ValidationError on a fault
+    external: eta_chemkit_core_api
   edges:
-    depends_on: []
+    depends_on:
+    - asset
     implements:
     - core
     member_of: []
   provenance:
     last_slice: OPR.0.1.0.4
+  review:
+    reviewed_at: '2026-12-28T01:46:31+00:00'
+    reviewed_by: audit:OPR.0.1.0.4
+    summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
+      edges.member_of
