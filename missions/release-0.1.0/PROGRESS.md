@@ -5,10 +5,10 @@
 
 ## Acceptance
 
-- [ ] Scope complete
-- [ ] Implementation in progress
-- [ ] QA / review pass
-- [ ] Merge / ship
+- [x] Scope complete
+- [x] Implementation in progress
+- [x] QA / review pass
+- [ ] Merge / ship (not pushed; the push is TJ's decision)
 
 <!-- BEGIN HACF GENERATED: slice-table -->
 | id | slice | hacf_status | depends_on | last event |

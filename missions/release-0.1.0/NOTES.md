@@ -18,8 +18,9 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2026-12-27 [field-note] (agent:hyper-execute, slice OPR.0.1.0.3) ensure-node --from-spec skipped tests/test_core_asset.py (owned by core), so node asset lists only asset.py; its section 5.2 edges to frozen, elements and errors are absent because the ledger has no such nodes. anchors: none
 - 2026-12-27 [field-note] (agent:hyper-execute, slice OPR.0.1.0.4) IndexPermutation._permute guards isinstance(asset, ChemicalAsset) before n_atoms, so a 0-d array or None is INVALID_PERMUTATION, not AttributeError; from_mapping derives the inverse under try/except TypeError so an unhashable value reaches the validator. anchors: none
 - 2026-12-28 [field-note] (agent:hyper-execute, slice OPR.0.1.0.5) The licence gate cannot pass a lowest-direct env against the repo uv.lock (it compares installed with locked versions), and numpy below 2.4 declares only the ambiguous "BSD License" classifier; R13 run used a scratch lock (pytest>=8 in the scratch dev group only) and the numpy floor was raised to >=2.4.0 (resolves 2.4.1). normalise_symbol raises a raw ValueError on a 5000-digit symbol (int limit); io_xyz guards it, elements.py left untouched. anchors: none
+- 2026-12-28 [field-note] (agent:orch-lead, slice OPR.0.1.0.5) Correction to the slice 05 field note above: the numpy floor is >=2.4.1, not >=2.4.0 (2.4.0 is yanked on PyPI and was never run; audit U2, fix 9850a6f, PASS at cfc2dac). anchors: numpy-floor
 
 ## Lore capture
 
-- replans: <filled by the lead at mission close>
-- stories: <STORY ids proposed by the scribe, or none>
+- replans: 0
+- stories: none
