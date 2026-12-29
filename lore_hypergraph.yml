@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 5
+  ADR: 10
   STORY: 0
   CANON: 0
 nodes:
@@ -208,3 +208,208 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.1.0
+- id: ADR-0006
+  type: decision
+  title: Angle degeneracy is a zero-length arm only; dihedral degeneracy is a scale-free
+    bend sine below 1e-3
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0006-angle-degeneracy-is-a-zero-length-arm-only-dihedral-degenera.md
+  content_sha256: 49312ded274218534e2d5545673ffddf4d397456ce202ddfb77b0d2918477b89
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - geom
+    - transforms
+    files:
+    - src/eta_chemkit/geom/transforms.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-29T22:04:28+00:00'
+    source: OPR.0.2.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-29T22:04:28+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.2.0
+- id: ADR-0007
+  type: decision
+  title: Kabsch flags near-collinear and reflection-degenerate pair sets; their free
+    rotation is unspecified, not an error
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0007-kabsch-flags-near-collinear-and-reflection-degenerate-pair-s.md
+  content_sha256: 712e6b7bb82c3bd88e6c12e2e543e769ee1318f4f0d1e1880b4585f48077fe71
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - geom
+    - alignment
+    - mapping
+    files:
+    - src/eta_chemkit/geom/alignment.py
+    - src/eta_chemkit/geom/mapping.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-29T22:04:28+00:00'
+    source: OPR.0.2.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-29T22:04:28+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.2.0
+- id: ADR-0008
+  type: decision
+  title: Element data loads lazily on first use; a broken data file raises INVALID_ELEMENT_DATA
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0008-element-data-loads-lazily-on-first-use-a-broken-data-file-ra.md
+  content_sha256: af1ff2d857547024f9d7d498f673c464e3d21cef24e9ed4904b432930212f7f1
+  anchors:
+    components:
+    - core
+    files:
+    - src/eta_chemkit/core/elements.py
+    - src/eta_chemkit/core/errors.py
+    symbols: []
+  planned:
+    components:
+    - elements
+    - errors
+    files:
+    - src/eta_chemkit/core/data/element_data.csv
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-29T22:04:28+00:00'
+    source: OPR.0.2.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-29T22:04:28+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.2.0
+- id: ADR-0009
+  type: decision
+  title: One shared input, index and numeric-guard rule for geom, with a fixed fault
+    order
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0009-one-shared-input-index-and-numeric-guard-rule-for-geom-with.md
+  content_sha256: 8be75d9492a86f0bddb03f5bda1f467dfa3744b15716164995c8d0eac75e070b
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - geom
+    files:
+    - src/eta_chemkit/geom/_checks.py
+  relates_to:
+  - ADR-0001
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-29T22:04:29+00:00'
+    source: OPR.0.2.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-29T22:04:29+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.2.0
+- id: ADR-0010
+  type: decision
+  title: Element data is variant-keyed long format with an explicit default row per
+    (z, quantity, source)
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0010-element-data-is-variant-keyed-long-format-with-an-explicit-d.md
+  content_sha256: ae9d36b68b87e828f7346f6e42ec2ead03d0d43a38c8c54cf12ddd6dfc67d780
+  anchors:
+    components:
+    - core
+    files:
+    - src/eta_chemkit/core/elements.py
+    symbols: []
+  planned:
+    components:
+    - elements
+    files:
+    - src/eta_chemkit/core/data/element_data.csv
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-29T22:04:32+00:00'
+    source: OPR.0.2.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-29T22:04:32+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.2.0

@@ -1,0 +1,3 @@
+**Decision (resolve, release-0.2.0, R5; red team F5).** `kabsch_align` flags `degenerate=True` when `s2 <= 1e-6 · s1`, or when the reflection correction applies (`d < 0`) and `s2 - s3 <= 1e-6 · s1` (singular values of `H`). A degenerate set returns a result, never raises: its RMSD is the minimum and `det(R) = +1`, but `R`, `t` and the coordinates of unpaired atoms are unspecified.
+
+**Trade-off.** Chosen: flag near-collinear and reflection-degenerate sets and document the unspecified part, so "every output is deterministic" holds except where the flag says otherwise. Rejected: a `1e-12` relative flag that misses near-collinear cores (non-core atoms then swing on noise unflagged), and a canonical-rotation rule for the degenerate case, which costs more than v0.2.0 needs.

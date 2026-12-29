@@ -1,0 +1,3 @@
+**Decision (resolve, release-0.2.0, R8; red team F8).** Packaged element data is read through `importlib.resources` on the first call that needs it, by one cached private loader, never at import. An absent, unreadable or invalid file raises the dedicated code `INVALID_ELEMENT_DATA` naming the line and fault.
+
+**Trade-off.** Chosen: lazy load, so a packaging defect cannot break `import eta_chemkit` for users who never need radii, and a structured code distinct from `MISSING_ELEMENT_DATA` (an element with no value). Rejected: eager load at import, and reusing `MISSING_ELEMENT_DATA` for a broken file, which would tell an agent the wrong thing.
