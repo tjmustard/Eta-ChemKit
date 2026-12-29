@@ -16,3 +16,5 @@
 - v0.9.1: Eta-RxnCat Audit & Migration
 - v0.9.2: Eta-TSOpt Audit & Migration
 - v1.0.0: Production Release
+
+Rebuild the banner at each major version.

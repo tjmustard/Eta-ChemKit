@@ -1,7 +1,12 @@
 <div align="center">
+    <img src="assets/brand/icon-256.webp" alt="Eta-ChemKit icon" width="128"/>
     <h1>Eta-ChemKit</h1>
     <h3><em>A validated, immutable chemical structure model and its exchange formats</em></h3>
 </div>
+
+<p align="center">
+    <img src="assets/brand/banner-1280x720.webp" alt="Eta-ChemKit banner" width="640"/>
+</p>
 
 <!-- hacf:pitch -->
 <p align="center">
