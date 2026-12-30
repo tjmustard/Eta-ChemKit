@@ -2,7 +2,7 @@
 id: OPR.0.2.0.5
 slice: 05-bond-inference-and-release
 mission: release-0.2.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-29 against scaffold (hyper_scope slice create)"
 created: "2026-12-29"
@@ -10,7 +10,7 @@ intent: "Add infer_bonds on the shipped covalent radii with a blocked distance c
 depends_on: [OPR.0.2.0.3, OPR.0.2.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: audit_failed
+hacf_status: audited
 node_id: mapping
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/__init__.py, src/eta_chemkit/__init__.py, CHANGELOG.md, tests/test_geom_transforms.py, tests/test_core_asset.py]
