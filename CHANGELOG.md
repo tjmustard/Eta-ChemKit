@@ -5,7 +5,7 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - unreleased
+## [0.2.0] - 2026-12-30
 
 ### Added
 - **`eta_chemkit.geom`**: rigid-body geometry on `ChemicalAsset`. Transforms: `centroid`,
@@ -31,6 +31,12 @@ All notable changes to this project are recorded here. The format follows
   2832-2838, doi 10.1039/b801115j; facts, with citation. Each row of the data file cites the
   paper and table; no text, layout or other column of the paper is copied. Registered in
   `SOURCES.yml`.
+
+### Data licence
+`python3 .agents/scripts/hyper_data.py release-lines` prints no line for this release. Its one
+data entry, `src/eta_chemkit/core/data/element_data.csv`, is the project's own data (verdict
+`own`) and has no `cases` key, so the release-lines printer has nothing to print for it. The
+covalent-radius citation above is its provenance.
 
 ## [0.1.0] - 2026-12-28
 

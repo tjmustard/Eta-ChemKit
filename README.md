@@ -13,7 +13,8 @@
     <strong>Eta-ChemKit (`eta_chemkit`) is a small Python toolkit for one shared molecular structure. It covers the immutable structure model, atom reordering with exact undo, and strict XYZ input and output:</strong>
 </p>
 
-- an immutable, validated structure, a reversible atom reordering and strict XYZ I/O, with one structured error taxonomy (v0.1.0).
+- an immutable, validated structure, a reversible atom reordering and strict XYZ I/O, with one structured error taxonomy (v0.1.0);
+- rigid-body geometry on a structure: transforms, measures, Kabsch alignment, a conserved-core overlay, bond inference and covalent radii (v0.2.0).
 <!-- /hacf:pitch -->
 
 ---
@@ -35,7 +36,7 @@ and every failure carries a machine-readable error code.
   line numbers. Writing is deterministic.
 - **`ChemKitError`**: one picklable error with a registered `error_code`.
 
-### Rigid Geometry (v0.2.0, unreleased)
+### Rigid Geometry (v0.2.0)
 - **`eta_chemkit.geom`**: rigid-body operations on a `ChemicalAsset`. Transforms are `centroid`,
   `translate`, `rotate_rodrigues` and `rotate_quaternion`. Measures are `measure_distance`,
   `measure_angle` and `measure_dihedral`.
@@ -115,7 +116,7 @@ The public names are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `
 Pre-1.0: the public API may change between minor versions.
 
 v0.1.0 is tested on Linux with Python 3.12.16, in the locked environment and in a lowest-direct
-environment. Python 3.13 and macOS have not been run. v0.2.0 (unreleased) adds `eta_chemkit.geom`,
+environment. Python 3.13 and macOS have not been run. v0.2.0 adds `eta_chemkit.geom`,
 covalent radii and bond inference. Not yet included: `SystemState`, element masses, van der Waals
 radii, and the extended XYZ and trajectory writers.
 
@@ -125,9 +126,10 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ### Built
 - v0.1.0: Core Foundation & Data Schema
+- v0.2.0: Rigid Geometry & Conserved-Core Overlay
+  - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j)
 
 ### Planned
-- v0.2.0: Rigid Geometry & Conserved-Core Overlay
 - v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
 - v0.4.0: Validation & Three-Tier Topology Diff
 - v0.5.0: Calculation Logging & External Runner Contract
@@ -137,6 +139,10 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 - v0.9.1: Eta-RxnCat Audit & Migration
 - v0.9.2: Eta-TSOpt Audit & Migration
 - v1.0.0: Production Release
+
+## References
+
+- Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j). Covalent radii, Table 2.
 
 ## Licence
 
