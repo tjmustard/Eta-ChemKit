@@ -130,7 +130,8 @@ def as_real_array(x: object, shape: Sequence[int], *, name: str) -> np.ndarray:
     )
     if not ok:
         raise _input_error(f"{name}: shape {arr.shape} does not match {want}")
-    out = np.array(arr, dtype=np.float64, copy=True)
+    with np.errstate(over="ignore", invalid="ignore"):  # a cast overflow becomes inf, caught below
+        out = np.array(arr, dtype=np.float64, copy=True)
     if not np.all(np.isfinite(out)):
         raise _input_error(f"{name}: values must be finite")
     return out
@@ -151,7 +152,10 @@ def as_real_scalar(x: object, *, name: str, positive: bool = False) -> float:
     ok = isinstance(x, (Integral, float, np.integer, np.floating))
     if not ok or isinstance(x, (bool, np.bool_)):
         raise _input_error(f"{name}: needs a real number, got {type(x).__name__}")
-    value = float(x)  # type: ignore[arg-type]
+    try:
+        value = float(x)  # type: ignore[arg-type]
+    except OverflowError as exc:  # an int too large for a float
+        raise _input_error(f"{name}: must be finite") from exc
     if not np.isfinite(value):
         raise _input_error(f"{name}: must be finite")
     if positive and not value > 0.0:

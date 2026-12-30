@@ -162,6 +162,20 @@ def test_as_real_scalar_rejects(bad):
     assert _code(info) == INPUT
 
 
+@pytest.mark.parametrize("bad", [10**400, -(10**400)])
+def test_as_real_scalar_rejects_an_int_too_large_for_a_float(bad):
+    with pytest.raises(ChemKitError) as info:
+        _checks.as_real_scalar(bad, name="s")
+    assert _code(info) == INPUT
+
+
+def test_as_real_array_rejects_a_cast_overflow_without_a_warning():
+    big = np.array([np.longdouble("1e400"), 0, 0])
+    with pytest.raises(ChemKitError) as info:
+        _checks.as_real_array(big, (3,), name="x")
+    assert _code(info) == INPUT
+
+
 def test_as_real_scalar_positive_and_accepts():
     for ok in (1, 2.5, np.int8(3), np.float32(0.5), 0, -4.0):
         assert _checks.as_real_scalar(ok, name="s") == float(ok)

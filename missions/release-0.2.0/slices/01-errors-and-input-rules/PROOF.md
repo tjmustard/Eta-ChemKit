@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: job s01-fix1: full suite 467 passed rc=0, licence gate 0 failures rc=0, ruff clean
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
