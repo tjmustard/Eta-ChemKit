@@ -68,7 +68,7 @@ nodes:
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -87,19 +87,20 @@ nodes:
     INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, MISSING_ELEMENT_DATA, CORE_MISMATCH,
     INVALID_ELEMENT_DATA). src/eta_chemkit/core/elements.py: normalise_symbol (C-1)
     strips leading zeros from an ASCII-digit Z and raises INVALID_ELEMENT for more
-    than three digits before int(). src/eta_chemkit/geom/__init__.py: package docstring,
-    empty __all__; not imported by eta_chemkit. src/eta_chemkit/geom/_checks.py: the
-    one index rule (check_index, check_indices: int or numpy integer, not bool, 0<=i<n,
-    no repeats, explicit non-empty; order type, range, repeats, emptiness; INVALID_ATOM_INDEX
-    with offending_atom_indices; check_distinct), input rule (as_real_array: new float64
-    copy, dtype kind i/u/f, exact shape with -1 for n>=1, finite, cast under errstate
-    so overflow becomes inf and is rejected; as_nonzero_direction: scale by max abs
-    then normalise, reject zero; as_real_scalar: int/float/numpy real not bool, finite,
-    OverflowError converted, >0 when positive; as_asset), numeric_guard (errstate(all=raise),
-    FloatingPointError to INVALID_GEOMETRY_INPUT) and require_finite (INVALID_GEOMETRY_INPUT,
-    never NON_FINITE_COORDINATE); module docstring fixes the 8-step check order for
-    geom functions. Tests: tests/test_core_asset.py 379, tests/test_core_elements.py
-    16 (C-1), tests/test_geom_transforms.py 47 (_checks), the last two under filterwarnings(error).
+    than three digits before int(). src/eta_chemkit/geom/__init__.py: re-exports the
+    seven geom.transforms functions (OPR.0.2.0.2; shared with node geom); not imported
+    by eta_chemkit. src/eta_chemkit/geom/_checks.py: the one index rule (check_index,
+    check_indices: int or numpy integer, not bool, 0<=i<n, no repeats, explicit non-empty;
+    order type, range, repeats, emptiness; INVALID_ATOM_INDEX with offending_atom_indices;
+    check_distinct), input rule (as_real_array: new float64 copy, dtype kind i/u/f,
+    exact shape with -1 for n>=1, finite, cast under errstate so overflow becomes
+    inf and is rejected; as_nonzero_direction: scale by max abs then normalise, reject
+    zero; as_real_scalar: int/float/numpy real not bool, finite, OverflowError converted,
+    >0 when positive; as_asset), numeric_guard (errstate(all=raise), FloatingPointError
+    to INVALID_GEOMETRY_INPUT) and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE);
+    module docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py
+    379, tests/test_core_elements.py 16 (C-1), tests/test_geom_transforms.py (_checks
+    section; the file is shared with node geom), the last two under filterwarnings(error).
   inputs:
   - data_type: Python mappings, keyword field values, element symbols or atomic numbers,
       and geometry arguments (arrays, scalars, atom indices, assets) passed by callers
@@ -117,9 +118,9 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.2
   review:
-    reviewed_at: '2026-12-30T02:24:42+00:00'
-    reviewed_by: audit:OPR.0.2.0.1
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-30T02:54:54+00:00'
+    reviewed_by: audit:OPR.0.2.0.2
+    summary: patched description
 - id: asset
   dimension: Atomic
   status: clean
@@ -370,13 +371,28 @@ nodes:
     summary: patched description, inputs, outputs
 - id: geom
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    Rigid-body geometry package eta_chemkit.geom (v0.2.0). src/eta_chemkit/geom/__init__.py
+    exports centroid, translate, rotate_rodrigues, rotate_quaternion, measure_distance,
+    measure_angle and measure_dihedral from transforms; the package is not imported
+    by the top-level eta_chemkit. src/eta_chemkit/geom/_checks.py holds the shared
+    index rule, input rule, numeric_guard and require_finite (also listed under core,
+    shared ownership from OPR.0.2.0.1). tests/test_geom_transforms.py covers _checks
+    and transforms under filterwarnings(error) (shared with core). Slices 03-05 add
+    the remaining exports.
+  inputs:
+  - data_type: ChemicalAsset values, (n, 3) coordinate arrays, vectors, quaternions,
+      angles in degrees and 0-based atom indices passed by callers
+    external: python_caller
+  outputs:
+  - data_type: new ChemicalAsset values, float64 centroid arrays, distances in angstrom
+      and angles/dihedrals in degrees; ChemKitError (INVALID_ATOM_INDEX, INVALID_GEOMETRY_INPUT,
+      DEGENERATE_GEOMETRY) on failure
+    external: eta_chemkit_geom_api
   edges:
     depends_on: []
     implements: []
@@ -384,12 +400,42 @@ nodes:
     - eta_chemkit
   provenance:
     last_slice: OPR.0.2.0.2
+  review:
+    reviewed_at: '2026-12-30T02:54:54+00:00'
+    reviewed_by: audit:OPR.0.2.0.2
+    summary: patched description, inputs, outputs
 - id: transforms
   dimension: Atomic
-  status: dirty
-  description: ''
-  inputs: []
-  outputs: []
+  status: clean
+  description: >-
+    src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
+    ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
+    -> new (3,) float64 unweighted mean; translate(asset, vector) -> new asset with
+    x+v, other fields equal; rotate_rodrigues(asset, axis, angle_deg, origin=None,
+    subset=None) builds R = I + sin K + (1-cos) K^2 from a unit axis; rotate_quaternion(asset,
+    quat_wxyz, origin=None, subset=None) builds the Hamilton v' = q v q* matrix from
+    a normalised quaternion; both apply x' = R(x-o)+o to the chosen atoms only (origin
+    None = centroid of the rotated atoms; atoms outside subset keep their exact tuples).
+    measure_distance, measure_angle (atan2(|u x v|, u.v), [0,180], collinear is exactly
+    180 or 0, arm < MIN_ARM_LENGTH=1e-8 raises DEGENERATE_GEOMETRY) and measure_dihedral
+    (IUPAC sign, atan2(|b2| b1.(b2 x b3), (b1 x b2).(b2 x b3)), (-180,180] with -180
+    returned as +180; raises DEGENERATE_GEOMETRY on an arm < 1e-8 or a bond-pair sine
+    < DIHEDRAL_MIN_SIN=1e-3, message and measured_value name the quantity). Validation
+    goes through geom._checks in its documented order (asset, indices, other arrays/scalars);
+    arithmetic runs inside numeric_guard so overflow raises INVALID_GEOMETRY_INPUT
+    and no warning escapes.
+  inputs:
+  - data_type: ChemicalAsset (coords, n_atoms, coords_array, model_copy)
+    source_id: asset
+  - data_type: ChemKitError and ErrorCode
+    source_id: errors
+  - data_type: assets, arrays, axis/quaternion vectors, angles and atom indices from
+      callers
+    external: python_caller
+  outputs:
+  - data_type: new ChemicalAsset values, (3,) float64 centroids, float distances (angstrom)
+      and angles/dihedrals (degrees)
+    external: eta_chemkit_geom_api
   edges:
     depends_on:
     - asset
@@ -401,3 +447,7 @@ nodes:
   - src/eta_chemkit/geom/transforms.py
   provenance:
     last_slice: OPR.0.2.0.2
+  review:
+    reviewed_at: '2026-12-30T02:54:54+00:00'
+    reviewed_by: audit:OPR.0.2.0.2
+    summary: patched description, inputs, outputs
