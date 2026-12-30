@@ -10,7 +10,7 @@ intent: "Add infer_bonds on the shipped covalent radii with a blocked distance c
 depends_on: [OPR.0.2.0.3, OPR.0.2.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: mapping
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/__init__.py, src/eta_chemkit/__init__.py, CHANGELOG.md, tests/test_geom_transforms.py, tests/test_core_asset.py]
@@ -47,11 +47,11 @@ US6, US8
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Add `infer_bonds` and `_BOND_BLOCK_ROWS` to `src/eta_chemkit/geom/mapping.py`.
-- [ ] Add the bond-inference section and the export, import-isolation and fault-sweep tests to `tests/test_geom_transforms.py`.
-- [ ] Bump `__version__`; add the CHANGELOG `[0.2.0]` section.
-- [ ] Add the `mapping → elements` edge with `hyper_ledger.py ensure-node --id mapping --depends-on elements`; run `hypergraph_updater.py`.
-- [ ] Run the release gates of mission §8 and record each command, exit code and count; record the import time and the 10⁴-atom run (informational).
+- [x] Add `infer_bonds` and `_BOND_BLOCK_ROWS` to `src/eta_chemkit/geom/mapping.py`.
+- [x] Add the bond-inference section and the export, import-isolation and fault-sweep tests to `tests/test_geom_transforms.py`.
+- [x] Bump `__version__`; add the CHANGELOG `[0.2.0]` section.
+- [x] Add the `mapping → elements` edge with `hyper_ledger.py ensure-node --id mapping --depends-on elements`; run `hypergraph_updater.py`.
+- [x] Run the release gates of mission §8 and record each command, exit code and count; record the import time and the 10⁴-atom run (informational).
 
 ## 4. The Negative Space (Constraints)
 

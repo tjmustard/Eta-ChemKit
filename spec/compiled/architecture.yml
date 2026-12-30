@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -61,14 +61,14 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.2.0.4
+    last_slice: OPR.0.2.0.5
   review:
     reviewed_at: '2026-12-30T10:09:09+00:00'
     reviewed_by: audit:OPR.0.2.0.4
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -116,7 +116,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.2.0.4
+    last_slice: OPR.0.2.0.5
   review:
     reviewed_at: '2026-12-30T10:09:09+00:00'
     reviewed_by: audit:OPR.0.2.0.4
@@ -388,7 +388,7 @@ nodes:
     summary: patched description, inputs, outputs
 - id: geom
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -420,7 +420,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.2.0.4
+    last_slice: OPR.0.2.0.5
   review:
     reviewed_at: '2026-12-30T10:09:09+00:00'
     reviewed_by: audit:OPR.0.2.0.4
@@ -525,7 +525,7 @@ nodes:
     last_slice: OPR.0.2.0.4
 - id: mapping
   dimension: Atomic
-  status: clean
+  status: dirty
   description: >-
     src/eta_chemkit/geom/mapping.py (OPR.0.2.0.3): map_conserved_core(source, target,
     core_indices_source, core_indices_target) -> MappingResult. Validation order:
@@ -536,7 +536,12 @@ nodes:
     target through kabsch_align with those pairs. MappingResult is a FrozenModel:
     aligned, core_pairs (source, target) in pair order, deviations (per-pair Euclidean
     distance after alignment, angstrom), core_rmsd (== alignment.rmsd exactly; max(deviations)
-    == alignment.max_deviation), alignment. Slice 05 adds infer_bonds to this file.
+    == alignment.max_deviation), alignment. Slice 05 (OPR.0.2.0.5) adds infer_bonds(asset,
+    scale=1.20) -> tuple[Bond, ...]: every pair i < j with d_ij <= scale * (r_i +
+    r_j), r from covalent_radius, as Bond(order=1.0) sorted by (i, j); validation
+    order asset, scale (positive real), then MISSING_ELEMENT_DATA naming every atom
+    with Z 97-118 before any distance; squared distances in blocks of _BOND_BLOCK_ROWS
+    = 256 rows inside numeric_guard.
   inputs:
   - data_type: kabsch_align, AlignmentResult and MIN_PAIRS
     source_id: alignment
@@ -554,6 +559,7 @@ nodes:
     - alignment
     - asset
     - errors
+    - elements
     implements:
     - geom
     member_of: []
@@ -564,4 +570,4 @@ nodes:
     reviewed_by: audit:OPR.0.2.0.4
     summary: reviewed; nothing patched
   provenance:
-    last_slice: OPR.0.2.0.4
+    last_slice: OPR.0.2.0.5

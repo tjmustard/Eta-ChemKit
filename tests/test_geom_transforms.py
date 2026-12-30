@@ -1,4 +1,4 @@
-"""Geometry tests: ``_checks`` (01), transforms (02), alignment and mapping (03)."""
+"""Geometry tests: ``_checks`` (01), transforms (02), alignment and mapping (03), bonds (05)."""
 
 from __future__ import annotations
 
@@ -49,11 +49,13 @@ def test_geom_package_exports_and_is_not_imported_by_the_top_level():
             "measure_angle",
             "measure_dihedral",
             "kabsch_align",
+            "infer_bonds",
             "map_conserved_core",
             "AlignmentResult",
             "MappingResult",
         ]
     )
+    assert len(geom.__all__) == 12
     assert geom.__doc__
     code = "import sys, eta_chemkit; print('eta_chemkit.geom' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
@@ -1009,3 +1011,243 @@ def test_map_conserved_core_does_not_mutate_inputs():
     snaps = (s.model_dump(), t.model_dump())
     map_conserved_core(s, t, [0, 1, 2], [0, 1, 2])
     assert (s.model_dump(), t.model_dump()) == snaps
+
+
+# ======================================================================================
+# Slice 05: bond inference, exports, import isolation and the fault sweep
+# ======================================================================================
+
+import os
+import time
+import tracemalloc
+
+from eta_chemkit import covalent_radius
+from eta_chemkit.geom import infer_bonds
+from eta_chemkit.geom import mapping as _mapping
+
+MISSING = ErrorCode.MISSING_ELEMENT_DATA
+
+
+def _pairs(asset, **kw):
+    return [(b.i, b.j) for b in infer_bonds(asset, **kw)]
+
+
+def _water():
+    r, half = 0.9572, math.radians(104.52 / 2)  # O-H length (angstrom) and H-O-H angle
+    return ChemicalAsset.from_symbols(
+        ["O", "H", "H"],
+        [
+            (0, 0, 0),
+            (r * math.sin(half), r * math.cos(half), 0),
+            (-r * math.sin(half), r * math.cos(half), 0),
+        ],
+    )
+
+
+def _ethane():
+    cc, ch, theta = 1.54, 1.09, math.radians(109.4712)  # C-C, C-H and the H-C-C angle
+    coords, symbols = [(0, 0, 0), (0, 0, cc)], ["C", "C"]
+    for k in range(3):
+        a = math.radians(120 * k)  # staggered: the far carbon's H are 60 degrees round
+        coords.append(
+            (
+                ch * math.sin(theta) * math.cos(a),
+                ch * math.sin(theta) * math.sin(a),
+                ch * math.cos(theta),
+            )
+        )
+        b = a + math.radians(60)
+        coords.append(
+            (
+                ch * math.sin(theta) * math.cos(b),
+                ch * math.sin(theta) * math.sin(b),
+                cc - ch * math.cos(theta),
+            )
+        )
+        symbols += ["H", "H"]
+    return ChemicalAsset.from_symbols(symbols, coords)
+
+
+def _benzene():
+    cc, ch = 1.397, 1.087  # C-C and C-H lengths; a regular hexagon
+    coords, symbols = [], []
+    for k in range(6):
+        a = math.radians(60 * k)
+        coords.append((cc * math.cos(a), cc * math.sin(a), 0.0))
+        coords.append(((cc + ch) * math.cos(a), (cc + ch) * math.sin(a), 0.0))
+        symbols += ["C", "H"]
+    return ChemicalAsset.from_symbols(symbols, coords)
+
+
+def test_infer_bonds_pinned_graphs():
+    assert _pairs(_water()) == [(0, 1), (0, 2)]
+    assert len(infer_bonds(_ethane())) == 7
+    assert _pairs(_ethane())[0] == (0, 1)
+    assert len(infer_bonds(_benzene())) == 12
+    assert infer_bonds(ChemicalAsset.from_symbols(["He"], [(0, 0, 0)])) == ()
+
+
+def test_infer_bonds_result_shape():
+    bonds = infer_bonds(_benzene())
+    assert isinstance(bonds, tuple) and all(b.order == 1.0 and b.i < b.j for b in bonds)
+    assert [(b.i, b.j) for b in bonds] == sorted((b.i, b.j) for b in bonds)
+    assert infer_bonds(_benzene()) == bonds
+
+
+def test_infer_bonds_ignores_existing_bonds():
+    water = _water()
+    declared = water.model_copy(update={"bonds": ({"i": 1, "j": 2, "order": 2.0},)})
+    assert infer_bonds(declared) == infer_bonds(water)
+
+
+def test_infer_bonds_h2_threshold_is_inclusive_and_exact_to_a_micro_angstrom():
+    def h2(d):
+        return ChemicalAsset.from_symbols(["H", "H"], [(0, 0, 0), (0, 0, d)])
+
+    assert _pairs(h2(0.741)) == [(0, 1)]
+    threshold = 1.20 * 2 * covalent_radius("H")
+    assert _pairs(h2(threshold - 1e-6)) == [(0, 1)]
+    assert _pairs(h2(threshold + 1e-6)) == []
+    assert _pairs(h2(1.5), scale=2.5) == [(0, 1)]  # scale widens the rule
+    assert _pairs(h2(0.741), scale=0.5) == []
+
+
+def test_infer_bonds_blocked_equals_direct(monkeypatch):
+    assert _mapping._BOND_BLOCK_ROWS == 256
+    rng = np.random.default_rng(20261231)
+    coords = rng.uniform(-50, 50, size=(300, 3))
+    z = rng.integers(1, 37, size=300)
+    asset = ChemicalAsset.from_symbols(
+        [eta_chemkit.core.elements.z_to_symbol(int(k)) for k in z], coords.tolist()
+    )
+    radii = np.array([covalent_radius(int(k)) for k in z])
+    monkeypatch.setattr(_mapping, "_BOND_BLOCK_ROWS", 7)
+    for scale in (1.20, 12.0):
+        dist = np.linalg.norm(coords[:, None, :] - coords[None, :, :], axis=-1)
+        near = dist <= scale * (radii[:, None] + radii[None, :])
+        expected = [(i, j) for i in range(300) for j in range(i + 1, 300) if near[i, j]]
+        assert _pairs(asset, scale=scale) == expected
+        assert expected or scale == 1.20
+    assert len(expected) > 100  # the wide scale really exercises the blocks
+
+
+def test_infer_bonds_missing_element_data_names_every_atom_before_any_distance():
+    asset = ChemicalAsset.from_symbols(
+        ["C", "Bk", "H", "Og", "Bk"], [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
+    )
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(asset)
+    assert _code(info) == MISSING
+    assert info.value.payload.offending_atom_indices == (1, 3, 4)
+    # element data is checked before any distance: a coordinate overflow does not pre-empt it
+    huge = ChemicalAsset.from_symbols(["Bk", "H"], [(1e308, 0, 0), (-1e308, 0, 0)])
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(huge)
+    assert _code(info) == MISSING
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        True,
+        False,
+        0,
+        0.0,
+        -1.0,
+        float("nan"),
+        float("inf"),
+        "1.2",
+        None,
+        10**400,
+        np.longdouble("1e400"),
+        1e308,
+    ],
+)
+def test_infer_bonds_scale_faults(bad):
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(_water(), scale=bad)
+    assert _code(info) == INPUT
+
+
+def test_infer_bonds_validation_order_asset_then_scale_then_elements():
+    bk = ChemicalAsset.from_symbols(["Bk"], [(0, 0, 0)])
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds("water", scale=-1)
+    assert _code(info) == INPUT and "asset" in info.value.payload.message
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(bk, scale=-1)
+    assert _code(info) == INPUT and "scale" in info.value.payload.message
+
+
+def test_infer_bonds_numeric_extremes_are_input_errors():
+    wide = ChemicalAsset.from_symbols(["H", "H"], [(1e308, 0, 0), (-1e308, 0, 0)])
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(wide)
+    assert _code(info) == INPUT
+
+
+def test_infer_bonds_does_not_mutate_the_asset():
+    water = _water()
+    snapshot = water.model_dump()
+    infer_bonds(water)
+    assert water.model_dump() == snapshot
+
+
+def test_infer_bonds_propagates_invalid_element_data(monkeypatch):
+    def broken(z):
+        raise ChemKitError(error_code=ErrorCode.INVALID_ELEMENT_DATA, message="damaged")
+
+    monkeypatch.setattr(_mapping, "covalent_radius", broken)
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(_water())
+    assert _code(info) == ErrorCode.INVALID_ELEMENT_DATA
+
+
+@pytest.mark.skipif(not os.environ.get("ETA_CHEMKIT_BENCH"), reason="informational 1e4-atom run")
+def test_infer_bonds_ten_thousand_atoms_informational():
+    rng = np.random.default_rng(20261230)
+    n = 10_000
+    z = rng.integers(1, 37, size=n)
+    symbols = [eta_chemkit.core.elements.z_to_symbol(int(k)) for k in z]
+    asset = ChemicalAsset.from_symbols(symbols, rng.uniform(-50, 50, size=(n, 3)).tolist())
+    tracemalloc.start()
+    t0 = time.perf_counter()
+    bonds = infer_bonds(asset)
+    wall = time.perf_counter() - t0
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    print(f"BENCH n={n} bonds={len(bonds)} wall_s={wall:.2f} tracemalloc_peak_mb={peak / 1e6:.1f}")
+
+
+# ---- the fault sweep: every public function, one fault each ------------------------------
+
+_A = ChemicalAsset.from_symbols(["C", "C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
+_BAD = ErrorCode.INVALID_GEOMETRY_INPUT
+_SWEEP = {
+    "centroid": [lambda: centroid([[float("nan"), 0, 0]]), lambda: centroid(_A, [9]), lambda: centroid(_A, [])],
+    "translate": [lambda: translate("x", (0, 0, 0)), lambda: translate(_A, (1, 2)), lambda: translate(_A, (float("nan"), 0, 0))],
+    "rotate_rodrigues": [lambda: rotate_rodrigues(_A, (0, 0, 0), 10), lambda: rotate_rodrigues(_A, (0, 0, 1), True), lambda: rotate_rodrigues(_A, (0, 0, 1), 10, subset=[0, 0])],
+    "rotate_quaternion": [lambda: rotate_quaternion(_A, (0, 0, 0, 0)), lambda: rotate_quaternion(_A, (1, 0, 0)), lambda: rotate_quaternion(_A, (1, 0, 0, 0), subset=[-1])],
+    "measure_distance": [lambda: measure_distance(_A, 0, 9), lambda: measure_distance(_A, 1, 1), lambda: measure_distance(None, 0, 1)],
+    "measure_angle": [lambda: measure_angle(_A, 0, 1, 1), lambda: measure_angle(_A, 0, 1, 9), lambda: measure_angle(_A, 0.0, 1, 2)],
+    "measure_dihedral": [lambda: measure_dihedral(_A, 0, 1, 2, 2), lambda: measure_dihedral(_A, 0, 1, 2, 9), lambda: measure_dihedral(_A, True, 1, 2, 3)],
+    "kabsch_align": [lambda: kabsch_align(None, _A), lambda: kabsch_align(_A, _A, [0, 1], [0, 1, 2]), lambda: kabsch_align(_A, _A, [0, 9, 2], [0, 1, 2])],
+    "infer_bonds": [lambda: infer_bonds(None), lambda: infer_bonds(_A, scale=0), lambda: infer_bonds(ChemicalAsset.from_symbols(["Bk"], [(0, 0, 0)]))],
+    "map_conserved_core": [lambda: map_conserved_core(_A, None, [0, 1, 2], [0, 1, 2]), lambda: map_conserved_core(_A, _A, [0, 1], [0, 1]), lambda: map_conserved_core(_A, _A, [0, 1, 2], [0, 1, 9])],
+    "covalent_radius": [lambda: covalent_radius("Xx"), lambda: covalent_radius(True), lambda: covalent_radius(97), lambda: covalent_radius(119)],
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", sorted(_SWEEP))
+def test_fault_sweep_every_public_function_raises_a_registered_chemkit_error(name):
+    for call in _SWEEP[name]:
+        with pytest.raises(ChemKitError) as info:
+            call()
+        assert info.value.payload.error_code in eta_chemkit.ERROR_CODES
+
+
+def test_fault_sweep_covers_every_public_function():
+    from eta_chemkit import geom
+
+    public = {n for n in geom.__all__ if callable(getattr(geom, n)) and not n[0].isupper()}
+    assert public | {"covalent_radius"} == set(_SWEEP)

@@ -5,6 +5,33 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - unreleased
+
+### Added
+- **`eta_chemkit.geom`**: rigid-body geometry on `ChemicalAsset`. Transforms: `centroid`,
+  `translate`, `rotate_rodrigues`, `rotate_quaternion`. Measures: `measure_distance`,
+  `measure_angle`, `measure_dihedral`. Alignment: `kabsch_align` (proper rotation, with a
+  degeneracy flag) and `AlignmentResult`. Core overlay: `map_conserved_core` and
+  `MappingResult`. Bonds: `infer_bonds`, which bonds every pair with
+  `d <= scale * (r_i + r_j)` (default `scale=1.20`) in blocks of 256 rows, as order-1.0 bonds.
+  `eta_chemkit.geom` is not imported by `import eta_chemkit`.
+- **`covalent_radius`**: the Cordero 2008 covalent radius in angstrom of an element, read lazily
+  from the packaged `eta_chemkit/core/data/element_data.csv` (Z 1-96; carbon is sp3, and Mn, Fe
+  and Co are high spin).
+- **Error codes**: `INVALID_ATOM_INDEX`, `INVALID_GEOMETRY_INPUT`, `DEGENERATE_GEOMETRY`,
+  `MISSING_ELEMENT_DATA`, `CORE_MISMATCH` and `INVALID_ELEMENT_DATA`.
+
+### Fixed
+- **C-1**: `normalise_symbol` bounds a run of digits before converting it, so an enormous
+  digit string raises `INVALID_ELEMENT` instead of reaching `int()`. What `read_xyz` accepts
+  is unchanged.
+
+### Data
+- Covalent radii for Z 1-96 typed from Table 2 of Cordero et al., *Dalton Trans.* 2008,
+  2832-2838, doi 10.1039/b801115j; facts, with citation. Each row of the data file cites the
+  paper and table; no text, layout or other column of the paper is copied. Registered in
+  `SOURCES.yml`.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

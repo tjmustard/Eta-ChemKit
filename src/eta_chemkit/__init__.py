@@ -1,6 +1,6 @@
 """Eta-ChemKit: a validated, immutable chemical structure model and its exchange formats."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from eta_chemkit.core import (
     ERROR_CODES,

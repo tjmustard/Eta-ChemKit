@@ -1,7 +1,7 @@
-"""Rigid-body geometry for Eta-ChemKit. Slices 03-05 of v0.2.0 add the remaining exports."""
+"""Rigid-body geometry for Eta-ChemKit: transforms, measures, alignment, core overlay, bonds."""
 
 from eta_chemkit.geom.alignment import AlignmentResult, kabsch_align
-from eta_chemkit.geom.mapping import MappingResult, map_conserved_core
+from eta_chemkit.geom.mapping import MappingResult, infer_bonds, map_conserved_core
 from eta_chemkit.geom.transforms import (
     centroid,
     measure_angle,
@@ -16,6 +16,7 @@ __all__ = [
     "AlignmentResult",
     "MappingResult",
     "centroid",
+    "infer_bonds",
     "kabsch_align",
     "map_conserved_core",
     "measure_angle",

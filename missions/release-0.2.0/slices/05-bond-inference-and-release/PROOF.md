@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: builder: slice file 185 passed, full 739 passed, licence 0 failures, wheel lists data and geom, hyper_data ok; 1e4 atoms 0.84 s, 90.2 MB peak
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
