@@ -1222,28 +1222,164 @@ def test_infer_bonds_ten_thousand_atoms_informational():
 # ---- the fault sweep: every public function, one fault each ------------------------------
 
 _A = ChemicalAsset.from_symbols(["C", "C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
-_BAD = ErrorCode.INVALID_GEOMETRY_INPUT
+_N = ChemicalAsset.from_symbols(["C", "C", "N", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
+_THREE = ChemicalAsset.from_symbols(["C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0)])
+_COINCIDENT = ChemicalAsset.from_symbols(["C"] * 4, [(0, 0, 0), (0, 0, 0), (1, 0, 0), (0, 1, 0)])
+_BENT = ChemicalAsset.from_symbols(["C"] * 4, [(0, 1e-6, 0), (1, 0, 0), (2, 0, 0), (2, 1, 0)])
+_WIDE = ChemicalAsset.from_symbols(
+    ["C", "C", "C", "C"], [(1e308, 0, 0), (-1e308, 0, 0), (0, 1e308, 0), (0, 0, 1e308)]
+)
+_NAN = float("nan")
+_Z = (0, 0, 1)
+_DEGEN = ErrorCode.DEGENERATE_GEOMETRY
+_LEN = ErrorCode.LENGTH_MISMATCH
+_BADEL = ErrorCode.INVALID_ELEMENT
+_MISSING = ErrorCode.MISSING_ELEMENT_DATA
+_DAMAGED = ErrorCode.INVALID_ELEMENT_DATA
+
+
+def _damaged_radii_loader(mp):
+    from eta_chemkit.core import elements
+
+    def broken():
+        raise ChemKitError(error_code=_DAMAGED, message="damaged")
+
+    mp.setattr(elements, "_default_radii", broken)
+    return covalent_radius(6)
+
+
+def _infer_with_damaged_radii(mp):
+    def broken(z):
+        raise ChemKitError(error_code=_DAMAGED, message="damaged")
+
+    mp.setattr(_mapping, "covalent_radius", broken)
+    return infer_bonds(_A)
+
+
+# Each entry is (expected code, case); a case takes pytest's monkeypatch.
 _SWEEP = {
-    "centroid": [lambda: centroid([[float("nan"), 0, 0]]), lambda: centroid(_A, [9]), lambda: centroid(_A, [])],
-    "translate": [lambda: translate("x", (0, 0, 0)), lambda: translate(_A, (1, 2)), lambda: translate(_A, (float("nan"), 0, 0))],
-    "rotate_rodrigues": [lambda: rotate_rodrigues(_A, (0, 0, 0), 10), lambda: rotate_rodrigues(_A, (0, 0, 1), True), lambda: rotate_rodrigues(_A, (0, 0, 1), 10, subset=[0, 0])],
-    "rotate_quaternion": [lambda: rotate_quaternion(_A, (0, 0, 0, 0)), lambda: rotate_quaternion(_A, (1, 0, 0)), lambda: rotate_quaternion(_A, (1, 0, 0, 0), subset=[-1])],
-    "measure_distance": [lambda: measure_distance(_A, 0, 9), lambda: measure_distance(_A, 1, 1), lambda: measure_distance(None, 0, 1)],
-    "measure_angle": [lambda: measure_angle(_A, 0, 1, 1), lambda: measure_angle(_A, 0, 1, 9), lambda: measure_angle(_A, 0.0, 1, 2)],
-    "measure_dihedral": [lambda: measure_dihedral(_A, 0, 1, 2, 2), lambda: measure_dihedral(_A, 0, 1, 2, 9), lambda: measure_dihedral(_A, True, 1, 2, 3)],
-    "kabsch_align": [lambda: kabsch_align(None, _A), lambda: kabsch_align(_A, _A, [0, 1], [0, 1, 2]), lambda: kabsch_align(_A, _A, [0, 9, 2], [0, 1, 2])],
-    "infer_bonds": [lambda: infer_bonds(None), lambda: infer_bonds(_A, scale=0), lambda: infer_bonds(ChemicalAsset.from_symbols(["Bk"], [(0, 0, 0)]))],
-    "map_conserved_core": [lambda: map_conserved_core(_A, None, [0, 1, 2], [0, 1, 2]), lambda: map_conserved_core(_A, _A, [0, 1], [0, 1]), lambda: map_conserved_core(_A, _A, [0, 1, 2], [0, 1, 9])],
-    "covalent_radius": [lambda: covalent_radius("Xx"), lambda: covalent_radius(True), lambda: covalent_radius(97), lambda: covalent_radius(119)],
+    "centroid": [
+        (INPUT, lambda mp: centroid(None)),
+        (INPUT, lambda mp: centroid([[_NAN, 0, 0]])),
+        (INPUT, lambda mp: centroid([[1, 2]])),
+        (INPUT, lambda mp: centroid([[1e308, 0, 0], [1e308, 0, 0]])),
+        (INDEX, lambda mp: centroid(_A, [9])),
+        (INDEX, lambda mp: centroid(_A, [])),
+        (INDEX, lambda mp: centroid(_A, [True])),
+        (INDEX, lambda mp: centroid(_A, [0, 0])),
+    ],
+    "translate": [
+        (INPUT, lambda mp: translate("x", (0, 0, 0))),
+        (INPUT, lambda mp: translate(_A, (1, 2))),
+        (INPUT, lambda mp: translate(_A, (_NAN, 0, 0))),
+        (INPUT, lambda mp: translate(_A, np.array([True, True, True]))),
+        (INPUT, lambda mp: translate(_WIDE, (1e308, 0, 0))),
+    ],
+    "rotate_rodrigues": [
+        (INPUT, lambda mp: rotate_rodrigues(None, _Z, 10)),
+        (INPUT, lambda mp: rotate_rodrigues(_A, (0, 0, 0), 10)),
+        (INPUT, lambda mp: rotate_rodrigues(_A, _Z, True)),
+        (INPUT, lambda mp: rotate_rodrigues(_A, _Z, _NAN)),
+        (INPUT, lambda mp: rotate_rodrigues(_A, _Z, 10, origin=(_NAN, 0, 0))),
+        (INPUT, lambda mp: rotate_rodrigues(_A, _Z, 10, origin=np.array([True, True, True]))),
+        (INPUT, lambda mp: rotate_rodrigues(_WIDE, _Z, 10, origin=(-1e308, 0, 0))),
+        (INDEX, lambda mp: rotate_rodrigues(_A, _Z, 10, subset=[0, 0])),
+        (INDEX, lambda mp: rotate_rodrigues(_A, _Z, 10, subset=[True])),
+        (INDEX, lambda mp: rotate_rodrigues(_A, _Z, 10, subset=[9])),
+    ],
+    "rotate_quaternion": [
+        (INPUT, lambda mp: rotate_quaternion(None, (1, 0, 0, 0))),
+        (INPUT, lambda mp: rotate_quaternion(_A, (0, 0, 0, 0))),
+        (INPUT, lambda mp: rotate_quaternion(_A, (1, 0, 0))),
+        (INPUT, lambda mp: rotate_quaternion(_A, (_NAN, 0, 0, 0))),
+        (INPUT, lambda mp: rotate_quaternion(_A, (1, 0, 0, 0), origin=(_NAN, 0, 0))),
+        (INPUT, lambda mp: rotate_quaternion(_A, (1, 0, 0, 0), origin=np.array([True, True, True]))),
+        (INPUT, lambda mp: rotate_quaternion(_WIDE, (0, 0, 0, 1), origin=(-1e308, 0, 0))),
+        (INDEX, lambda mp: rotate_quaternion(_A, (1, 0, 0, 0), subset=[-1])),
+        (INDEX, lambda mp: rotate_quaternion(_A, (1, 0, 0, 0), subset=[True])),
+        (INDEX, lambda mp: rotate_quaternion(_A, (1, 0, 0, 0), subset=[1, 1])),
+    ],
+    "measure_distance": [
+        (INPUT, lambda mp: measure_distance(None, 0, 1)),
+        (INDEX, lambda mp: measure_distance(_A, 0, 9)),
+        (INDEX, lambda mp: measure_distance(_A, 1, 1)),
+        (INDEX, lambda mp: measure_distance(_A, True, 1)),
+        (INDEX, lambda mp: measure_distance(_A, 0, 1.0)),
+        (INPUT, lambda mp: measure_distance(_WIDE, 0, 1)),
+    ],
+    "measure_angle": [
+        (INPUT, lambda mp: measure_angle(None, 0, 1, 2)),
+        (INDEX, lambda mp: measure_angle(_A, 0, 1, 1)),
+        (INDEX, lambda mp: measure_angle(_A, 0, 1, 9)),
+        (INDEX, lambda mp: measure_angle(_A, 0.0, 1, 2)),
+        (INDEX, lambda mp: measure_angle(_A, 0, True, 2)),
+        (_DEGEN, lambda mp: measure_angle(_COINCIDENT, 0, 1, 2)),
+        (INPUT, lambda mp: measure_angle(_WIDE, 0, 1, 2)),
+    ],
+    "measure_dihedral": [
+        (INPUT, lambda mp: measure_dihedral(None, 0, 1, 2, 3)),
+        (INDEX, lambda mp: measure_dihedral(_A, 0, 1, 2, 2)),
+        (INDEX, lambda mp: measure_dihedral(_A, 0, 1, 2, 9)),
+        (INDEX, lambda mp: measure_dihedral(_A, True, 1, 2, 3)),
+        (_DEGEN, lambda mp: measure_dihedral(_COINCIDENT, 0, 1, 2, 3)),
+        (_DEGEN, lambda mp: measure_dihedral(_BENT, 0, 1, 2, 3)),
+        (INPUT, lambda mp: measure_dihedral(_WIDE, 0, 1, 2, 3)),
+    ],
+    "kabsch_align": [
+        (INPUT, lambda mp: kabsch_align(None, _A)),
+        (INPUT, lambda mp: kabsch_align(_A, None)),
+        (_LEN, lambda mp: kabsch_align(_A, _A, [0, 1], [0, 1, 2])),
+        (_LEN, lambda mp: kabsch_align(_A, _THREE)),
+        (INDEX, lambda mp: kabsch_align(_A, _A, [0, 9, 2], [0, 1, 2])),
+        (INDEX, lambda mp: kabsch_align(_A, _A, [True, 1, 2], [0, 1, 2])),
+        (INDEX, lambda mp: kabsch_align(_A, _A, [0, 1, 2], [0, 0, 2])),
+        (INPUT, lambda mp: kabsch_align(_WIDE, _WIDE)),
+    ],
+    "infer_bonds": [
+        (INPUT, lambda mp: infer_bonds(None)),
+        (INPUT, lambda mp: infer_bonds(_A, scale=0)),
+        (INPUT, lambda mp: infer_bonds(_A, scale=True)),
+        (INPUT, lambda mp: infer_bonds(_A, scale=_NAN)),
+        (_MISSING, lambda mp: infer_bonds(ChemicalAsset.from_symbols(["Bk"], [(0, 0, 0)]))),
+        (_DAMAGED, _infer_with_damaged_radii),
+        (INPUT, lambda mp: infer_bonds(ChemicalAsset.from_symbols(["H", "H"], [(1e308, 0, 0), (-1e308, 0, 0)]))),
+    ],
+    "map_conserved_core": [
+        (INPUT, lambda mp: map_conserved_core(_A, None, [0, 1, 2], [0, 1, 2])),
+        (INPUT, lambda mp: map_conserved_core(None, _A, [0, 1, 2], [0, 1, 2])),
+        (_LEN, lambda mp: map_conserved_core(_A, _A, [0, 1, 2], [0, 1])),
+        (_DEGEN, lambda mp: map_conserved_core(_A, _A, [0, 1], [0, 1])),
+        (ErrorCode.CORE_MISMATCH, lambda mp: map_conserved_core(_A, _N, [0, 1, 2], [0, 1, 2])),
+        (INDEX, lambda mp: map_conserved_core(_A, _A, [0, 1, 2], [0, 1, 9])),
+        (INDEX, lambda mp: map_conserved_core(_A, _A, [True, 1, 2], [0, 1, 2])),
+        (INDEX, lambda mp: map_conserved_core(_A, _A, [0, 1, 2], [0, 1, True])),
+        (INPUT, lambda mp: map_conserved_core(_WIDE, _WIDE, [0, 1, 2], [0, 1, 2])),
+    ],
+    "covalent_radius": [
+        (_BADEL, lambda mp: covalent_radius("Xx")),
+        (_BADEL, lambda mp: covalent_radius(True)),
+        (_BADEL, lambda mp: covalent_radius(0)),
+        (_BADEL, lambda mp: covalent_radius(119)),
+        (_BADEL, lambda mp: covalent_radius(6.0)),
+        (_MISSING, lambda mp: covalent_radius(97)),
+        (_DAMAGED, _damaged_radii_loader),
+    ],
 }  # fmt: skip
 
 
 @pytest.mark.parametrize("name", sorted(_SWEEP))
 def test_fault_sweep_every_public_function_raises_a_registered_chemkit_error(name):
-    for call in _SWEEP[name]:
-        with pytest.raises(ChemKitError) as info:
-            call()
-        assert info.value.payload.error_code in eta_chemkit.ERROR_CODES
+    from eta_chemkit.core import elements
+
+    for expected, call in _SWEEP[name]:
+        try:
+            with pytest.MonkeyPatch.context() as mp, pytest.raises(ChemKitError) as info:
+                call(mp)
+        finally:
+            elements._default_radii.cache_clear()
+        code = info.value.payload.error_code
+        assert code in eta_chemkit.ERROR_CODES
+        assert code == expected, (name, code, expected)
 
 
 def test_fault_sweep_covers_every_public_function():

@@ -10,7 +10,7 @@ intent: "Add infer_bonds on the shipped covalent radii with a blocked distance c
 depends_on: [OPR.0.2.0.3, OPR.0.2.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audit_failed
 node_id: mapping
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/__init__.py, src/eta_chemkit/__init__.py, CHANGELOG.md, tests/test_geom_transforms.py, tests/test_core_asset.py]
