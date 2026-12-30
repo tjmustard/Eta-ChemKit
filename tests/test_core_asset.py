@@ -1586,6 +1586,7 @@ def test_public_exports_match_on_both_levels():
         "ErrorCode",
         "ERROR_CODES",
         "FrozenMap",
+        "covalent_radius",
         "read_xyz",
         "read_xyz_trajectory",
         "write_xyz",

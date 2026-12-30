@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: builder: oracle 150 passed, full 705 passed, licence 0 failures, ruff clean; 96 Cordero rows typed from the rendered page, hyper_data validate ok
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

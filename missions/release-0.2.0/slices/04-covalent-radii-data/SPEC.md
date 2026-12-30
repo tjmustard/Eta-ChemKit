@@ -10,7 +10,7 @@ intent: "Type Cordero 2008 Table 2 covalent radii for Z 1-96 into a variant-keye
 depends_on: [OPR.0.2.0.1, OPR.0.2.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: elements
 parent: core
 hacf_touches: [src/eta_chemkit/core/data/element_data.csv, src/eta_chemkit/core/elements.py, src/eta_chemkit/core/__init__.py, SOURCES.yml, pyproject.toml, tests/test_core_elements.py]
@@ -46,14 +46,14 @@ US5
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Confirm TJ's F3 answer is in the run record's `## Answers`; if not, stop and tell the lead. If it is B or C, stop for the replan.
-- [ ] Open the PDF by its exact run-record path; type the 96 rows into the CSV; record the reading method.
-- [ ] Run the Wikidata cross-check per mini-requirement 2; record the property, whether it cites Cordero 2008, and mismatches with their resolution.
-- [ ] Write the registry, the cached loader and `covalent_radius` in `elements.py`; export from `core/__init__.py`.
-- [ ] Add to `tests/test_core_elements.py`: a spot check of each Z 1-96 against the CSV's own row (type and range), the exact C, Mn, Fe, Co rows' variant labels, Z 97/118 → `MISSING_ELEMENT_DATA`, `True`/`"Xx"`/`0`/`119` → `INVALID_ELEMENT`, each malformed-file case through the private parser on synthetic text (and an absent resource) → `INVALID_ELEMENT_DATA`, the no-read-at-import subprocess test, the wheel test.
-- [ ] Add the `SOURCES.yml` entry; stage; run `hyper_data.py validate --index`.
-- [ ] Record the `elements` node's new files (the CSV) with `hyper_ledger.py ensure-node --id elements --files ...`; run `hypergraph_updater.py`.
-- [ ] Run the oracle, the whole suite and the licence gate; write the proof.
+- [x] Confirm TJ's F3 answer is in the run record's `## Answers`; if not, stop and tell the lead. If it is B or C, stop for the replan.
+- [x] Open the PDF by its exact run-record path; type the 96 rows into the CSV; record the reading method.
+- [x] Run the Wikidata cross-check per mini-requirement 2; record the property, whether it cites Cordero 2008, and mismatches with their resolution.
+- [x] Write the registry, the cached loader and `covalent_radius` in `elements.py`; export from `core/__init__.py`.
+- [x] Add to `tests/test_core_elements.py`: a spot check of each Z 1-96 against the CSV's own row (type and range), the exact C, Mn, Fe, Co rows' variant labels, Z 97/118 → `MISSING_ELEMENT_DATA`, `True`/`"Xx"`/`0`/`119` → `INVALID_ELEMENT`, each malformed-file case through the private parser on synthetic text (and an absent resource) → `INVALID_ELEMENT_DATA`, the no-read-at-import subprocess test, the wheel test.
+- [x] Add the `SOURCES.yml` entry; stage; run `hyper_data.py validate --index`.
+- [x] Record the `elements` node's new files (the CSV) with `hyper_ledger.py ensure-node --id elements --files ...`; run `hypergraph_updater.py`.
+- [x] Run the oracle, the whole suite and the licence gate; write the proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -67,12 +67,12 @@ US5
 
 ## Proof contract
 
-- [ ] `uv run pytest tests/test_core_elements.py -q` exits 0 and `uv run pytest -q` exits 0; counts recorded.
-- [ ] The CSV has the exact header and 96 rows; the builder's reading method is recorded; the Wikidata property, its citation status and the mismatch count are recorded (or `unknown`).
-- [ ] Tests show every malformed-file case raising `INVALID_ELEMENT_DATA`, Z 97-118 raising `MISSING_ELEMENT_DATA`, and no read at import.
-- [ ] The wheel test passes (wheel path in `tmp_path`, `__file__` inside the wheel).
-- [ ] `python3 .agents/scripts/hyper_data.py validate --index` exits 0 with the new entry, and its `git_oid` equals `git hash-object` of the CSV.
-- [ ] `uv run python -I tools/licence_gate.py` exits 0; `uv.lock` unchanged.
+- [x] `uv run pytest tests/test_core_elements.py -q` exits 0 and `uv run pytest -q` exits 0; counts recorded.
+- [x] The CSV has the exact header and 96 rows; the builder's reading method is recorded; the Wikidata property, its citation status and the mismatch count are recorded (or `unknown`).
+- [x] Tests show every malformed-file case raising `INVALID_ELEMENT_DATA`, Z 97-118 raising `MISSING_ELEMENT_DATA`, and no read at import.
+- [x] The wheel test passes (wheel path in `tmp_path`, `__file__` inside the wheel).
+- [x] `python3 .agents/scripts/hyper_data.py validate --index` exits 0 with the new entry, and its `git_oid` equals `git hash-object` of the CSV.
+- [x] `uv run python -I tools/licence_gate.py` exits 0; `uv.lock` unchanged.
 
 ## Source material
 

@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -61,14 +61,14 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.1.0.5
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-28T04:57:14+00:00'
     reviewed_by: audit:OPR.0.1.0.5
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -115,14 +115,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.2.0.3
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-30T03:02:03+00:00'
     reviewed_by: audit:OPR.0.2.0.3
     summary: patched description
 - id: asset
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -160,14 +160,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.2.0.1
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-30T02:24:42+00:00'
     reviewed_by: audit:OPR.0.2.0.1
     summary: reviewed; nothing patched
 - id: permutations
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -205,14 +205,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.2.0.1
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-30T02:24:42+00:00'
     reviewed_by: audit:OPR.0.2.0.1
     summary: reviewed; nothing patched
 - id: io_xyz
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -265,7 +265,7 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.2.0.1
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-30T02:24:42+00:00'
     reviewed_by: audit:OPR.0.2.0.1
@@ -336,17 +336,21 @@ nodes:
     summary: patched description, inputs, outputs
 - id: elements
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/elements.py
+  - src/eta_chemkit/core/data/element_data.csv
   description: >-
     src/eta_chemkit/core/elements.py: SYMBOLS, a literal tuple of the 118 element
     symbols (index + 1 = Z); symbol_to_z (canonical case only), z_to_symbol (int 1-118,
     bool rejected) and normalise_symbol (strips whitespace; any case; or an ASCII-digit
     Z with leading zeros stripped, an all-zero string read as 0, and more than three
     remaining digits rejected before int() - the C-1 fix) raise ChemKitError INVALID_ELEMENT
-    on anything else, with long input clipped in the message. No element data (radii)
-    here.
+    on anything else, with long input clipped in the message. covalent_radius(element)
+    returns the Cordero 2008 (Dalton Trans. 2832-2838) default covalent radius in
+    angstrom for a canonical symbol or int Z 1-96 (C = Csp3; Mn, Fe, Co = high spin),
+    read lazily once through importlib.resources from core/data/element_data.csv and
+    validated (INVALID_ELEMENT_DATA); Z 97-118 raise MISSING_ELEMENT_DATA.
   inputs:
   - data_type: ChemKitError and ErrorCode
     source_id: errors
@@ -363,14 +367,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.2.0.1
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-30T02:24:42+00:00'
     reviewed_by: audit:OPR.0.2.0.1
     summary: patched description, inputs, outputs
 - id: geom
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -402,14 +406,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.2.0.3
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-30T03:02:03+00:00'
     reviewed_by: audit:OPR.0.2.0.3
     summary: patched description, outputs
 - id: transforms
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
     ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
@@ -449,14 +453,14 @@ nodes:
   files:
   - src/eta_chemkit/geom/transforms.py
   provenance:
-    last_slice: OPR.0.2.0.2
+    last_slice: OPR.0.2.0.4
   review:
     reviewed_at: '2026-12-30T02:54:54+00:00'
     reviewed_by: audit:OPR.0.2.0.2
     summary: patched description, inputs, outputs
 - id: alignment
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     src/eta_chemkit/geom/alignment.py (OPR.0.2.0.3): kabsch_align(mobile, reference,
     mobile_indices=None, ref_indices=None) -> (ChemicalAsset, AlignmentResult). Pairs
@@ -503,9 +507,11 @@ nodes:
     reviewed_at: '2026-12-30T03:02:03+00:00'
     reviewed_by: audit:OPR.0.2.0.3
     summary: patched description, inputs, outputs, files
+  provenance:
+    last_slice: OPR.0.2.0.4
 - id: mapping
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     src/eta_chemkit/geom/mapping.py (OPR.0.2.0.3): map_conserved_core(source, target,
     core_indices_source, core_indices_target) -> MappingResult. Validation order:
@@ -543,3 +549,5 @@ nodes:
     reviewed_at: '2026-12-30T03:02:03+00:00'
     reviewed_by: audit:OPR.0.2.0.3
     summary: patched description, inputs, outputs, files
+  provenance:
+    last_slice: OPR.0.2.0.4

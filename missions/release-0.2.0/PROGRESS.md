@@ -16,6 +16,6 @@
 | OPR.0.2.0.1 | 01-errors-and-input-rules | audited |  | 2026-12-30T02:25:03+00:00 audited |
 | OPR.0.2.0.2 | 02-transforms | audited | OPR.0.2.0.1 | 2026-12-30T02:55:13+00:00 audited |
 | OPR.0.2.0.3 | 03-alignment-and-core-overlay | audited | OPR.0.2.0.2 | 2026-12-30T03:02:24+00:00 audited |
-| OPR.0.2.0.4 | 04-covalent-radii-data | compiled | OPR.0.2.0.1, OPR.0.2.0.3 | 2026-12-29T22:03:57+00:00 compiled |
+| OPR.0.2.0.4 | 04-covalent-radii-data | executed | OPR.0.2.0.1, OPR.0.2.0.3 | 2026-12-30T10:05:03+00:00 executed |
 | OPR.0.2.0.5 | 05-bond-inference-and-release | compiled | OPR.0.2.0.3, OPR.0.2.0.4 | 2026-12-29T22:03:57+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->
