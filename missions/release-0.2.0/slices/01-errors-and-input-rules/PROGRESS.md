@@ -6,11 +6,13 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: compiled
+- hacf_status: executed
 - status: active
-- last event: 2026-12-29T22:03:47+00:00 compiled
+- last event: 2026-12-30T02:17:12+00:00 executed
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
 
 - 2026-12-29T22:03:47+00:00 compiled - created by hyper_scope.py slice create
+- 2026-12-29T22:06:36+00:00 executing - escape_tracking: v1; Start 088a957805e3dd41c8dddf32ca9977cb58782271; branch feature/v0.2.0-rigid-geometry
+- 2026-12-30T02:17:12+00:00 executed

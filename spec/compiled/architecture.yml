@@ -68,12 +68,16 @@ nodes:
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
   - src/eta_chemkit/core/elements.py
   - tests/test_core_asset.py
+  - src/eta_chemkit/geom/__init__.py
+  - src/eta_chemkit/geom/_checks.py
+  - tests/test_core_elements.py
+  - tests/test_geom_transforms.py
   description: >-
     Core value-semantics primitives, error taxonomy and element table (slice OPR.0.1.0.2).
     src/eta_chemkit/core/frozen.py: FrozenMap, a generic immutable Mapping that copies
@@ -113,14 +117,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.1.0.5
+    last_slice: OPR.0.2.0.1
   review:
     reviewed_at: '2026-12-28T04:57:14+00:00'
     reviewed_by: audit:OPR.0.1.0.5
     summary: patched description
 - id: asset
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -152,19 +156,20 @@ nodes:
       / ValidationError on a fault
     external: eta_chemkit_core_api
   edges:
-    depends_on: []
+    depends_on:
+    - elements
     implements:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.1.0.3
+    last_slice: OPR.0.2.0.1
   review:
     reviewed_at: '2026-12-27T22:17:14+00:00'
     reviewed_by: audit:OPR.0.1.0.3
     summary: patched description, inputs, outputs
 - id: permutations
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -202,7 +207,7 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.1.0.4
+    last_slice: OPR.0.2.0.1
   review:
     reviewed_at: '2026-12-28T01:46:31+00:00'
     reviewed_by: audit:OPR.0.1.0.4
@@ -210,7 +215,7 @@ nodes:
       edges.member_of
 - id: io_xyz
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -258,12 +263,58 @@ nodes:
   edges:
     depends_on:
     - asset
+    - elements
     implements:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.1.0.5
+    last_slice: OPR.0.2.0.1
   review:
     reviewed_at: '2026-12-28T04:57:14+00:00'
     reviewed_by: audit:OPR.0.1.0.5
     summary: patched description, inputs, outputs
+- id: frozen
+  dimension: Atomic
+  status: dirty
+  files:
+  - src/eta_chemkit/core/frozen.py
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on: []
+    implements:
+    - core
+    member_of: []
+- id: errors
+  dimension: Atomic
+  status: dirty
+  files:
+  - src/eta_chemkit/core/errors.py
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - frozen
+    implements:
+    - core
+    member_of: []
+  provenance:
+    last_slice: OPR.0.2.0.1
+- id: elements
+  dimension: Atomic
+  status: dirty
+  files:
+  - src/eta_chemkit/core/elements.py
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - errors
+    implements:
+    - core
+    member_of: []
+  provenance:
+    last_slice: OPR.0.2.0.1

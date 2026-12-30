@@ -158,12 +158,18 @@ _EXPECTED_CODES = sorted(
         "TIMEOUT",
         "XYZ_PARSE_ERROR",
         "XYZ_WRITE_ERROR",
+        "INVALID_ATOM_INDEX",
+        "INVALID_GEOMETRY_INPUT",
+        "DEGENERATE_GEOMETRY",
+        "MISSING_ELEMENT_DATA",
+        "CORE_MISMATCH",
+        "INVALID_ELEMENT_DATA",
     ]
 )
 
 
 def test_error_code_list_is_pinned_and_value_equals_name():
-    assert len(ErrorCode) == 16
+    assert len(ErrorCode) == 22
     assert sorted(m.value for m in ErrorCode) == _EXPECTED_CODES
     assert ERROR_CODES == frozenset(_EXPECTED_CODES)
     for member in ErrorCode:

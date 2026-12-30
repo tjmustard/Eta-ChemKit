@@ -10,7 +10,7 @@ intent: "Register the six v0.2.0 error codes, fix C-1 without changing what read
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: core
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/core/errors.py, src/eta_chemkit/core/elements.py, src/eta_chemkit/geom/__init__.py, src/eta_chemkit/geom/_checks.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_geom_transforms.py]
@@ -46,13 +46,13 @@ US8
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Append the six codes to `ErrorCode`; update the pinned 22-code list in `tests/test_core_asset.py`.
-- [ ] Fix `normalise_symbol` per mini-requirement 2.
-- [ ] Create `tests/test_core_elements.py` with `pytestmark = pytest.mark.filterwarnings("error")` and the C-1 tests (direct and through `read_xyz`).
-- [ ] Write `src/eta_chemkit/geom/__init__.py` and `src/eta_chemkit/geom/_checks.py` per mini-requirements 3-7.
-- [ ] Create `tests/test_geom_transforms.py` with `pytestmark = pytest.mark.filterwarnings("error")` and a section for `_checks`: each index fault (`True`, `numpy.bool_(True)`, `1.0`, `-1`, `n`, a repeat, `[]`), each array fault (`bool` array, complex, object `[Decimal(1), 0, 0]`, string, wrong shape, `(0, 3)`, `nan`, `inf`), the tiny and huge direction vectors (normalised, unit length within `1e-15`), the zero vector, each scalar fault (`True`, `nan`, `inf`, `"1"`, `0` with `positive=True`), the guard converting an overflow (`numpy.float64(1e308) * 10` inside it) to `INVALID_GEOMETRY_INPUT`, a non-asset to `as_asset`, and a returned array that is not a view of the input.
-- [ ] Record the ledger nodes `frozen`, `errors`, `elements` (Atomic, `--parent core`) with `hyper_ledger.py ensure-node`, with files and edges `errors → frozen`, `elements → errors`, `asset → elements`, `io_xyz → elements` (C-2); then run `hypergraph_updater.py` as the execute skill says.
-- [ ] Run the oracle and the whole suite; write the proof.
+- [x] Append the six codes to `ErrorCode`; update the pinned 22-code list in `tests/test_core_asset.py`.
+- [x] Fix `normalise_symbol` per mini-requirement 2.
+- [x] Create `tests/test_core_elements.py` with `pytestmark = pytest.mark.filterwarnings("error")` and the C-1 tests (direct and through `read_xyz`).
+- [x] Write `src/eta_chemkit/geom/__init__.py` and `src/eta_chemkit/geom/_checks.py` per mini-requirements 3-7.
+- [x] Create `tests/test_geom_transforms.py` with `pytestmark = pytest.mark.filterwarnings("error")` and a section for `_checks`: each index fault (`True`, `numpy.bool_(True)`, `1.0`, `-1`, `n`, a repeat, `[]`), each array fault (`bool` array, complex, object `[Decimal(1), 0, 0]`, string, wrong shape, `(0, 3)`, `nan`, `inf`), the tiny and huge direction vectors (normalised, unit length within `1e-15`), the zero vector, each scalar fault (`True`, `nan`, `inf`, `"1"`, `0` with `positive=True`), the guard converting an overflow (`numpy.float64(1e308) * 10` inside it) to `INVALID_GEOMETRY_INPUT`, a non-asset to `as_asset`, and a returned array that is not a view of the input.
+- [x] Record the ledger nodes `frozen`, `errors`, `elements` (Atomic, `--parent core`) with `hyper_ledger.py ensure-node`, with files and edges `errors → frozen`, `elements → errors`, `asset → elements`, `io_xyz → elements` (C-2); then run `hypergraph_updater.py` as the execute skill says.
+- [x] Run the oracle and the whole suite; write the proof.
 
 ## 4. The Negative Space (Constraints)
 

@@ -12,6 +12,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 ## Notes
 
 - 2026-12-29 - mission scaffolded.
+- 2026-12-30 [field-note] (agent:hyper-execute, slice OPR.0.2.0.1) Registered frozen/errors/elements with --allow-shared: core still lists the same three files, so each is owned by two nodes. Updater marked ADR-0008 and ADR-0010 stale. Host lane waits were hours at tier 4; a 2 s pytest run queued 3 times (two exit 75). anchors: none
 
 ## Lore capture
 

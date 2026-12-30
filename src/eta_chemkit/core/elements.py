@@ -34,6 +34,10 @@ def _invalid(message: str) -> ChemKitError:
     )
 
 
+def _clip(text: str, limit: int = 40) -> str:
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
 def symbol_to_z(symbol: str) -> int:
     """Atomic number of a canonical-case symbol (``"Cl"``, not ``"CL"``)."""
     if isinstance(symbol, str) and symbol in _Z_BY_SYMBOL:
@@ -53,7 +57,11 @@ def normalise_symbol(text: str) -> str:
     if isinstance(text, str):
         stripped = text.strip()
         if stripped.isascii() and stripped.isdigit():
-            return z_to_symbol(int(stripped))
+            # C-1: bound the digit run before int(), so a huge run never reaches it.
+            digits = stripped.lstrip("0") or "0"
+            if len(digits) > 3:
+                raise _invalid(f"atomic number out of range 1-{len(SYMBOLS)}: {_clip(stripped)}")
+            return z_to_symbol(int(digits))
         z = _Z_BY_LOWER.get(stripped.lower())
         if z is not None:
             return SYMBOLS[z - 1]
