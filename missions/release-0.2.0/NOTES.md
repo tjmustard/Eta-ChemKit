@@ -13,6 +13,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 
 - 2026-12-29 - mission scaffolded.
 - 2026-12-30 [field-note] (agent:hyper-execute, slice OPR.0.2.0.1) Registered frozen/errors/elements with --allow-shared: core still lists the same three files, so each is owned by two nodes. Updater marked ADR-0008 and ADR-0010 stale. Host lane waits were hours at tier 4; a 2 s pytest run queued 3 times (two exit 75). anchors: none
+- 2026-12-30 [field-note] (agent:hyper-execute, slice OPR.0.2.0.2) as_real_array coerces a mixed tuple like (True, 0, 0) to int, so only an all-bool array is rejected as bool; tests use all-bool inputs. Core node already owned geom/__init__, _checks and the geom test file, so geom/transforms nodes share them (--allow-shared). anchors: none
 
 ## Lore capture
 

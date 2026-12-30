@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: job s02-full: oracle 132 passed rc=0, full 552 passed rc=0, licence 0 failures rc=0, ruff clean
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

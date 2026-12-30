@@ -10,7 +10,7 @@ intent: "Build geom/transforms.py: centroid, translation, Rodrigues and quaterni
 depends_on: [OPR.0.2.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: transforms
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/transforms.py, src/eta_chemkit/geom/__init__.py, tests/test_geom_transforms.py]
@@ -61,11 +61,11 @@ def measure_dihedral(asset, i: int, j: int, k: int, l: int) -> float    # degree
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `src/eta_chemkit/geom/transforms.py` with the seven functions and two constants, using `_checks` in the documented order.
-- [ ] Export the seven names from `src/eta_chemkit/geom/__init__.py`.
-- [ ] Add a transforms section to `tests/test_geom_transforms.py` covering mini-requirements 1-9, every coordinate within `|x| <= 50` Å.
-- [ ] Record the ledger nodes `geom` (Module, `--parent eta_chemkit`) and `transforms` (Atomic, `--parent geom`), with `transforms → asset, errors` and the `files` globs; run `hypergraph_updater.py`.
-- [ ] Run the oracle and the whole suite; write the proof.
+- [x] Write `src/eta_chemkit/geom/transforms.py` with the seven functions and two constants, using `_checks` in the documented order.
+- [x] Export the seven names from `src/eta_chemkit/geom/__init__.py`.
+- [x] Add a transforms section to `tests/test_geom_transforms.py` covering mini-requirements 1-9, every coordinate within `|x| <= 50` Å.
+- [x] Record the ledger nodes `geom` (Module, `--parent eta_chemkit`) and `transforms` (Atomic, `--parent geom`), with `transforms → asset, errors` and the `files` globs; run `hypergraph_updater.py`.
+- [x] Run the oracle and the whole suite; write the proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -79,12 +79,12 @@ def measure_dihedral(asset, i: int, j: int, k: int, l: int) -> float    # degree
 
 ## Proof contract
 
-- [ ] `uv run pytest tests/test_geom_transforms.py -q` exits 0 and `uv run pytest -q` exits 0; counts recorded.
-- [ ] Tests pin the ±60°, 0°, 180° dihedrals, the exact `180.0`/`0.0` linear angles, and H2O's angle.
-- [ ] Tests show the dihedral degeneracy at 179.99° raising and at 179.9° returning a value.
-- [ ] Tests show distance preservation, Rodrigues-quaternion agreement, `q`/`-q` agreement and the `+z` handedness pin, all within `1e-12` in the `|x| <= 50` Å domain.
-- [ ] Tests show every listed input fault raising its code, overflow raising `INVALID_GEOMETRY_INPUT`, and inputs unchanged.
-- [ ] `hyper_ledger.py show` lists `geom` and `transforms`.
+- [x] `uv run pytest tests/test_geom_transforms.py -q` exits 0 and `uv run pytest -q` exits 0; counts recorded.
+- [x] Tests pin the ±60°, 0°, 180° dihedrals, the exact `180.0`/`0.0` linear angles, and H2O's angle.
+- [x] Tests show the dihedral degeneracy at 179.99° raising and at 179.9° returning a value.
+- [x] Tests show distance preservation, Rodrigues-quaternion agreement, `q`/`-q` agreement and the `+z` handedness pin, all within `1e-12` in the `|x| <= 50` Å domain.
+- [x] Tests show every listed input fault raising its code, overflow raising `INVALID_GEOMETRY_INPUT`, and inputs unchanged.
+- [x] `hyper_ledger.py show` lists `geom` and `transforms`.
 
 ## Source material
 
