@@ -19,7 +19,7 @@
 
 ## Actionable Steps
 - [x] `v0.1.0`: Scaffold repository, `pyproject.toml`, `ChemicalAsset`, `IndexPermutation`, XYZ I/O, and `ChemKitError` taxonomy. (Audited PASS; `SystemState` deferred, see Known Constraints.)
-- [ ] `v0.2.0`: Implement rigid transforms, Kabsch/SVD alignment, and conserved-core molecular mapping/overlay.
+- [x] `v0.2.0`: Implement rigid transforms, Kabsch/SVD alignment, and conserved-core molecular mapping/overlay. (Built, five slices audited PASS, mission `release-0.2.0`; unreleased, not pushed. Also adds bond inference and Cordero 2008 covalent radii.)
 - [ ] `v0.3.0`: Implement XYZ <-> Z-matrix round-tripping, reversible renumbering, and double-ended Z-matrix ring/macrocycle scan engine.
 - [ ] `v0.4.0`: Implement two-tier pre-flight validator and three-tier post-optimization topology diff.
 - [ ] `v0.5.0`: Implement `CalculationRecord` logging, `RunnerContract`, and external runners for `xTB`, `MACE`, `UMA`, and `PySCF`.
@@ -38,7 +38,7 @@
 - **Extraction Order (Decided):** (1) `Eta-RxnCat`, (2) `Eta-TSOpt`, (3) `OIN-SMILES`.
 - **Open Question 1:** Final exact CLI flag naming conventions across `Eta-RxnCat` and `Eta-TSOpt` during `v0.9.1` and `v0.9.2` audits.
 - **Deferred: `SystemState` (decided 2026-12-28):** Not in `v0.1.0`. No milestone up to `v0.5.0` defines its fields, so it waits for the first milestone that needs it. It stays named in the Core hub topology above.
-- **Open Question 2 (OPEN-2, for `v0.2.0`):** Element masses and covalent/vdW radii need a data source whose licence is TJ's decision. `v0.1.0` carries symbols and atomic numbers only.
+- **Open Question 2 (OPEN-2, for `v0.2.0`): answered in part.** TJ chose Route A (answer "ChemKit: A", 2026-12-30): the Cordero 2008 covalent radii, Z 1-96, are typed in as the project's own data, each row cited to Table 2 (*Dalton Trans.* 2008, doi 10.1039/b801115j), "facts, with citation", registered in `SOURCES.yml`. Still open: element masses and van der Waals radii.
 
 ## The Graveyard
 - **Monolithic Wrapper Architecture (Discarded 2026-12-27):** Initial concept framed `eta_chemkit` purely as an outer wrapper pulling `OIN-SMILES`, `Eta_Scripts`, and `Eta-RxnCat` together. Discarded because it leaves duplicate geometry/structure code scattered across Eta repos and creates tight coupling to heavy R&D dependencies. Replaced with the shared foundation core + external-runner hub topology.
@@ -54,3 +54,4 @@
 - **2026-12-27 (v4):** Expanded core scope to include ring/macrocycle internal-coordinate scans, molecular mapping/overlay, three-tier post-opt topology diffing (handling equivalent H-swaps), and standardized calculation logging.
 - **2026-12-27 (v5):** Packaged complete HACF handoff suite (`v0.1.0` through `v1.0.0` plus `v0.9.x` migration milestones).
 - **2026-12-28 (working copy):** `v0.1.0` closed (mission `release-0.1.0`, five slices audited PASS). `SystemState` deferred. The numpy floor is `>=2.4.1`, not the `>=1.26` planned in the mission SPEC: earlier numpy releases declare only an ambiguous licence classifier.
+- **2026-12-30 (working copy):** `v0.2.0` built and audited (mission `release-0.2.0`, five slices PASS; `eta_chemkit.geom`, covalent radii, bond inference). OPEN-2 answered in part: covalent radii are TJ's Route A (own data, cited). Masses and vdW radii remain open. Nothing pushed; no version tagged.

@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 10
+  ADR: 11
   STORY: 0
   CANON: 0
 nodes:
@@ -413,3 +413,40 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.2.0
+- id: ADR-0011
+  type: decision
+  title: infer_bonds bonds a pair when d <= scale * (r_i + r_j) with Cordero covalent
+    radii, default scale 1.20, all bonds order 1.0
+  status: PROPOSED
+  origin: agent
+  context: geom
+  pointer:
+    path: lore/ADRs/ADR-0011-infer-bonds-bonds-a-pair-when-d-scale-r-i-r-j-with-cordero-c.md
+  content_sha256: 47ffb7343e8fb0c08846702edd6de07745d4263e9cc419d9fd8a7b3e865124b5
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-30T10:42:40+00:00'
+    source: OPR.0.2.0.5
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-30T10:42:40+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.2.0.5

@@ -35,6 +35,33 @@ and every failure carries a machine-readable error code.
   line numbers. Writing is deterministic.
 - **`ChemKitError`**: one picklable error with a registered `error_code`.
 
+### Rigid Geometry (v0.2.0, unreleased)
+- **`eta_chemkit.geom`**: rigid-body operations on a `ChemicalAsset`. Transforms are `centroid`,
+  `translate`, `rotate_rodrigues` and `rotate_quaternion`. Measures are `measure_distance`,
+  `measure_angle` and `measure_dihedral`.
+- **Alignment**: `kabsch_align` returns the proper rotation that best overlays two point sets,
+  with a degeneracy flag for near-collinear or reflection-degenerate sets (`AlignmentResult`).
+- **Conserved core**: `map_conserved_core` maps the atoms two structures share (`MappingResult`).
+- **Bonds**: `infer_bonds` bonds every pair with `d <= scale * (r_i + r_j)` (default
+  `scale=1.20`) and returns order-1.0 bonds.
+- **`covalent_radius`**: the Cordero 2008 covalent radius, in angstrom, for elements Z 1-96.
+  The data is packaged with the library and loaded on first use.
+
+`eta_chemkit.geom` is a separate import: `import eta_chemkit` does not load it.
+
+```python
+from eta_chemkit import ChemicalAsset, covalent_radius
+from eta_chemkit.geom import infer_bonds, measure_distance
+
+fragment = ChemicalAsset.from_symbols(
+    ["C", "C", "H"],
+    [[0.0, 0.0, 0.0], [1.34, 0.0, 0.0], [-0.55, 0.93, 0.0]],
+)
+print(measure_distance(fragment, 0, 1))   # 1.34
+print(covalent_radius("C"))               # the Cordero 2008 value for carbon
+bonds = infer_bonds(fragment)             # bonds from the covalent radii
+```
+
 ## Get Started
 
 ### 1. Prerequisites
@@ -77,7 +104,7 @@ The public names are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `
 
 ## Directory Structure
 
-- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules.
+- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0).
 - `tests/` - the acceptance suite and the licence-gate test.
 - `tools/` - `licence_gate.py`, the exact licence check over the locked and installed environment.
 - `docs/` - the roadmap and the living master plan.
@@ -88,8 +115,9 @@ The public names are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `
 Pre-1.0: the public API may change between minor versions.
 
 v0.1.0 is tested on Linux with Python 3.12.16, in the locked environment and in a lowest-direct
-environment. Python 3.13 and macOS have not been run. Not yet included: `SystemState`, element
-masses and radii, bond inference, and the extended XYZ and trajectory writers.
+environment. Python 3.13 and macOS have not been run. v0.2.0 (unreleased) adds `eta_chemkit.geom`,
+covalent radii and bond inference. Not yet included: `SystemState`, element masses, van der Waals
+radii, and the extended XYZ and trajectory writers.
 
 ## Roadmap
 
