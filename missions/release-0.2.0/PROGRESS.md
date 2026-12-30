@@ -13,7 +13,7 @@
 <!-- BEGIN HACF GENERATED: slice-table -->
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
-| OPR.0.2.0.1 | 01-errors-and-input-rules | executed |  | 2026-12-30T02:22:08+00:00 executed |
+| OPR.0.2.0.1 | 01-errors-and-input-rules | audited |  | 2026-12-30T02:25:03+00:00 audited |
 | OPR.0.2.0.2 | 02-transforms | compiled | OPR.0.2.0.1 | 2026-12-29T22:03:56+00:00 compiled |
 | OPR.0.2.0.3 | 03-alignment-and-core-overlay | compiled | OPR.0.2.0.2 | 2026-12-29T22:03:57+00:00 compiled |
 | OPR.0.2.0.4 | 04-covalent-radii-data | compiled | OPR.0.2.0.1, OPR.0.2.0.3 | 2026-12-29T22:03:57+00:00 compiled |

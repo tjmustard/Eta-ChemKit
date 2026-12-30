@@ -2,7 +2,7 @@
 id: OPR.0.2.0.1
 slice: 01-errors-and-input-rules
 mission: release-0.2.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-29 against scaffold (hyper_scope slice create)"
 created: "2026-12-29"
@@ -10,7 +10,7 @@ intent: "Register the six v0.2.0 error codes, fix C-1 without changing what read
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: core
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/core/errors.py, src/eta_chemkit/core/elements.py, src/eta_chemkit/geom/__init__.py, src/eta_chemkit/geom/_checks.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_geom_transforms.py]

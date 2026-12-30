@@ -68,7 +68,7 @@ nodes:
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -79,37 +79,35 @@ nodes:
   - tests/test_core_elements.py
   - tests/test_geom_transforms.py
   description: >-
-    Core value-semantics primitives, error taxonomy and element table (slice OPR.0.1.0.2).
-    src/eta_chemkit/core/frozen.py: FrozenMap, a generic immutable Mapping that copies
-    its input into a private dict; __setitem__, __delitem__, __setattr__ and __delattr__
-    raise TypeError; equal to any Mapping with the same items; __hash__ is hash(tuple(sorted(items))),
-    cached; __reduce__ returns (FrozenMap, (dict,)); __copy__ returns self and __deepcopy__
-    deep-copies the data; its Pydantic core schema converts any Mapping to a dict
-    before validating it with the dict[K, V] schema, wraps the result in FrozenMap
-    and serialises as a plain dict. FrozenModel is a Pydantic BaseModel with frozen=True,
-    extra=forbid, strict=True; model_copy(update=...) re-validates via model_validate
-    of the merged field values (without update it returns Pydantic's copy), and model_construct
-    validates via model_validate. src/eta_chemkit/core/errors.py: ErrorCode, a StrEnum
-    of 16 registered codes whose values equal their names (13 for v0.1.0, 3 reserved
-    for v0.5.0); ERROR_CODES, the frozenset of their values; ErrorPayload, a FrozenModel
-    with seven fields (error_code, severity ERROR/WARNING/INFO, message, offending_atom_indices,
-    measured_value, expected_range, suggested_fix) whose before-validator accepts
-    an ErrorCode member or a registered string and rejects anything else; ChemKitError,
-    an Exception (not ValueError) built from a payload or from keyword fields (both
-    together raise TypeError), with args == (payload,) and str() == '[<code>] <message>'.
-    src/eta_chemkit/core/elements.py: SYMBOLS, a literal tuple of the 118 element
-    symbols (index + 1 = Z, IUPAC 2016 names); symbol_to_z (canonical case only),
-    z_to_symbol (int 1-118, bool rejected) and normalise_symbol (strips whitespace,
-    any case, or an ASCII-digit Z) raise ChemKitError INVALID_ELEMENT on anything
-    else. tests/test_core_asset.py holds slice 02's 32, slice 03's 115, slice 04's
-    95 and slice 05's 137 tests (379; slice 05 covers io_xyz and exports).
+    Core value-semantics primitives, error taxonomy and element table (slice OPR.0.1.0.2;
+    extended by OPR.0.2.0.1), plus the shared geom input rules. Its Atomic children
+    frozen, errors and elements (OPR.0.2.0.1) own frozen.py, errors.py and elements.py,
+    which core also still lists (shared ownership). src/eta_chemkit/core/errors.py:
+    ErrorCode now has 22 codes, values equal to names (v0.2.0 adds INVALID_ATOM_INDEX,
+    INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, MISSING_ELEMENT_DATA, CORE_MISMATCH,
+    INVALID_ELEMENT_DATA). src/eta_chemkit/core/elements.py: normalise_symbol (C-1)
+    strips leading zeros from an ASCII-digit Z and raises INVALID_ELEMENT for more
+    than three digits before int(). src/eta_chemkit/geom/__init__.py: package docstring,
+    empty __all__; not imported by eta_chemkit. src/eta_chemkit/geom/_checks.py: the
+    one index rule (check_index, check_indices: int or numpy integer, not bool, 0<=i<n,
+    no repeats, explicit non-empty; order type, range, repeats, emptiness; INVALID_ATOM_INDEX
+    with offending_atom_indices; check_distinct), input rule (as_real_array: new float64
+    copy, dtype kind i/u/f, exact shape with -1 for n>=1, finite, cast under errstate
+    so overflow becomes inf and is rejected; as_nonzero_direction: scale by max abs
+    then normalise, reject zero; as_real_scalar: int/float/numpy real not bool, finite,
+    OverflowError converted, >0 when positive; as_asset), numeric_guard (errstate(all=raise),
+    FloatingPointError to INVALID_GEOMETRY_INPUT) and require_finite (INVALID_GEOMETRY_INPUT,
+    never NON_FINITE_COORDINATE); module docstring fixes the 8-step check order for
+    geom functions. Tests: tests/test_core_asset.py 379, tests/test_core_elements.py
+    16 (C-1), tests/test_geom_transforms.py 47 (_checks), the last two under filterwarnings(error).
   inputs:
-  - data_type: Python mappings, keyword field values and element symbols or atomic
-      numbers passed by callers
+  - data_type: Python mappings, keyword field values, element symbols or atomic numbers,
+      and geometry arguments (arrays, scalars, atom indices, assets) passed by callers
     external: python_caller
   outputs:
-  - data_type: FrozenMap, FrozenModel base, ErrorCode/ERROR_CODES/ErrorPayload/ChemKitError
-      and the element lookup functions, imported by later core modules
+  - data_type: FrozenMap, FrozenModel base, ErrorCode/ERROR_CODES/ErrorPayload/ChemKitError,
+      the element lookup functions and the internal geom._checks validators, imported
+      by later core and geom modules
     external: eta_chemkit_core_api
   edges:
     depends_on: []
@@ -119,12 +117,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.1
   review:
-    reviewed_at: '2026-12-28T04:57:14+00:00'
-    reviewed_by: audit:OPR.0.1.0.5
-    summary: patched description
+    reviewed_at: '2026-12-30T02:24:42+00:00'
+    reviewed_by: audit:OPR.0.2.0.1
+    summary: patched description, inputs, outputs
 - id: asset
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -164,12 +162,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.1
   review:
-    reviewed_at: '2026-12-27T22:17:14+00:00'
-    reviewed_by: audit:OPR.0.1.0.3
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-30T02:24:42+00:00'
+    reviewed_by: audit:OPR.0.2.0.1
+    summary: reviewed; nothing patched
 - id: permutations
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -209,13 +207,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.1
   review:
-    reviewed_at: '2026-12-28T01:46:31+00:00'
-    reviewed_by: audit:OPR.0.1.0.4
-    summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
-      edges.member_of
+    reviewed_at: '2026-12-30T02:24:42+00:00'
+    reviewed_by: audit:OPR.0.2.0.1
+    summary: reviewed; nothing patched
 - id: io_xyz
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -270,30 +267,61 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.1
   review:
-    reviewed_at: '2026-12-28T04:57:14+00:00'
-    reviewed_by: audit:OPR.0.1.0.5
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-30T02:24:42+00:00'
+    reviewed_by: audit:OPR.0.2.0.1
+    summary: reviewed; nothing patched
 - id: frozen
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    src/eta_chemkit/core/frozen.py: FrozenMap, a generic immutable Mapping that copies
+    its input into a private dict; mutation (__setitem__, __delitem__, __setattr__,
+    __delattr__) raises TypeError; equal to any Mapping with the same items; cached
+    __hash__ of the sorted items; pickles as (FrozenMap, (dict,)); __copy__ returns
+    self, __deepcopy__ deep-copies; its Pydantic core schema validates any Mapping
+    as dict[K, V], wraps it in FrozenMap and serialises as a plain dict. FrozenModel:
+    a Pydantic BaseModel with frozen=True, extra=forbid, strict=True whose model_copy(update=...)
+    and model_construct re-validate. Depends only on pydantic.
+  inputs:
+  - data_type: Python mappings and model field values from callers and core modules
+    external: python_caller
+  outputs:
+  - data_type: FrozenMap and the FrozenModel base used by errors, asset and permutations
+    external: eta_chemkit_core_api
   edges:
     depends_on: []
     implements:
     - core
     member_of: []
+  review:
+    reviewed_at: '2026-12-30T02:24:42+00:00'
+    reviewed_by: audit:OPR.0.2.0.1
+    summary: patched description, inputs, outputs
 - id: errors
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/errors.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    src/eta_chemkit/core/errors.py: ErrorCode, a StrEnum of 22 registered codes whose
+    values equal their names (13 for v0.1.0, 3 reserved for v0.5.0, 6 added in v0.2.0:
+    INVALID_ATOM_INDEX, INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, MISSING_ELEMENT_DATA,
+    CORE_MISMATCH, INVALID_ELEMENT_DATA); ERROR_CODES, the frozenset of their values;
+    ErrorPayload, a FrozenModel with error_code, severity, message, offending_atom_indices,
+    measured_value, expected_range and suggested_fix, whose validator accepts only
+    a registered code; ChemKitError, an Exception built from a payload or keyword
+    fields, str() '[<code>] <message>'.
+  inputs:
+  - data_type: FrozenModel base
+    source_id: frozen
+  - data_type: Error code and payload fields from raising modules
+    external: python_caller
+  outputs:
+  - data_type: ErrorCode, ERROR_CODES, ErrorPayload and ChemKitError raised by every
+      core and geom module
+    external: eta_chemkit_core_api
   edges:
     depends_on:
     - frozen
@@ -302,14 +330,32 @@ nodes:
     member_of: []
   provenance:
     last_slice: OPR.0.2.0.1
+  review:
+    reviewed_at: '2026-12-30T02:24:42+00:00'
+    reviewed_by: audit:OPR.0.2.0.1
+    summary: patched description, inputs, outputs
 - id: elements
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/elements.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    src/eta_chemkit/core/elements.py: SYMBOLS, a literal tuple of the 118 element
+    symbols (index + 1 = Z); symbol_to_z (canonical case only), z_to_symbol (int 1-118,
+    bool rejected) and normalise_symbol (strips whitespace; any case; or an ASCII-digit
+    Z with leading zeros stripped, an all-zero string read as 0, and more than three
+    remaining digits rejected before int() - the C-1 fix) raise ChemKitError INVALID_ELEMENT
+    on anything else, with long input clipped in the message. No element data (radii)
+    here.
+  inputs:
+  - data_type: ChemKitError and ErrorCode
+    source_id: errors
+  - data_type: Element symbols or atomic numbers as text or int from callers and the
+      XYZ reader
+    external: python_caller
+  outputs:
+  - data_type: Canonical symbols and atomic numbers for asset and io_xyz, or INVALID_ELEMENT
+    external: eta_chemkit_core_api
   edges:
     depends_on:
     - errors
@@ -318,3 +364,7 @@ nodes:
     member_of: []
   provenance:
     last_slice: OPR.0.2.0.1
+  review:
+    reviewed_at: '2026-12-30T02:24:42+00:00'
+    reviewed_by: audit:OPR.0.2.0.1
+    summary: patched description, inputs, outputs
