@@ -68,7 +68,7 @@ nodes:
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -116,7 +116,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.2.0.2
+    last_slice: OPR.0.2.0.3
   review:
     reviewed_at: '2026-12-30T02:54:54+00:00'
     reviewed_by: audit:OPR.0.2.0.2
@@ -371,7 +371,7 @@ nodes:
     summary: patched description, inputs, outputs
 - id: geom
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -399,7 +399,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.2.0.2
+    last_slice: OPR.0.2.0.3
   review:
     reviewed_at: '2026-12-30T02:54:54+00:00'
     reviewed_by: audit:OPR.0.2.0.2
@@ -451,3 +451,31 @@ nodes:
     reviewed_at: '2026-12-30T02:54:54+00:00'
     reviewed_by: audit:OPR.0.2.0.2
     summary: patched description, inputs, outputs
+- id: alignment
+  dimension: Atomic
+  status: dirty
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - transforms
+    - asset
+    - errors
+    implements:
+    - geom
+    member_of: []
+- id: mapping
+  dimension: Atomic
+  status: dirty
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - alignment
+    - asset
+    - errors
+    implements:
+    - geom
+    member_of: []

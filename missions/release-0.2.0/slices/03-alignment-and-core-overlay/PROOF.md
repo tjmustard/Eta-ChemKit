@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: builder: oracle 151 passed, full 571 passed, licence 0 failures, ruff clean; rigid-motion rmsd 1.3e-15, mirror det +1 rmsd == Horn within 1e-15
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

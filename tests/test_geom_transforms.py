@@ -1,7 +1,8 @@
-"""Geometry tests: the shared ``_checks`` helpers (slice 01) and the transforms (slice 02)."""
+"""Geometry tests: ``_checks`` (01), transforms (02), alignment and mapping (03)."""
 
 from __future__ import annotations
 
+import pickle
 from decimal import Decimal
 
 import numpy as np
@@ -10,7 +11,14 @@ import pytest
 import eta_chemkit
 from eta_chemkit.core.asset import ChemicalAsset
 from eta_chemkit.core.errors import ChemKitError, ErrorCode
-from eta_chemkit.geom import _checks
+from eta_chemkit.geom import (
+    AlignmentResult,
+    MappingResult,
+    _checks,
+    kabsch_align,
+    map_conserved_core,
+)
+from eta_chemkit.geom import alignment as _alignment
 
 pytestmark = pytest.mark.filterwarnings("error")
 
@@ -40,6 +48,10 @@ def test_geom_package_exports_and_is_not_imported_by_the_top_level():
             "measure_distance",
             "measure_angle",
             "measure_dihedral",
+            "kabsch_align",
+            "map_conserved_core",
+            "AlignmentResult",
+            "MappingResult",
         ]
     )
     assert geom.__doc__
@@ -718,3 +730,282 @@ def test_inputs_unchanged_and_results_are_not_views():
     assert a.model_dump() == snapshot
     c = centroid(a)
     assert c.flags.writeable and not np.shares_memory(c, a.coords_array())
+
+
+# ---- alignment and conserved-core overlay (slice 03) -----------------------------------
+
+CHFClBr_SYMBOLS = ["C", "H", "F", "Cl", "Br"]
+CHFClBr_COORDS = [
+    (0.0, 0.0, 0.0),
+    (0.63, 0.63, 0.63),
+    (-0.78, -0.78, 0.78),
+    (-1.02, 1.02, -1.02),
+    (1.12, -1.12, -1.12),
+]
+
+
+def _chfclbr(coords=CHFClBr_COORDS, **kw):
+    return ChemicalAsset.from_symbols(CHFClBr_SYMBOLS, coords, **kw)
+
+
+def _horn_rmsd(p, q):
+    """Independent oracle: Horn (1987) unit-quaternion absolute orientation, RMSD only."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    pc, qc = p - p.mean(axis=0), q - q.mean(axis=0)
+    s = pc.T @ qc
+    sxx, sxy, sxz = s[0]
+    syx, syy, syz = s[1]
+    szx, szy, szz = s[2]
+    n = np.array(
+        [
+            [sxx + syy + szz, syz - szy, szx - sxz, sxy - syx],
+            [syz - szy, sxx - syy - szz, sxy + syx, szx + sxz],
+            [szx - sxz, sxy + syx, -sxx + syy - szz, syz + szy],
+            [sxy - syx, szx + sxz, syz + szy, -sxx - syy + szz],
+        ]
+    )
+    vals, vecs = np.linalg.eigh(n)
+    w, x, y, z = vecs[:, np.argmax(vals)]
+    rot = np.array(
+        [
+            [w * w + x * x - y * y - z * z, 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), w * w - x * x + y * y - z * z, 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), w * w - x * x - y * y + z * z],
+        ]
+    )
+    moved = pc @ rot.T
+    return float(np.sqrt(np.mean(np.sum((moved - qc) ** 2, axis=1))))
+
+
+def _moved(asset, axis=(1.0, 2.0, 3.0), angle=71.0, shift=(4.0, -5.0, 6.0)):
+    return translate(rotate_rodrigues(asset, axis, angle, origin=(0, 0, 0)), shift)
+
+
+def test_pinned_asset_is_not_planar_or_reflection_degenerate():
+    x = np.array(CHFClBr_COORDS)
+    sv = np.linalg.svd(x - x.mean(axis=0), compute_uv=False)
+    assert np.all(sv > 0.1)
+    assert abs(sv[0] - sv[1]) > 0.05 and abs(sv[1] - sv[2]) > 0.05
+
+
+def test_alignment_constants_and_value_models():
+    assert _alignment.KABSCH_RANK_TOL == 1e-6
+    ref = _chfclbr()
+    _, res = kabsch_align(_moved(ref), ref)
+    assert isinstance(res, AlignmentResult)
+    assert pickle.loads(pickle.dumps(res)) == res
+    assert hash(res) == hash(pickle.loads(pickle.dumps(res)))
+    _, again = kabsch_align(_moved(ref), ref)
+    assert again == res
+    rot, trans = res.rotation_array(), res.translation_array()
+    assert rot.shape == (3, 3) and rot.dtype == np.float64 and not rot.flags.writeable
+    assert trans.shape == (3,) and trans.dtype == np.float64 and not trans.flags.writeable
+    assert not np.shares_memory(rot, res.rotation_array())
+
+
+def test_synthetic_rigid_motion_is_recovered():
+    ref = _chfclbr()
+    mobile = _moved(ref)
+    aligned, res = kabsch_align(mobile, ref)
+    assert res.rmsd < 1e-10
+    assert res.max_deviation < 1e-10
+    assert res.n_pairs == 5 and res.degenerate is False
+    assert np.allclose(_arr(aligned), _arr(ref), atol=1e-10)
+    assert abs(np.linalg.det(res.rotation_array()) - 1.0) <= 1e-12
+    print("recovered rmsd", res.rmsd)
+
+
+def test_aligned_asset_keeps_every_other_field_and_inputs_are_unchanged():
+    ref = _chfclbr()
+    mobile = _chfclbr(
+        _moved(ref).coords,
+        charge=1,
+        multiplicity=2,
+        bonds=({"i": 0, "j": 1, "order": 1.0},),
+        atom_map_ids=(1, 2, 3, 4, 5),
+        provenance={"src": "test"},
+    )
+    snap_m, snap_r = mobile.model_dump(), ref.model_dump()
+    aligned, _ = kabsch_align(mobile, ref)
+    assert mobile.model_dump() == snap_m and ref.model_dump() == snap_r
+    for field in ("symbols", "atomic_numbers", "charge", "multiplicity", "bonds", "atom_map_ids"):
+        assert getattr(aligned, field) == getattr(mobile, field)
+    assert aligned.provenance == mobile.provenance
+
+
+def test_subset_pairs_move_the_whole_mobile_asset():
+    ref = _chfclbr()
+    mobile = _moved(ref)
+    aligned, res = kabsch_align(mobile, ref, [0, 1, 2, 3], [0, 1, 2, 3])
+    assert res.n_pairs == 4 and res.rmsd < 1e-10
+    assert np.allclose(_arr(aligned), _arr(ref), atol=1e-10)  # the unpaired atom moved too
+    # reordered pairing
+    aligned, res = kabsch_align(mobile, ref, [3, 2, 1, 0], [3, 2, 1, 0])
+    assert res.rmsd < 1e-10
+
+
+def test_mirror_image_gets_a_proper_rotation_and_matches_the_horn_oracle():
+    ref = _chfclbr()
+    mirror = _chfclbr([(-x, y, z) for x, y, z in CHFClBr_COORDS])
+    _, res = kabsch_align(mirror, ref)
+    rot = res.rotation_array()
+    assert abs(np.linalg.det(rot) - 1.0) <= 1e-12
+    assert np.allclose(rot.T @ rot, np.eye(3), atol=1e-12)
+    assert res.rmsd > 0.1
+    oracle = _horn_rmsd(_arr(mirror), _arr(ref))
+    assert abs(res.rmsd - oracle) <= 1e-9
+    assert res.degenerate is False
+    print("mirror det", np.linalg.det(rot), "rmsd", res.rmsd, "oracle", oracle)
+
+
+def test_random_clouds_match_the_oracle():
+    rng = np.random.default_rng(7)
+    for _ in range(25):
+        p = rng.uniform(-5, 5, (7, 3))
+        q = rng.uniform(-5, 5, (7, 3))
+        _, res = kabsch_align(_asset(p.tolist()), _asset(q.tolist()))
+        assert abs(res.rmsd - _horn_rmsd(p, q)) <= 1e-9
+        assert abs(np.linalg.det(res.rotation_array()) - 1.0) <= 1e-12
+        assert res.max_deviation >= res.rmsd
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [(0, 0, 0), (1, 0, 0), (3, 0, 0)],
+        [(1, 1, 1), (1, 1, 1), (1, 1, 1)],
+        [(0, 0, 0), (1, 1, 1), (-2, -2, -2), (5, 5, 5)],
+    ],
+    ids=["collinear", "coincident", "collinear-4"],
+)
+def test_degenerate_sets_are_flagged_and_still_proper_and_optimal(points):
+    p = np.array(points, float)
+    q = np.array([(0.2, 0, 0), (0, 2, 0), (0, 0, 1)][: len(p)] + [(3, 1, 0)] * (len(p) - 3), float)
+    _, res = kabsch_align(_asset(p.tolist()), _asset(q.tolist()))
+    rot = res.rotation_array()
+    assert res.degenerate is True
+    assert abs(np.linalg.det(rot) - 1.0) <= 1e-12
+    assert np.allclose(rot.T @ rot, np.eye(3), atol=1e-12)
+    assert abs(res.rmsd - _horn_rmsd(p, q)) <= 1e-9
+
+
+def test_coincident_pairs_on_both_sides_are_degenerate_with_zero_rmsd():
+    a = _asset([(1, 1, 1)] * 3)
+    _, res = kabsch_align(a, a)
+    assert res.degenerate is True and res.rmsd == 0.0
+
+
+def test_planar_sets_with_a_flipped_fit_are_not_degenerate_when_spread():
+    ref = _asset([(0, 0, 0), (2, 0, 0), (0, 3, 0), (1, 1, 0)])
+    _, res = kabsch_align(ref, ref)
+    assert res.degenerate is False and res.rmsd < 1e-10
+
+
+def test_alignment_error_order_and_codes():
+    a, b = _asset([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]), _asset([(0, 0, 0)] * 3)
+    cases = [
+        (lambda: kabsch_align("x", a), INPUT),
+        (lambda: kabsch_align(a, None), INPUT),
+        (lambda: kabsch_align(a, b), ErrorCode.LENGTH_MISMATCH),  # both None, 4 vs 3
+        (lambda: kabsch_align(a, a, [0, 1, 2], [0, 1]), ErrorCode.LENGTH_MISMATCH),
+        (lambda: kabsch_align(a, a, [0, 1, 2], None), ErrorCode.LENGTH_MISMATCH),
+        (lambda: kabsch_align(a, a, None, [0, 1, 2]), ErrorCode.LENGTH_MISMATCH),
+        (lambda: kabsch_align(a, a, [0, 1], [0, 1]), ErrorCode.DEGENERATE_GEOMETRY),
+        (lambda: kabsch_align(a, a, [0, 1, 2], [0, 1, 4]), INDEX),
+        (lambda: kabsch_align(a, a, [0, 1, 1], [0, 1, 2]), INDEX),
+        (lambda: kabsch_align(a, a, [-1, 0, 1], [0, 1, 2]), INDEX),
+        (lambda: kabsch_align(a, a, [True, 0, 1], [0, 1, 2]), INDEX),
+        (lambda: kabsch_align(a, a, [], [0, 1, 2]), INDEX),
+        # index faults come before length faults
+        (lambda: kabsch_align(a, a, [0, 9], [0, 1, 2]), INDEX),
+    ]
+    for call, code in cases:
+        with pytest.raises(ChemKitError) as info:
+            call()
+        assert _code(info) == code
+
+
+def test_alignment_extremes_never_leak_bare_exceptions_or_warnings():
+    ref = _chfclbr()
+    for h in (1e150, 1e200, 1e308):
+        big = _chfclbr([(h * x, h * y, h * z) for x, y, z in CHFClBr_COORDS])
+        try:
+            kabsch_align(big, ref)
+            kabsch_align(ref, big)
+        except ChemKitError as exc:
+            assert exc.payload.error_code == INPUT
+    for tiny in (1e-160, 1e-300):
+        small = _chfclbr([(tiny * x, tiny * y, tiny * z) for x, y, z in CHFClBr_COORDS])
+        try:
+            kabsch_align(small, small)
+        except ChemKitError as exc:
+            assert exc.payload.error_code in (INPUT, ErrorCode.DEGENERATE_GEOMETRY)
+
+
+def test_linalg_error_becomes_invalid_geometry_input(monkeypatch):
+    def boom(_):
+        raise np.linalg.LinAlgError("no convergence")
+
+    monkeypatch.setattr(_alignment.np.linalg, "svd", boom)
+    with pytest.raises(ChemKitError) as info:
+        kabsch_align(_chfclbr(), _chfclbr())
+    assert _code(info) == INPUT
+
+
+def test_map_conserved_core_invariants():
+    target = _chfclbr()
+    source = _moved(target)
+    res = map_conserved_core(source, target, [0, 1, 2, 3], [0, 1, 2, 3])
+    assert isinstance(res, MappingResult)
+    assert res.core_rmsd < 1e-10
+    assert res.core_pairs == ((0, 0), (1, 1), (2, 2), (3, 3))
+    assert res.core_rmsd == res.alignment.rmsd
+    assert max(res.deviations) == res.alignment.max_deviation
+    d = np.array(res.deviations)
+    assert res.core_rmsd == pytest.approx(float(np.sqrt(np.mean(d**2))), rel=1e-15)
+    assert np.allclose(_arr(res.aligned), _arr(target), atol=1e-10)
+    assert pickle.loads(pickle.dumps(res)) == res
+    assert hash(res) == hash(pickle.loads(pickle.dumps(res)))
+
+
+def test_map_conserved_core_invariants_with_nonzero_deviation():
+    rng = np.random.default_rng(3)
+    p, q = rng.uniform(-3, 3, (6, 3)), rng.uniform(-3, 3, (6, 3))
+    src, tgt = _asset(p.tolist()), _asset(q.tolist())
+    res = map_conserved_core(src, tgt, [0, 1, 2, 4, 5], [5, 4, 3, 1, 0])
+    d = np.array(res.deviations)
+    assert res.core_rmsd == res.alignment.rmsd
+    assert max(res.deviations) == res.alignment.max_deviation
+    assert res.core_rmsd == pytest.approx(float(np.sqrt(np.mean(d**2))), rel=1e-15)
+    assert res.core_pairs == ((0, 5), (1, 4), (2, 3), (4, 1), (5, 0))
+
+
+def test_map_conserved_core_errors_and_order():
+    t = _chfclbr()
+    s = _chfclbr()
+    cases = [
+        (lambda: map_conserved_core(None, t, [0, 1, 2], [0, 1, 2]), INPUT),
+        (lambda: map_conserved_core(s, "t", [0, 1, 2], [0, 1, 2]), INPUT),
+        (lambda: map_conserved_core(s, t, None, [0, 1, 2]), INDEX),
+        (lambda: map_conserved_core(s, t, [0, 1, 2], []), INDEX),
+        (lambda: map_conserved_core(s, t, [0, 0, 2], [0, 1, 2]), INDEX),
+        (lambda: map_conserved_core(s, t, [0, 1, 7], [0, 1, 2]), INDEX),
+        (lambda: map_conserved_core(s, t, [0, 1, 2], [0, 1]), ErrorCode.LENGTH_MISMATCH),
+        (lambda: map_conserved_core(s, t, [0, 1], [0, 1]), ErrorCode.DEGENERATE_GEOMETRY),
+        (lambda: map_conserved_core(s, t, [0, 1, 2], [0, 1, 3]), ErrorCode.CORE_MISMATCH),
+    ]
+    for call, code in cases:
+        with pytest.raises(ChemKitError) as info:
+            call()
+        assert _code(info) == code
+    with pytest.raises(ChemKitError) as info:
+        map_conserved_core(s, t, [0, 1, 2], [0, 1, 3])
+    assert info.value.payload.offending_atom_indices == (2,)
+
+
+def test_map_conserved_core_does_not_mutate_inputs():
+    t = _chfclbr()
+    s = _moved(t)
+    snaps = (s.model_dump(), t.model_dump())
+    map_conserved_core(s, t, [0, 1, 2], [0, 1, 2])
+    assert (s.model_dump(), t.model_dump()) == snaps

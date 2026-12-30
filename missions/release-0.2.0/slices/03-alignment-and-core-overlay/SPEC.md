@@ -10,7 +10,7 @@ intent: "Build kabsch_align with a proper-rotation guard and degeneracy flag, an
 depends_on: [OPR.0.2.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: alignment
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/alignment.py, src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/__init__.py, tests/test_geom_transforms.py]
@@ -56,12 +56,12 @@ def map_conserved_core(source: ChemicalAsset, target: ChemicalAsset, core_indice
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `src/eta_chemkit/geom/alignment.py`: `AlignmentResult`, `KABSCH_RANK_TOL`, `kabsch_align`.
-- [ ] Write `src/eta_chemkit/geom/mapping.py` with `MappingResult` and `map_conserved_core` (slice 05 adds `infer_bonds` to this file).
-- [ ] Export the four names from `geom/__init__.py`.
-- [ ] Add alignment and mapping sections to `tests/test_geom_transforms.py`: the pinned asset and its spread assertion, the Horn oracle, mini-requirements 3-9, value semantics (pickle, hash, equality) of both models, inputs unchanged.
-- [ ] Record ledger nodes `alignment` and `mapping` (Atomic, `--parent geom`) with `alignment → transforms, asset, errors` and `mapping → alignment, asset, errors` (slice 05 adds `mapping → elements`); run `hypergraph_updater.py`.
-- [ ] Run the oracle and the whole suite; write the proof.
+- [x] Write `src/eta_chemkit/geom/alignment.py`: `AlignmentResult`, `KABSCH_RANK_TOL`, `kabsch_align`.
+- [x] Write `src/eta_chemkit/geom/mapping.py` with `MappingResult` and `map_conserved_core` (slice 05 adds `infer_bonds` to this file).
+- [x] Export the four names from `geom/__init__.py`.
+- [x] Add alignment and mapping sections to `tests/test_geom_transforms.py`: the pinned asset and its spread assertion, the Horn oracle, mini-requirements 3-9, value semantics (pickle, hash, equality) of both models, inputs unchanged.
+- [x] Record ledger nodes `alignment` and `mapping` (Atomic, `--parent geom`) with `alignment → transforms, asset, errors` and `mapping → alignment, asset, errors` (slice 05 adds `mapping → elements`); run `hypergraph_updater.py`.
+- [x] Run the oracle and the whole suite; write the proof.
 
 ## 4. The Negative Space (Constraints)
 
