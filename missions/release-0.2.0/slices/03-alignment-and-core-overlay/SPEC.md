@@ -2,7 +2,7 @@
 id: OPR.0.2.0.3
 slice: 03-alignment-and-core-overlay
 mission: release-0.2.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-29 against scaffold (hyper_scope slice create)"
 created: "2026-12-29"
@@ -10,7 +10,7 @@ intent: "Build kabsch_align with a proper-rotation guard and degeneracy flag, an
 depends_on: [OPR.0.2.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: alignment
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/alignment.py, src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/__init__.py, tests/test_geom_transforms.py]
