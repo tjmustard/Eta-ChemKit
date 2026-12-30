@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: builder: oracle 150 passed, full 705 passed, licence 0 failures, ruff clean; 96 Cordero rows typed from the rendered page, hyper_data validate ok
+- proof/02-qa.md - qa PASS: audit: oracle 150, full 705, licence 0 failures, probes 59/59 via host lane; PDF text-layer re-read 96/96 agree
 
 ## Residue / caveats
 

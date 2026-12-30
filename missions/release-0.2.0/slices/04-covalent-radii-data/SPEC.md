@@ -2,7 +2,7 @@
 id: OPR.0.2.0.4
 slice: 04-covalent-radii-data
 mission: release-0.2.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-29 against scaffold (hyper_scope slice create)"
 created: "2026-12-29"
@@ -10,7 +10,7 @@ intent: "Type Cordero 2008 Table 2 covalent radii for Z 1-96 into a variant-keye
 depends_on: [OPR.0.2.0.1, OPR.0.2.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: elements
 parent: core
 hacf_touches: [src/eta_chemkit/core/data/element_data.csv, src/eta_chemkit/core/elements.py, src/eta_chemkit/core/__init__.py, SOURCES.yml, pyproject.toml, tests/test_core_elements.py]

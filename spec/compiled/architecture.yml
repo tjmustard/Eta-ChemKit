@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -15,26 +15,26 @@ nodes:
   - tests/test_licence_gate.py
   description: >-
     Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.1.0" and re-exports, with __all__, the 11 names of src/eta_chemkit/core/__init__.py:
+    sets __version__ = "0.1.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
     ERROR_CODES, Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap,
-    IndexPermutation, read_xyz, read_xyz_trajectory, write_xyz (imported from core
-    asset, errors, frozen, io_xyz and permutations). pyproject.toml builds with hatchling,
-    reads the version from __init__.py, needs Python >=3.12, runtime deps pydantic>=2.6
-    and numpy>=2.4.1, empty extras cli, oin, rdkit, dev group pytest, and holds the
-    [tool.eta-chemkit.licence-gate] table: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause,
-    Apache-2.0), deny (ase), classifier and License-field maps to SPDX ids, per-package
-    admissions (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only entry
-    (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec 1.1.1 MPL-2.0).
-    uv.lock pins 13 packages (eta-chemkit included). tools/licence_gate.py, adapted
-    from Eta-RxnCat, judges each installed distribution except eta-chemkit and pip
-    by the first licence source present: License-Expression (recursive-descent SPDX
-    parser with AND, OR, WITH, parentheses), then exact License classifiers, then
-    an exact or single-line SPDX License field; no substring matching. Denied, unnamed
-    or duplicate dists fail. Every uv.lock package must be installed at its locked
-    version or match a non-stale lock-only entry whose licence passes. Build-time
-    packages fail if found in uv.lock, the environment, runtime, optional or group
-    requirements, or an optional --wheel's Requires-Dist. It prints a report table
-    and FAIL lines; exit 0 pass, 1 fail, 2 config or usage error. tests/test_licence_gate.py
+    IndexPermutation, covalent_radius, read_xyz, read_xyz_trajectory, write_xyz (imported
+    from core asset, elements, errors, frozen, io_xyz and permutations). pyproject.toml
+    builds with hatchling, reads the version from __init__.py, needs Python >=3.12,
+    runtime deps pydantic>=2.6 and numpy>=2.4.1, empty extras cli, oin, rdkit, dev
+    group pytest, and holds the [tool.eta-chemkit.licence-gate] table: allowed SPDX
+    ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase), classifier and
+    License-field maps to SPDX ids, per-package admissions (typing-extensions PSF-2.0;
+    numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama 0.4.6 BSD-3-Clause) and
+    a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages (eta-chemkit
+    included). tools/licence_gate.py, adapted from Eta-RxnCat, judges each installed
+    distribution except eta-chemkit and pip by the first licence source present: License-Expression
+    (recursive-descent SPDX parser with AND, OR, WITH, parentheses), then exact License
+    classifiers, then an exact or single-line SPDX License field; no substring matching.
+    Denied, unnamed or duplicate dists fail. Every uv.lock package must be installed
+    at its locked version or match a non-stale lock-only entry whose licence passes.
+    Build-time packages fail if found in uv.lock, the environment, runtime, optional
+    or group requirements, or an optional --wheel's Requires-Dist. It prints a report
+    table and FAIL lines; exit 0 pass, 1 fail, 2 config or usage error. tests/test_licence_gate.py
     covers parser, verdicts, admissions, lock-only and build-time rules with synthetic
     metadata. LICENSE is MIT; README covers install and licence; .gitignore excludes
     .venv, dist, __pycache__ and HACF state paths.
@@ -54,7 +54,7 @@ nodes:
   - data_type: process exit status 0 pass / 1 fail / 2 usage or config error
     external: exit_status
   - data_type: eta_chemkit Python package (hatchling wheel) exposing __version__ and
-      the 11-name public API in __all__
+      the 12-name public API in __all__ (covalent_radius included)
     external: eta_chemkit_package
   edges:
     depends_on: []
@@ -63,12 +63,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-28T04:57:14+00:00'
-    reviewed_by: audit:OPR.0.1.0.5
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -87,27 +87,28 @@ nodes:
     INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, MISSING_ELEMENT_DATA, CORE_MISMATCH,
     INVALID_ELEMENT_DATA). src/eta_chemkit/core/elements.py: normalise_symbol (C-1)
     strips leading zeros from an ASCII-digit Z and raises INVALID_ELEMENT for more
-    than three digits before int(). src/eta_chemkit/geom/__init__.py: re-exports the
-    seven geom.transforms functions (OPR.0.2.0.2) plus kabsch_align, AlignmentResult
-    (geom.alignment) and map_conserved_core, MappingResult (geom.mapping) (OPR.0.2.0.3);
-    shared with node geom; not imported by eta_chemkit. src/eta_chemkit/geom/_checks.py:
-    the one index rule (check_index, check_indices: int or numpy integer, not bool,
-    0<=i<n, no repeats, explicit non-empty; order type, range, repeats, emptiness;
-    INVALID_ATOM_INDEX with offending_atom_indices; check_distinct), input rule (as_real_array,
-    as_nonzero_direction, as_real_scalar, as_asset), numeric_guard (errstate(all=raise),
-    FloatingPointError to INVALID_GEOMETRY_INPUT) and require_finite (INVALID_GEOMETRY_INPUT,
-    never NON_FINITE_COORDINATE); module docstring fixes the 8-step check order for
-    geom functions. Tests: tests/test_core_asset.py, tests/test_core_elements.py (C-1),
-    tests/test_geom_transforms.py (_checks section; the file is shared with node geom),
-    the last two under filterwarnings(error).
+    than three digits before int(); covalent_radius (OPR.0.2.0.4) returns Cordero
+    2008 radii read lazily from the packaged core/data/element_data.csv (owned by
+    node elements). src/eta_chemkit/geom/__init__.py: re-exports the seven geom.transforms
+    functions (OPR.0.2.0.2) plus kabsch_align, AlignmentResult (geom.alignment) and
+    map_conserved_core, MappingResult (geom.mapping) (OPR.0.2.0.3); shared with node
+    geom; not imported by eta_chemkit. src/eta_chemkit/geom/_checks.py: the one index
+    rule (check_index, check_indices: int or numpy integer, not bool, 0<=i<n, no repeats,
+    explicit non-empty; order type, range, repeats, emptiness; INVALID_ATOM_INDEX
+    with offending_atom_indices; check_distinct), input rule (as_real_array, as_nonzero_direction,
+    as_real_scalar, as_asset), numeric_guard (errstate(all=raise), FloatingPointError
+    to INVALID_GEOMETRY_INPUT) and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE);
+    module docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py,
+    tests/test_core_elements.py (C-1), tests/test_geom_transforms.py (_checks section;
+    the file is shared with node geom), the last two under filterwarnings(error).
   inputs:
   - data_type: Python mappings, keyword field values, element symbols or atomic numbers,
       and geometry arguments (arrays, scalars, atom indices, assets) passed by callers
     external: python_caller
   outputs:
   - data_type: FrozenMap, FrozenModel base, ErrorCode/ERROR_CODES/ErrorPayload/ChemKitError,
-      the element lookup functions and the internal geom._checks validators, imported
-      by later core and geom modules
+      the element lookup functions and covalent_radius, and the internal geom._checks
+      validators, imported by later core and geom modules
     external: eta_chemkit_core_api
   edges:
     depends_on: []
@@ -117,12 +118,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-30T03:02:03+00:00'
-    reviewed_by: audit:OPR.0.2.0.3
-    summary: patched description
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
+    summary: patched description, outputs
 - id: asset
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -162,12 +163,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-30T02:24:42+00:00'
-    reviewed_by: audit:OPR.0.2.0.1
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
     summary: reviewed; nothing patched
 - id: permutations
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -207,12 +208,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-30T02:24:42+00:00'
-    reviewed_by: audit:OPR.0.2.0.1
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
     summary: reviewed; nothing patched
 - id: io_xyz
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -267,8 +268,8 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-30T02:24:42+00:00'
-    reviewed_by: audit:OPR.0.2.0.1
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
     summary: reviewed; nothing patched
 - id: frozen
   dimension: Atomic
@@ -336,7 +337,7 @@ nodes:
     summary: patched description, inputs, outputs
 - id: elements
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/elements.py
   - src/eta_chemkit/core/data/element_data.csv
@@ -350,15 +351,28 @@ nodes:
     returns the Cordero 2008 (Dalton Trans. 2832-2838) default covalent radius in
     angstrom for a canonical symbol or int Z 1-96 (C = Csp3; Mn, Fe, Co = high spin),
     read lazily once through importlib.resources from core/data/element_data.csv and
-    validated (INVALID_ELEMENT_DATA); Z 97-118 raise MISSING_ELEMENT_DATA.
+    validated (INVALID_ELEMENT_DATA); Z 97-118 raise MISSING_ELEMENT_DATA; an unknown
+    symbol or Z outside 1-118 raises INVALID_ELEMENT. ELEMENT_DATA_SOURCES registers
+    the cordero2008 citation; _parse_element_data checks the exact 9-column header,
+    z/symbol agreement, registered source, is_default flag, finite value in 0.2-2.7
+    angstrom, unit, non-empty locator, no duplicate (z, quantity, source, variant)
+    row and exactly one default per group, and that Z 1-96 all have a default covalent_radius
+    row. covalent_radius is exported from eta_chemkit.core and eta_chemkit (OPR.0.2.0.4).
   inputs:
   - data_type: ChemKitError and ErrorCode
     source_id: errors
   - data_type: Element symbols or atomic numbers as text or int from callers and the
       XYZ reader
     external: python_caller
+  - data_type: packaged element_data.csv (Cordero 2008 covalent radii, Z 1-96, UTF-8)
+      read through importlib.resources from eta_chemkit.core/data
+    external: element_data_csv
   outputs:
   - data_type: Canonical symbols and atomic numbers for asset and io_xyz, or INVALID_ELEMENT
+    external: eta_chemkit_core_api
+  - data_type: covalent_radius(element) -> float angstrom (Cordero 2008 default, Z
+      1-96), exported from eta_chemkit.core and eta_chemkit; ChemKitError INVALID_ELEMENT,
+      MISSING_ELEMENT_DATA or INVALID_ELEMENT_DATA on a fault
     external: eta_chemkit_core_api
   edges:
     depends_on:
@@ -369,12 +383,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-30T02:24:42+00:00'
-    reviewed_by: audit:OPR.0.2.0.1
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
     summary: patched description, inputs, outputs
 - id: geom
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -408,12 +422,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-30T03:02:03+00:00'
-    reviewed_by: audit:OPR.0.2.0.3
-    summary: patched description, outputs
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
+    summary: reviewed; nothing patched
 - id: transforms
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
     ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
@@ -455,12 +469,12 @@ nodes:
   provenance:
     last_slice: OPR.0.2.0.4
   review:
-    reviewed_at: '2026-12-30T02:54:54+00:00'
-    reviewed_by: audit:OPR.0.2.0.2
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
+    summary: reviewed; nothing patched
 - id: alignment
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/alignment.py (OPR.0.2.0.3): kabsch_align(mobile, reference,
     mobile_indices=None, ref_indices=None) -> (ChemicalAsset, AlignmentResult). Pairs
@@ -504,14 +518,14 @@ nodes:
   files:
   - src/eta_chemkit/geom/alignment.py
   review:
-    reviewed_at: '2026-12-30T03:02:03+00:00'
-    reviewed_by: audit:OPR.0.2.0.3
-    summary: patched description, inputs, outputs, files
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
+    summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.2.0.4
 - id: mapping
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/mapping.py (OPR.0.2.0.3): map_conserved_core(source, target,
     core_indices_source, core_indices_target) -> MappingResult. Validation order:
@@ -546,8 +560,8 @@ nodes:
   files:
   - src/eta_chemkit/geom/mapping.py
   review:
-    reviewed_at: '2026-12-30T03:02:03+00:00'
-    reviewed_by: audit:OPR.0.2.0.3
-    summary: patched description, inputs, outputs, files
+    reviewed_at: '2026-12-30T10:09:09+00:00'
+    reviewed_by: audit:OPR.0.2.0.4
+    summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.2.0.4
