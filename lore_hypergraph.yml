@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 11
+  ADR: 16
   STORY: 0
   CANON: 0
 nodes:
@@ -450,3 +450,215 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.2.0.5
+- id: ADR-0012
+  type: decision
+  title: 'Ring cuts: only protected bonds are absolute; metal and stereocentre ends
+    are ranked tiers with a CUT_BOND_FALLBACK warning'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0012-ring-cuts-only-protected-bonds-are-absolute-metal-and-stereo.md
+  content_sha256: a5fbc9569b2f417077d92452ce9b699eeb75476958a00a97b58f9f4740fd912e
+  anchors:
+    components:
+    - mapping
+    files: []
+    symbols: []
+  planned:
+    components:
+    - graph
+    - ring_scan
+    files:
+    - src/eta_chemkit/geom/_graph.py
+    - src/eta_chemkit/geom/ring_scan.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-30T19:42:41+00:00'
+    source: OPR.0.3.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-30T19:42:41+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.0
+- id: ADR-0013
+  type: decision
+  title: Builders keep every protected bond in their spanning forest; scans cut once,
+    minimally, from the input graph
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0013-builders-keep-every-protected-bond-in-their-spanning-forest.md
+  content_sha256: b33185bf46992d97a0565b2bcdd901606d8e5c2cdbadc6aad8a3ad59822c7c1f
+  anchors:
+    components:
+    - mapping
+    - permutations
+    files: []
+    symbols: []
+  planned:
+    components:
+    - graph
+    - ring_scan
+    files:
+    - src/eta_chemkit/geom/_graph.py
+    - src/eta_chemkit/geom/ring_scan.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-30T19:42:42+00:00'
+    source: OPR.0.3.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-30T19:42:42+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.0
+- id: ADR-0014
+  type: decision
+  title: Z-matrix writer and reader share one reference-frame predicate (bend sine
+    >= 1e-9); the collinearity guard only prefers references
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0014-z-matrix-writer-and-reader-share-one-reference-frame-predica.md
+  content_sha256: 3c48dc9be17c96997bfad873eee4221b964f1b701145cdc235ced0d899f58976
+  anchors:
+    components:
+    - transforms
+    - alignment
+    files: []
+    symbols: []
+  planned:
+    components:
+    - zmatrix
+    files:
+    - src/eta_chemkit/geom/zmatrix.py
+  relates_to:
+  - ADR-0006
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-30T19:42:42+00:00'
+    source: OPR.0.3.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-30T19:42:42+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.0
+- id: ADR-0015
+  type: decision
+  title: numeric_guard ignores underflow; measures use scaled norms, so underflowing
+    arms raise DEGENERATE_GEOMETRY (C-3)
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0015-numeric-guard-ignores-underflow-measures-use-scaled-norms-so.md
+  content_sha256: 8c8358efca39dbc4781b259e3901998c38adf7b0e6253cb6c108306f468dab9e
+  anchors:
+    components:
+    - geom
+    - transforms
+    files:
+    - src/eta_chemkit/geom/_checks.py
+    - src/eta_chemkit/geom/transforms.py
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to:
+  - ADR-0009
+  - ADR-0006
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-30T19:42:42+00:00'
+    source: OPR.0.3.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-30T19:42:42+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.0
+- id: ADR-0016
+  type: decision
+  title: 'Scan fixtures: own builders or pinned Eta-TSOpt-computed structures via
+    git show, routed as uncommitted candidates for TJ to promote, compared numerically'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0016-scan-fixtures-own-builders-or-pinned-eta-tsopt-computed-stru.md
+  content_sha256: 9e049c8ba05357b7a1836b192c887993497f843aecdeea81b80611d94673c110
+  anchors:
+    components:
+    - io_xyz
+    files: []
+    symbols: []
+  planned:
+    components:
+    - ring_scan
+    files:
+    - tools/build_scan_fixtures.py
+    - tests/_geometry_builders.py
+    - tests/test_scan_fixtures.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-30T19:42:42+00:00'
+    source: OPR.0.3.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-30T19:42:42+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.0

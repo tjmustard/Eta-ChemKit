@@ -1,0 +1,5 @@
+`numeric_guard()` raises on overflow, invalid operations and division by zero, and ignores underflow. Arm lengths in `measure_angle` and `measure_dihedral`, and `measure_distance`, use the scaled norm `m * ||u / m||` with `m = max|u|`. A sub-`MIN_ARM_LENGTH` arm therefore raises `DEGENERATE_GEOMETRY` even when its components underflow, and a tiny distance is reported accurately.
+
+**Why:** v0.2.0 trapped underflow with `np.errstate(all="raise")`, so 1e-160 arms raised `INVALID_GEOMETRY_INPUT` against R2's `DEGENERATE_GEOMETRY` (the C-3 spec conflict in the release-0.2.0 NOTES). Patching only the arm checks would have left underflow in cross products and NERF steps raising the wrong code (red team F11). Resolved in mission release-0.3.0 (R11), by the resolver; it changes the guard rule recorded in ADR-0009 (PROPOSED). Approval is the person's (`/hyper-lore-approve`).
+
+**How to apply:** new geom code runs inside `numeric_guard()` and never re-enables underflow trapping; CHANGELOG `[0.3.0]` lists the change under "Changed".

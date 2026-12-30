@@ -1,0 +1,5 @@
+Only protected bonds are never cut. `select_ring_cut_bond`, the builders' forest cut and the scans' cut loop rank every other candidate by one key, smallest first: `(touches_target, tier, -distance, i, j)`, where `touches_target` is 1 when an end is a target atom, `tier` is 0 (no metal or stereocentre end), 1 (stereocentre end), 2 (metal end) or 3 (both), and `distance` is the fewest hops from either end to a target atom. A tier 1-3 cut carries a `CUT_BOND_FALLBACK` warning; no candidate at all raises `NO_CUTTABLE_BOND`.
+
+**Why:** the v0.3.0 handoff's acceptance line makes only protected TS partial bonds "never selected", while its module text says the selector picks the farthest bond "while avoiding" metal-ligand bonds and stereocentres. Making metal ends absolute (the red team's option B) would make every metallacycle unscannable. Resolved in mission release-0.3.0 (P-1 "A", R12; red team F12), by the resolver; approval is the person's (`/hyper-lore-approve`).
+
+**How to apply:** a caller that must never open a bond protects it; tier preferences are not guarantees, and the warning says when one was overridden.

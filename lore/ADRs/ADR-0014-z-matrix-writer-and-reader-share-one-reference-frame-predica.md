@@ -1,0 +1,5 @@
+`xyz_to_zmatrix` and `zmatrix_to_xyz` share one frame predicate: for a reference triple, the relative bend sine of unit-scaled arms. At or above `ZMATRIX_FRAME_MIN_SIN = 1e-9` the real reference plane is used and the writer stores the true dihedral (the `measure_dihedral` atan2 formula, without its `1e-3` raise); below it the reader uses a fixed perpendicular (`+x`, or `+y` near the x-axis) and the writer stores `0.0`. The collinearity guard only prefers references inside `[1, 179]` degrees; its fallback never changes the predicate.
+
+**Why:** the draft used two thresholds that did not meet (the guard's 1 degree and the reader's 1e-12), and the red team measured 2e-3 to 5e-3 Å round-trip errors for chains bent 0.3 and 0.8 degrees (F4), against the handoff's 1e-6 Å. Resolved in mission release-0.3.0 (R4, R15), by the resolver; approval is the person's (`/hyper-lore-approve`).
+
+**How to apply:** any future Z-matrix reader or writer (a Gaussian or ORCA format included) uses the same predicate; never a second threshold.
