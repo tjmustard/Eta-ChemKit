@@ -2,7 +2,7 @@
 id: OPR.0.3.0.4
 slice: 04-ring-scan
 mission: release-0.3.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-30 against scaffold (hyper_scope slice create)"
 created: "2026-12-30"
@@ -10,7 +10,7 @@ intent: "Build geom/ring_scan.py: focus-first and double-ended Z-matrix builders
 depends_on: [OPR.0.3.0.2, OPR.0.3.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: ring_scan
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/ring_scan.py, src/eta_chemkit/geom/__init__.py, src/eta_chemkit/geom/_graph.py, tests/test_zmatrix_ring_scan.py, tests/test_geom_transforms.py, tests/test_geom_graph.py, tests/_geometry_builders.py]
@@ -100,13 +100,13 @@ def scan_dihedral(asset, atoms: tuple[int, int, int, int], targets, *, mode="dou
 
 ## Proof contract
 
-- [ ] `uv run pytest tests/test_zmatrix_ring_scan.py -q` and `uv run pytest -q` exit 0 through the host lane; counts recorded.
-- [ ] Builder round trips within `1e-6` Å on every tested fixture; the `l` row's dihedral equals `measure_dihedral(i,j,k,l)` within `1e-9`.
-- [ ] Every scan frame meets its target within `1e-9`, matches the rigid-motion prediction within `1e-9` Å, and keeps the identity fields; worst values recorded.
-- [ ] The `(8, 14, 16, 2)` scan reports its closure on every frame; tier-1 and tier-2 fallback warnings and `ISOLATED_ATOM` are shown.
-- [ ] Item 0: `trans_decalin` `(6,7,8,9)` gives `(((0, 9), 0),)`, the fused 6+5 pivot `(2, 3)` gives `(0, 1)` and `(((0, 1), 0),)`, norbornane and the other decalin pins are unchanged; `tests/test_geom_graph.py` passes in full.
-- [ ] Zero protected-bond violations across builders and scans.
-- [ ] `geom.__all__` has 24 names; the 2,000-atom scan time is recorded; `hyper_ledger.py show` lists `ring_scan`.
+- [x] `uv run pytest tests/test_zmatrix_ring_scan.py -q` and `uv run pytest -q` exit 0 through the host lane; counts recorded.
+- [x] Builder round trips within `1e-6` Å on every tested fixture; the `l` row's dihedral equals `measure_dihedral(i,j,k,l)` within `1e-9`.
+- [x] Every scan frame meets its target within `1e-9`, matches the rigid-motion prediction within `1e-9` Å, and keeps the identity fields; worst values recorded.
+- [x] The `(8, 14, 16, 2)` scan reports its closure on every frame; tier-1 and tier-2 fallback warnings and `ISOLATED_ATOM` are shown.
+- [x] Item 0: `trans_decalin` `(6,7,8,9)` gives `(((0, 9), 0),)`, the fused 6+5 pivot `(2, 3)` gives `(0, 1)` and `(((0, 1), 0),)`, norbornane and the other decalin pins are unchanged; `tests/test_geom_graph.py` passes in full.
+- [x] Zero protected-bond violations across builders and scans.
+- [x] `geom.__all__` has 24 names; the 2,000-atom scan time is recorded; `hyper_ledger.py show` lists `ring_scan`.
 
 ## Source material
 

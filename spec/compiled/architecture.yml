@@ -68,7 +68,7 @@ nodes:
     summary: patched description
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -79,11 +79,11 @@ nodes:
   - tests/test_core_elements.py
   - tests/test_geom_transforms.py
   description: >-
-    Core value-semantics primitives, error taxonomy and element table (slice OPR.0.1.0.2;
-    extended by OPR.0.2.0.1), plus the shared geom input rules. Its Atomic children
-    frozen, errors and elements (OPR.0.2.0.1) own frozen.py, errors.py and elements.py,
-    which core also still lists (shared ownership). src/eta_chemkit/core/errors.py:
-    ErrorCode now has 28 codes, values equal to names (v0.2.0 adds six; v0.3.0, OPR.0.3.0.1,
+    Core value-semantics primitives, error taxonomy and element table (OPR.0.1.0.2,
+    OPR.0.2.0.1), plus the shared geom input rules. Its Atomic children frozen, errors
+    and elements (OPR.0.2.0.1) own frozen.py, errors.py and elements.py, which core
+    also still lists (shared ownership). src/eta_chemkit/core/errors.py: ErrorCode
+    now has 28 codes, values equal to names (v0.2.0 adds six; v0.3.0, OPR.0.3.0.1,
     appends six more; node errors lists them). src/eta_chemkit/core/elements.py: normalise_symbol
     (C-1) strips leading zeros from an ASCII-digit Z and raises INVALID_ELEMENT for
     more than three digits before int(); covalent_radius (OPR.0.2.0.4) returns Cordero
@@ -91,18 +91,18 @@ nodes:
     node elements). src/eta_chemkit/geom/__init__.py: re-exports the seven geom.transforms
     functions (OPR.0.2.0.2) plus kabsch_align, AlignmentResult (geom.alignment) and
     map_conserved_core, MappingResult (geom.mapping) (OPR.0.2.0.3), infer_bonds (geom.mapping,
-    OPR.0.2.0.5) and ZMatrixRow, xyz_to_zmatrix, zmatrix_to_xyz (geom.zmatrix, OPR.0.3.0.2);
-    geom.__all__ holds those 15 names; shared with node geom; not imported by eta_chemkit.
-    src/eta_chemkit/geom/_checks.py: the one index rule (check_index, check_indices:
-    int or numpy integer, not bool, 0<=i<n, no repeats, explicit non-empty; order
-    type, range, repeats, emptiness; INVALID_ATOM_INDEX with offending_atom_indices;
-    check_distinct), input rule (as_real_array, as_nonzero_direction, as_real_scalar,
-    as_asset), numeric_guard (over/invalid/divide raise, underflow ignored since OPR.0.3.0.1
-    (C-3); FloatingPointError to INVALID_GEOMETRY_INPUT) and require_finite (INVALID_GEOMETRY_INPUT,
-    never NON_FINITE_COORDINATE); module docstring fixes the 8-step check order for
-    geom functions. Tests: tests/test_core_asset.py, tests/test_core_elements.py (C-1),
-    tests/test_geom_transforms.py (_checks section; the file is shared with node geom),
-    the last two under filterwarnings(error).
+    OPR.0.2.0.5) ZMatrixRow, xyz_to_zmatrix, zmatrix_to_xyz (OPR.0.3.0.2) and nine
+    ring_scan names (OPR.0.3.0.4); geom.__all__ holds 24 names; shared with node geom;
+    not imported by eta_chemkit. src/eta_chemkit/geom/_checks.py: the one index rule
+    (check_index, check_indices: int or numpy integer, not bool, 0<=i<n, no repeats,
+    explicit non-empty; order type, range, repeats, emptiness; INVALID_ATOM_INDEX
+    with offending_atom_indices; check_distinct), input rule (as_real_array, as_nonzero_direction,
+    as_real_scalar, as_asset), numeric_guard (over/invalid/divide raise, underflow
+    ignored since OPR.0.3.0.1 (C-3); FloatingPointError to INVALID_GEOMETRY_INPUT)
+    and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE); module
+    docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py,
+    tests/test_core_elements.py (C-1), tests/test_geom_transforms.py (_checks section;
+    the file is shared with node geom), the last two under filterwarnings(error).
   inputs:
   - data_type: Python mappings, keyword field values, element symbols or atomic numbers,
       and geometry arguments (arrays, scalars, atom indices, assets) passed by callers
@@ -120,8 +120,8 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.4
   review:
-    reviewed_at: '2026-12-31T06:12:29+00:00'
-    reviewed_by: audit:OPR.0.3.0.2
+    reviewed_at: '2026-12-31T17:21:42+00:00'
+    reviewed_by: audit:OPR.0.3.0.4
     summary: patched description
 - id: asset
   dimension: Atomic
@@ -392,7 +392,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -401,15 +401,16 @@ nodes:
     exports centroid, translate, rotate_rodrigues, rotate_quaternion, measure_distance,
     measure_angle and measure_dihedral from transforms (OPR.0.2.0.2), kabsch_align
     and AlignmentResult from alignment and map_conserved_core, MappingResult (OPR.0.2.0.3)
-    and infer_bonds (OPR.0.2.0.5) from mapping, and ZMatrixRow, xyz_to_zmatrix and
-    zmatrix_to_xyz from zmatrix (OPR.0.3.0.2); __all__ is exactly these 15 names;
-    the package is not imported by the top-level eta_chemkit. src/eta_chemkit/geom/_checks.py
-    holds the shared index rule, input rule, numeric_guard (overflow, invalid and
-    divide raise; underflow ignored, OPR.0.3.0.1) and require_finite (also listed
-    under core, shared ownership from OPR.0.2.0.1). Atomic children: transforms, alignment,
-    mapping, zmatrix, graph (zmatrix.py and the private _graph.py are also under this
-    node's geom/*.py glob, shared ownership; _graph.py exports nothing from eta_chemkit.geom,
-    OPR.0.3.0.3). tests/test_geom_transforms.py covers _checks, transforms, alignment
+    and infer_bonds (OPR.0.2.0.5) from mapping, ZMatrixRow, xyz_to_zmatrix and zmatrix_to_xyz
+    from zmatrix (OPR.0.3.0.2), and the nine ring_scan names (OPR.0.3.0.4; select_ring_cut_bond
+    re-exported from _graph); __all__ is exactly these 24 names; the package is not
+    imported by the top-level eta_chemkit. src/eta_chemkit/geom/_checks.py holds the
+    shared index rule, input rule, numeric_guard (overflow, invalid and divide raise;
+    underflow ignored, OPR.0.3.0.1) and require_finite (also listed under core, shared
+    ownership from OPR.0.2.0.1). Atomic children: transforms, alignment, mapping,
+    zmatrix, graph, ring_scan (zmatrix.py, _graph.py and ring_scan.py are also under
+    this node's geom/*.py glob, shared ownership; only select_ring_cut_bond of _graph.py
+    is exported). tests/test_geom_transforms.py covers _checks, transforms, alignment
     and mapping (with an in-test Horn 1987 quaternion oracle) under filterwarnings(error)
     (shared with core). The file also holds the infer_bonds section (pinned graphs,
     blocked-versus-direct check, a 10^4-atom informational run skipped unless ETA_CHEMKIT_BENCH
@@ -426,9 +427,12 @@ nodes:
   outputs:
   - data_type: new ChemicalAsset values, float64 centroid arrays, distances in angstrom,
       angles/dihedrals in degrees, AlignmentResult and MappingResult values, tuple[Bond,
-      ...] from infer_bonds, list[ZMatrixRow] from xyz_to_zmatrix; ChemKitError (INVALID_ATOM_INDEX,
-      INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, LENGTH_MISMATCH, CORE_MISMATCH,
-      INVALID_ZMATRIX, MISSING_ELEMENT_DATA, INVALID_ELEMENT_DATA propagated) on failure
+      ...] from infer_bonds, list[ZMatrixRow] from xyz_to_zmatrix, ScanZMatrix from
+      the two builders, Bond from select_ring_cut_bond, list[ScanFrame] from the three
+      scans; ChemKitError (INVALID_ATOM_INDEX, INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY,
+      LENGTH_MISMATCH, CORE_MISMATCH, INVALID_ZMATRIX, INVALID_BOND, NO_CUTTABLE_BOND,
+      INVALID_SCAN_DEFINITION, MISSING_ELEMENT_DATA, INVALID_ELEMENT_DATA propagated)
+      on failure
     external: eta_chemkit_geom_api
   edges:
     depends_on: []
@@ -438,9 +442,9 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.4
   review:
-    reviewed_at: '2026-12-31T06:43:33+00:00'
-    reviewed_by: audit:OPR.0.3.0.3
-    summary: patched description
+    reviewed_at: '2026-12-31T17:21:42+00:00'
+    reviewed_by: audit:OPR.0.3.0.4
+    summary: patched description, outputs
 - id: transforms
   dimension: Atomic
   status: clean
@@ -599,7 +603,7 @@ nodes:
     last_slice: OPR.0.3.0.1
 - id: zmatrix
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -627,8 +631,8 @@ nodes:
     tests/test_zmatrix_ring_scan.py (Z-matrix section, filterwarnings(error): builder
     checks, round trip < 1e-6 A in default and shuffled orders, guard, near_linear_0p01
     pin, NERF sign, every fault) and tests/_geometry_builders.py (Fixture, the 19
-    analytic FIXTURES, ring_polygon, chain, the golden-ratio jitter and bond_targets;
-    no RNG, no external coordinates).
+    analytic FIXTURES, ring_polygon (with_jitter, R20), chain, the golden-ratio jitter
+    and bond_targets; no RNG, no external coordinates).
   inputs:
   - data_type: ChemicalAsset and an optional atom order (permutation of 0..n-1) for
       xyz_to_zmatrix; a sequence of ZMatrixRow plus charge and multiplicity for zmatrix_to_xyz
@@ -649,19 +653,19 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.4
   review:
-    reviewed_at: '2026-12-31T06:12:29+00:00'
-    reviewed_by: audit:OPR.0.3.0.2
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-31T17:21:42+00:00'
+    reviewed_by: audit:OPR.0.3.0.4
+    summary: patched description
 - id: graph
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
   description: >-
     Bond graph, ring blocks, cut ranking and the ring-cut selector (OPR.0.3.0.3).
-    Private module src/eta_chemkit/geom/_graph.py, nothing exported from eta_chemkit.geom
-    (select_ring_cut_bond is exported by OPR.0.3.0.4). METAL_Z (D-6 literal set).
+    Private module src/eta_chemkit/geom/_graph.py, only select_ring_cut_bond is exported
+    from eta_chemkit.geom (via ring_scan, OPR.0.3.0.4). METAL_Z (D-6 literal set).
     BondGraph (n, edges = covalent union protected, protected, supplied, isolated,
     plus a defaulted atomic_numbers field the ranking uses for tiers; empty means
     every tier 0). normalise_pairs (Bond or length-2 int pair from any non-str iterable;
@@ -705,13 +709,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.4
   review:
-    reviewed_at: '2026-12-31T06:43:33+00:00'
-    reviewed_by: audit:OPR.0.3.0.3
-    summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
-      edges.member_of
+    reviewed_at: '2026-12-31T17:21:42+00:00'
+    reviewed_by: audit:OPR.0.3.0.4
+    summary: patched description
 - id: ring_scan
   dimension: Atomic
-  status: dirty
+  status: clean
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -726,8 +729,19 @@ nodes:
     (24 in all). The seam is reported, never relaxed. Tests: tests/test_zmatrix_ring_scan.py
     (round trips to 1e-6, targets and rigid-motion prediction to 1e-9, fault order,
     2,000-atom ring scan).
-  inputs: []
-  outputs: []
+  inputs:
+  - data_type: ChemicalAsset, focus or center atoms (0-based), scan atoms, target
+      sequences (angstrom or degrees), mode, optional bonds and protected_bonds pairs
+      and strain_tolerance passed by callers
+    external: python_caller
+  outputs:
+  - data_type: ScanZMatrix from build_focused_zmatrix and build_double_ended_zmatrix;
+      list[ScanFrame] (asset in input numbering, target_value, cut_bonds, RingClosure
+      reports, RING_CLOSURE_STRAIN/CUT_BOND_FALLBACK/ISOLATED_ATOM warnings) from
+      scan_bond, scan_angle and scan_dihedral; ChemKitError (INVALID_GEOMETRY_INPUT,
+      INVALID_ATOM_INDEX, INVALID_BOND, MISSING_ELEMENT_DATA, DEGENERATE_GEOMETRY,
+      NO_CUTTABLE_BOND, INVALID_SCAN_DEFINITION) on failure
+    external: eta_chemkit_geom_api
   edges:
     depends_on:
     - zmatrix
@@ -744,3 +758,7 @@ nodes:
   - tests/test_zmatrix_ring_scan.py
   provenance:
     last_slice: OPR.0.3.0.4
+  review:
+    reviewed_at: '2026-12-31T17:21:42+00:00'
+    reviewed_by: audit:OPR.0.3.0.4
+    summary: patched inputs, outputs

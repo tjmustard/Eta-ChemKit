@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: job chemkit-04-audit1 rc=0: oracle 599 passed 1 skipped; full 1153 passed 1 skipped; fewest-cut brute force 1790/0 mismatches; zero protected cuts
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
