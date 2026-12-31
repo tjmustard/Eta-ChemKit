@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: targeted 406 passed/1 skipped, full 1180 passed/2 skipped, licence gate exit 0, wheel and lazy-import checks pass
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

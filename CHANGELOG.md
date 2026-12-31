@@ -5,6 +5,32 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+### Added
+- **`eta_chemkit.geom.zmatrix`**: `ZMatrixRow`, `xyz_to_zmatrix` and `zmatrix_to_xyz`, a
+  Z-matrix round trip with a collinearity guard.
+- **`eta_chemkit.geom.ring_scan`**: ring-aware scans. `build_focused_zmatrix` and
+  `build_double_ended_zmatrix` build Z-matrices that open the fewest ring bonds, and `scan_bond`,
+  `scan_angle` and `scan_dihedral` return one `ScanFrame` per target with the ring closures,
+  `cut_bonds` and warnings of each frame.
+- **`select_ring_cut_bond`**: picks the ring bond to cut so a motion is free of the ring, never a
+  protected bond, with the fewest cuts.
+- **Six error codes**: `INVALID_ZMATRIX`, `NO_CUTTABLE_BOND`, `INVALID_SCAN_DEFINITION`, and the warning codes
+  `RING_CLOSURE_STRAIN`, `CUT_BOND_FALLBACK` and `ISOLATED_ATOM`.
+- **`tools/build_scan_fixtures.py`**: a generator that writes the test builders' geometries and
+  allow-listed Eta-TSOpt structures (read only by `git show` at a pinned commit, MIT, with a
+  provenance sidecar) as candidates for the person to promote.
+
+### Changed
+- `numeric_guard` no longer traps underflow.
+- Arm lengths and `measure_distance` use scaled norms, so a 1e-160 arm raises
+  `DEGENERATE_GEOMETRY` instead of `INVALID_GEOMETRY_INPUT`.
+
+### Notes
+- The fixture files written by the generator await TJ's promotion into `tests/fixtures/scan/`;
+  the release does not wait for it, and the promoted-file test skips until then.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

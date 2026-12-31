@@ -10,7 +10,7 @@ intent: "Ship Q-1 B (a generator writing the builders' fixtures and pinned Eta-T
 depends_on: [OPR.0.3.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: geom
 parent: eta_chemkit
 hacf_touches: [tools/build_scan_fixtures.py, tests/test_scan_fixtures.py, ".gitignore", src/eta_chemkit/__init__.py, tests/test_core_asset.py, CHANGELOG.md]
@@ -59,13 +59,13 @@ none: this slice routes fixture files for TJ's promotion and runs the release ga
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `tools/build_scan_fixtures.py` (items 1-5).
-- [ ] Add the `.gitignore` line (item 7).
-- [ ] Write `tests/test_scan_fixtures.py` (item 8).
-- [ ] Bump the version, update the pinned version test, add the CHANGELOG section (item 9).
-- [ ] Run the generator once into `tests/candidate_outputs/OPR.0.3.0.5` (item 6); record stdout only.
-- [ ] Run every release gate (item 10) through the host lane; update the `geom` node's `files` through `hyper_ledger.py` if needed and run `hypergraph_updater.py`.
-- [ ] Write the proof: gates, the generator's stdout, kept/dropped candidates with reasons, the licence record, timings.
+- [x] Write `tools/build_scan_fixtures.py` (items 1-5).
+- [x] Add the `.gitignore` line (item 7).
+- [x] Write `tests/test_scan_fixtures.py` (item 8).
+- [x] Bump the version, update the pinned version test, add the CHANGELOG section (item 9).
+- [x] Run the generator once into `tests/candidate_outputs/OPR.0.3.0.5` (item 6); record stdout only.
+- [x] Run every release gate (item 10) through the host lane; update the `geom` node's `files` through `hyper_ledger.py` if needed and run `hypergraph_updater.py`.
+- [x] Write the proof: gates, the generator's stdout, kept/dropped candidates with reasons, the licence record, timings.
 
 ## 4. The Negative Space (Constraints)
 
@@ -80,13 +80,13 @@ none: this slice routes fixture files for TJ's promotion and runs the release ga
 
 ## Proof contract
 
-- [ ] `uv run pytest -q` exits 0 through the host lane; counts recorded; `tests/test_scan_fixtures.py` shows the promoted-file test skipped with its reason.
-- [ ] The generator tests pass: builder files equal builders within `1e-9` Å; the temporary-repository TSOpt test keeps one and drops one; exit 2 and skip behaviours shown.
-- [ ] The generator's real run is recorded (stdout): kept and dropped TSOpt candidates with reasons; `git check-ignore` exits 0 for the output.
-- [ ] `uv run python -I tools/licence_gate.py` exits 0; `dependencies` and `uv.lock` unchanged since `741d750`.
-- [ ] The wheel holds the three new modules and no `tools/`; `import eta_chemkit` imports no `geom` module.
-- [ ] `__version__ == "0.3.0"`; `CHANGELOG.md` has `[0.3.0]` with the Changed entry for C-3.
-- [ ] The licence record names eta-tsopt `56a8b81` MIT and each kept candidate's verdict.
+- [x] `uv run pytest -q` exits 0 through the host lane; counts recorded; `tests/test_scan_fixtures.py` shows the promoted-file test skipped with its reason.
+- [x] The generator tests pass: builder files equal builders within `1e-9` Å; the temporary-repository TSOpt test keeps one and drops one; exit 2 and skip behaviours shown.
+- [x] The generator's real run is recorded (stdout): kept and dropped TSOpt candidates with reasons; `git check-ignore` exits 0 for the output.
+- [x] `uv run python -I tools/licence_gate.py` exits 0; `dependencies` and `uv.lock` unchanged since `741d750`.
+- [x] The wheel holds the three new modules and no `tools/`; `import eta_chemkit` imports no `geom` module.
+- [x] `__version__ == "0.3.0"`; `CHANGELOG.md` has `[0.3.0]` with the Changed entry for C-3.
+- [x] The licence record names eta-tsopt `56a8b81` MIT and each kept candidate's verdict.
 
 ## Source material
 

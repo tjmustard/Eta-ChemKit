@@ -17,5 +17,5 @@
 | OPR.0.3.0.2 | 02-zmatrix-and-fixtures | audited | OPR.0.3.0.1 | 2026-12-31T06:12:52+00:00 audited |
 | OPR.0.3.0.3 | 03-graph-and-cut-selection | audited | OPR.0.3.0.1, OPR.0.3.0.2 | 2026-12-31T06:43:44+00:00 audited |
 | OPR.0.3.0.4 | 04-ring-scan | audited | OPR.0.3.0.2, OPR.0.3.0.3 | 2026-12-31T17:22:21+00:00 audited |
-| OPR.0.3.0.5 | 05-scan-fixtures-and-release | compiled | OPR.0.3.0.4 | 2026-12-30T19:41:55+00:00 compiled |
+| OPR.0.3.0.5 | 05-scan-fixtures-and-release | executed | OPR.0.3.0.4 | 2026-12-31T18:17:48+00:00 executed |
 <!-- END HACF GENERATED: slice-table -->

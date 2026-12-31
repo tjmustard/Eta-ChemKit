@@ -7,5 +7,6 @@
 .agents/**/__pycache__/
 # END HACF MANAGED BLOCK: gitignore
 .venv/
+tests/candidate_outputs/OPR.0.3.0.*/
 dist/
 __pycache__/
