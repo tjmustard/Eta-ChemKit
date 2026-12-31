@@ -2,7 +2,7 @@
 id: OPR.0.3.0.2
 slice: 02-zmatrix-and-fixtures
 mission: release-0.3.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-30 against scaffold (hyper_scope slice create)"
 created: "2026-12-30"
@@ -10,7 +10,7 @@ intent: "Build geom/zmatrix.py (ZMatrixRow, xyz_to_zmatrix, zmatrix_to_xyz) with
 depends_on: [OPR.0.3.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: zmatrix
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/zmatrix.py, src/eta_chemkit/geom/__init__.py, tests/_geometry_builders.py, tests/test_zmatrix_ring_scan.py, tests/test_geom_transforms.py]

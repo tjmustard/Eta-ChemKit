@@ -14,7 +14,7 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.0.3.0.1 | 01-codes-and-numeric-guard | audited |  | 2026-12-31T03:13:00+00:00 audited |
-| OPR.0.3.0.2 | 02-zmatrix-and-fixtures | executed | OPR.0.3.0.1 | 2026-12-31T04:22:35+00:00 executed |
+| OPR.0.3.0.2 | 02-zmatrix-and-fixtures | audited | OPR.0.3.0.1 | 2026-12-31T06:12:52+00:00 audited |
 | OPR.0.3.0.3 | 03-graph-and-cut-selection | compiled | OPR.0.3.0.1, OPR.0.3.0.2 | 2026-12-30T19:41:55+00:00 compiled |
 | OPR.0.3.0.4 | 04-ring-scan | compiled | OPR.0.3.0.2, OPR.0.3.0.3 | 2026-12-30T19:41:55+00:00 compiled |
 | OPR.0.3.0.5 | 05-scan-fixtures-and-release | compiled | OPR.0.3.0.4 | 2026-12-30T19:41:55+00:00 compiled |

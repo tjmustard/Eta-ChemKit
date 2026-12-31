@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: job chemkit-02-full1: full suite 885 passed 1 skipped rc=0; worst round trip 7e-15 A; ruff unavailable (unknown)
+- proof/02-qa.md - qa PASS: job chemkit-02-audit2 rc=0: oracle 331 passed 1 skipped, full 885 passed 1 skipped; worst round trip 7.0e-15 A
 
 ## Residue / caveats
 
