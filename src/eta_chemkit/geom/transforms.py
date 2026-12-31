@@ -168,11 +168,19 @@ def _points(
     return tuple(arr[v] for v in values), values
 
 
+def _scaled_norm(u: np.ndarray) -> float:
+    """``m * ||u / m||`` with ``m = max|u|``; ``0.0`` when ``m == 0``. Safe from under/overflow."""
+    m = float(np.max(np.abs(u)))
+    if m == 0.0:
+        return 0.0
+    return m * float(np.linalg.norm(u / m))
+
+
 def measure_distance(asset: ChemicalAsset, i: int, j: int) -> float:
     """The distance between atoms ``i`` and ``j`` in angstrom."""
     (xi, xj), _ = _points(asset, (("i", i), ("j", j)))
     with numeric_guard():
-        d = float(np.linalg.norm(xj - xi))
+        d = _scaled_norm(xj - xi)
     require_finite(d, name="distance")
     return d
 
@@ -182,7 +190,7 @@ def measure_angle(asset: ChemicalAsset, i: int, j: int, k: int) -> float:
     (xi, xj, xk), idx = _points(asset, (("i", i), ("j", j), ("k", k)))
     with numeric_guard():
         u, v = xi - xj, xk - xj
-        nu, nv = float(np.linalg.norm(u)), float(np.linalg.norm(v))
+        nu, nv = _scaled_norm(u), _scaled_norm(v)
         if nu < MIN_ARM_LENGTH or nv < MIN_ARM_LENGTH:
             raise _degenerate(
                 f"angle arm length {min(nu, nv):.3g} A is below {MIN_ARM_LENGTH:g} A",
@@ -200,7 +208,7 @@ def measure_dihedral(asset: ChemicalAsset, i: int, j: int, k: int, l: int) -> fl
     (xi, xj, xk, xl), idx = _points(asset, (("i", i), ("j", j), ("k", k), ("l", l)))
     with numeric_guard():
         b1, b2, b3 = xj - xi, xk - xj, xl - xk
-        n1, n2, n3 = (float(np.linalg.norm(b)) for b in (b1, b2, b3))
+        n1, n2, n3 = (_scaled_norm(b) for b in (b1, b2, b3))
         shortest = min(n1, n2, n3)
         if shortest < MIN_ARM_LENGTH:
             raise _degenerate(
@@ -208,14 +216,15 @@ def measure_dihedral(asset: ChemicalAsset, i: int, j: int, k: int, l: int) -> fl
                 shortest,
                 idx,
             )
-        c12, c23 = np.cross(b1, b2), np.cross(b2, b3)
-        sin_a = float(np.linalg.norm(c12)) / (n1 * n2)
-        sin_b = float(np.linalg.norm(c23)) / (n2 * n3)
+        u1, u2, u3 = b1 / n1, b2 / n2, b3 / n3  # each arm over its own scaled norm
+        c12, c23 = np.cross(u1, u2), np.cross(u2, u3)
+        sin_a = float(np.linalg.norm(c12))
+        sin_b = float(np.linalg.norm(c23))
         low = min(sin_a, sin_b)
         if low < DIHEDRAL_MIN_SIN:
             raise _degenerate(
                 f"dihedral bond-pair sine {low:.3g} is below {DIHEDRAL_MIN_SIN:g}", low, idx
             )
-        phi = float(np.degrees(np.arctan2(n2 * float(np.dot(b1, c23)), float(np.dot(c12, c23)))))
+        phi = float(np.degrees(np.arctan2(float(np.dot(u1, c23)), float(np.dot(c12, c23)))))
     require_finite(phi, name="dihedral")
     return 180.0 if phi == -180.0 else phi

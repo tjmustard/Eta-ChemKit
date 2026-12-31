@@ -1387,3 +1387,61 @@ def test_fault_sweep_covers_every_public_function():
 
     public = {n for n in geom.__all__ if callable(getattr(geom, n)) and not n[0].isupper()}
     assert public | {"covalent_radius"} == set(_SWEEP)
+
+
+# ======================================================================================
+# v0.3.0 slice 01: underflow-safe numeric guard and scaled norms (C-3)
+# ======================================================================================
+
+_TINY = 1e-160
+
+
+def _tiny_asset():
+    return _asset([(0, 0, 0), (_TINY, 0, 0), (0, _TINY, 0), (_TINY, _TINY, 0)])
+
+
+def test_v030_error_codes_are_appended_in_order():
+    names = [m.name for m in ErrorCode]
+    assert names[-6:] == [
+        "INVALID_ZMATRIX",
+        "NO_CUTTABLE_BOND",
+        "INVALID_SCAN_DEFINITION",
+        "RING_CLOSURE_STRAIN",
+        "CUT_BOND_FALLBACK",
+        "ISOLATED_ATOM",
+    ]
+    assert len(ErrorCode) == 28
+
+
+def test_underflowing_angle_arm_is_degenerate_not_an_error_or_warning(recwarn):
+    with pytest.raises(ChemKitError) as info:
+        measure_angle(_tiny_asset(), 1, 0, 2)
+    assert _code(info) == ErrorCode.DEGENERATE_GEOMETRY
+    assert not recwarn.list
+
+
+def test_underflowing_dihedral_arm_is_degenerate_not_an_error_or_warning(recwarn):
+    with pytest.raises(ChemKitError) as info:
+        measure_dihedral(_tiny_asset(), 1, 0, 2, 3)
+    assert _code(info) == ErrorCode.DEGENERATE_GEOMETRY
+    assert not recwarn.list
+
+
+def test_tiny_distance_is_returned_without_error_or_warning(recwarn):
+    d = measure_distance(_tiny_asset(), 0, 1)
+    assert d == pytest.approx(_TINY, rel=1e-12)
+    assert not recwarn.list
+
+
+def test_scaled_norm_zero_and_extremes():
+    assert T._scaled_norm(np.zeros(3)) == 0.0
+    assert T._scaled_norm(np.array([3e-200, 4e-200, 0.0])) == pytest.approx(5e-200, rel=1e-12)
+    assert T._scaled_norm(np.array([3e300, 4e300, 0.0])) == pytest.approx(5e300, rel=1e-12)
+
+
+def test_underflow_is_not_a_fault_but_overflow_still_is():
+    with _checks.numeric_guard():
+        assert np.float64(1e-200) * np.float64(1e-200) == 0.0
+    with pytest.raises(ChemKitError) as info:
+        T.translate(_asset([(1e308, 0, 0)]), (1e308, 0, 0))
+    assert _code(info) == INPUT

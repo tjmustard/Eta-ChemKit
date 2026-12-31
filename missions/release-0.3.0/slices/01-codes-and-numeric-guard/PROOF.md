@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: job chemkit-01-full6: full suite 745 passed 1 skipped rc=0; ruff unavailable (unknown)
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

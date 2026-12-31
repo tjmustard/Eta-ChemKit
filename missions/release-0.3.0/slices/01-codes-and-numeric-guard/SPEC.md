@@ -10,7 +10,7 @@ intent: "Add v0.3.0's six error codes and fix C-3 at its root: numeric_guard sto
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: errors
 parent: core
 hacf_touches: [src/eta_chemkit/core/errors.py, src/eta_chemkit/geom/_checks.py, src/eta_chemkit/geom/transforms.py, tests/test_core_asset.py, tests/test_geom_transforms.py]
@@ -44,12 +44,12 @@ US10
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Add the six codes to `core/errors.py`; update the pinned code list and count.
-- [ ] Change `numeric_guard` to ignore underflow only.
-- [ ] Add `_scaled_norm` to `transforms.py` and use it in the three measures as item 3 says.
-- [ ] Add the US10 pin tests.
-- [ ] Record the ledger change for `errors`, `transforms` and `geom` (`hypergraph_updater.py` per the execute skill); no new node.
-- [ ] Run the oracle through the host heavy-job lane; write the proof, including the unchanged-test evidence (the count of v0.2.0 tests before and after).
+- [x] Add the six codes to `core/errors.py`; update the pinned code list and count.
+- [x] Change `numeric_guard` to ignore underflow only.
+- [x] Add `_scaled_norm` to `transforms.py` and use it in the three measures as item 3 says.
+- [x] Add the US10 pin tests.
+- [x] Record the ledger change for `errors`, `transforms` and `geom` (`hypergraph_updater.py` per the execute skill); no new node.
+- [x] Run the oracle through the host heavy-job lane; write the proof, including the unchanged-test evidence (the count of v0.2.0 tests before and after).
 
 ## 4. The Negative Space (Constraints)
 
@@ -61,9 +61,9 @@ US10
 
 ## Proof contract
 
-- [ ] `uv run pytest -q` exits 0 through the host lane; counts recorded, and the v0.2.0 test count is unchanged apart from the new tests.
-- [ ] Tests pin `len(ErrorCode) == 28` and the six names and values.
-- [ ] Tests show the 1e-160 angle and dihedral raising `DEGENERATE_GEOMETRY`, the 1e-160 distance returned within relative `1e-12`, and overflow still raising `INVALID_GEOMETRY_INPUT`.
+- [x] `uv run pytest -q` exits 0 through the host lane; counts recorded, and the v0.2.0 test count is unchanged apart from the new tests.
+- [x] Tests pin `len(ErrorCode) == 28` and the six names and values.
+- [x] Tests show the 1e-160 angle and dihedral raising `DEGENERATE_GEOMETRY`, the 1e-160 distance returned within relative `1e-12`, and overflow still raising `INVALID_GEOMETRY_INPUT`.
 
 ## Source material
 

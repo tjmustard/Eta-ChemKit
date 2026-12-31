@@ -172,9 +172,13 @@ def as_asset(x: object, *, name: str) -> ChemicalAsset:
 
 @contextmanager
 def numeric_guard() -> Iterator[None]:
-    """Raise numpy floating-point faults as ``INVALID_GEOMETRY_INPUT`` instead of warning."""
+    """Raise numpy floating-point faults as ``INVALID_GEOMETRY_INPUT`` instead of warning.
+
+    Overflow, invalid and divide faults raise. Underflow is not a fault: a result that rounds
+    toward zero is a legitimate tiny number, and the measures judge it by scaled norms.
+    """
     try:
-        with np.errstate(all="raise"):
+        with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
             yield
     except FloatingPointError as exc:
         raise _input_error("numeric overflow or invalid operation") from exc

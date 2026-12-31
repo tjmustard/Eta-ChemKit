@@ -12,6 +12,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 ## Notes
 
 - 2026-12-30 - mission scaffolded.
+- 2026-12-31 [field-note] (agent:hyper-execute, slice OPR.0.3.0.1) Host lane starved chemkit jobs (exit 75 x5 over ~7h behind tier-0 rxncat); the suite ran on the 6th submit (chemkit-01-full6). A retry-on-75 loop around hacf-host.py job run is safe: it only resubmits. anchors: none
 
 ## Lore capture
 
