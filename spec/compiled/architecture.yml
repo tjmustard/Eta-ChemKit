@@ -392,7 +392,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -435,7 +435,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.0.2
+    last_slice: OPR.0.3.0.3
   review:
     reviewed_at: '2026-12-31T06:12:29+00:00'
     reviewed_by: audit:OPR.0.3.0.2
@@ -651,3 +651,35 @@ nodes:
     reviewed_at: '2026-12-31T06:12:29+00:00'
     reviewed_by: audit:OPR.0.3.0.2
     summary: patched description, inputs, outputs
+- id: graph
+  dimension: Atomic
+  status: dirty
+  files:
+  - src/eta_chemkit/geom/_graph.py
+  - tests/test_geom_graph.py
+  description: >-
+    Bond graph, ring blocks, cut ranking and the ring-cut selector (OPR.0.3.0.3).
+    Private module src/eta_chemkit/geom/_graph.py, nothing exported from eta_chemkit.geom:
+    METAL_Z (D-6), BondGraph (n, edges = covalent union protected, protected, supplied,
+    isolated, plus atomic_numbers for the tiers), normalise_pairs and build_graph
+    (Bond or int pair, INVALID_BOND / INVALID_ATOM_INDEX, empty bonds raises INVALID_GEOMETRY_INPUT,
+    else asset.bonds, else infer_bonds), iterative blocks, bridges, hop_distance and
+    stereocentres (1-WL on the covalent graph), the shared ranking key (touches_target,
+    tier, -distance, i, j), select_ring_cut_bond, forest_cut (the builders' spanning-forest
+    cut) and scan_sides (the scans' minimal cut loop with a minimality pass and the
+    side check, INVALID_SCAN_DEFINITION). No protected edge is ever returned or cut;
+    no recursion, no networkx, SciPy or RDKit. Tests: tests/test_geom_graph.py (filterwarnings
+    error; hand graphs, 5,000-atom ring and chain, protected property over every ring
+    fixture and the TS-like fixture).
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - mapping
+    - asset
+    - errors
+    implements:
+    - geom
+    member_of: []
+  provenance:
+    last_slice: OPR.0.3.0.3

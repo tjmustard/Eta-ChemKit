@@ -10,7 +10,7 @@ intent: "Build the private geom/_graph.py (graph construction, iterative bridges
 depends_on: [OPR.0.3.0.1, OPR.0.3.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: graph
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/_graph.py, tests/test_geom_graph.py]
@@ -83,10 +83,10 @@ def scan_sides(graph: BondGraph, kind: Literal["bond", "angle", "dihedral"], ato
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `src/eta_chemkit/geom/_graph.py` with the API above (no recursion).
-- [ ] Write `tests/test_geom_graph.py` per item 10.
-- [ ] Record the ledger node `graph` (Atomic, `--parent geom`) with edges `graph → mapping, asset, errors` and its `files`; run `hypergraph_updater.py`.
-- [ ] Run the oracle and the whole suite through the host lane; write the proof with the large-n times.
+- [x] Write `src/eta_chemkit/geom/_graph.py` with the API above (no recursion).
+- [x] Write `tests/test_geom_graph.py` per item 10.
+- [x] Record the ledger node `graph` (Atomic, `--parent geom`) with edges `graph → mapping, asset, errors` and its `files`; run `hypergraph_updater.py`.
+- [x] Run the oracle and the whole suite through the host lane; write the proof with the large-n times.
 
 ## 4. The Negative Space (Constraints)
 
