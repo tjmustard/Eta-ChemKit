@@ -68,7 +68,7 @@ nodes:
     summary: patched description
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -83,11 +83,10 @@ nodes:
     extended by OPR.0.2.0.1), plus the shared geom input rules. Its Atomic children
     frozen, errors and elements (OPR.0.2.0.1) own frozen.py, errors.py and elements.py,
     which core also still lists (shared ownership). src/eta_chemkit/core/errors.py:
-    ErrorCode now has 22 codes, values equal to names (v0.2.0 adds INVALID_ATOM_INDEX,
-    INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, MISSING_ELEMENT_DATA, CORE_MISMATCH,
-    INVALID_ELEMENT_DATA). src/eta_chemkit/core/elements.py: normalise_symbol (C-1)
-    strips leading zeros from an ASCII-digit Z and raises INVALID_ELEMENT for more
-    than three digits before int(); covalent_radius (OPR.0.2.0.4) returns Cordero
+    ErrorCode now has 28 codes, values equal to names (v0.2.0 adds six; v0.3.0, OPR.0.3.0.1,
+    appends six more; node errors lists them). src/eta_chemkit/core/elements.py: normalise_symbol
+    (C-1) strips leading zeros from an ASCII-digit Z and raises INVALID_ELEMENT for
+    more than three digits before int(); covalent_radius (OPR.0.2.0.4) returns Cordero
     2008 radii read lazily from the packaged core/data/element_data.csv (owned by
     node elements). src/eta_chemkit/geom/__init__.py: re-exports the seven geom.transforms
     functions (OPR.0.2.0.2) plus kabsch_align, AlignmentResult (geom.alignment) and
@@ -97,9 +96,10 @@ nodes:
     rule (check_index, check_indices: int or numpy integer, not bool, 0<=i<n, no repeats,
     explicit non-empty; order type, range, repeats, emptiness; INVALID_ATOM_INDEX
     with offending_atom_indices; check_distinct), input rule (as_real_array, as_nonzero_direction,
-    as_real_scalar, as_asset), numeric_guard (errstate(all=raise), FloatingPointError
-    to INVALID_GEOMETRY_INPUT) and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE);
-    module docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py,
+    as_real_scalar, as_asset), numeric_guard (over/invalid/divide raise, underflow
+    ignored since OPR.0.3.0.1 (C-3); FloatingPointError to INVALID_GEOMETRY_INPUT)
+    and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE); module
+    docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py,
     tests/test_core_elements.py (C-1), tests/test_geom_transforms.py (_checks section;
     the file is shared with node geom), the last two under filterwarnings(error).
   inputs:
@@ -119,12 +119,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T10:38:41+00:00'
-    reviewed_by: audit:OPR.0.2.0.5
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
     summary: patched description
 - id: asset
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -164,12 +164,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T10:09:09+00:00'
-    reviewed_by: audit:OPR.0.2.0.4
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
     summary: reviewed; nothing patched
 - id: permutations
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -209,12 +209,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T10:09:09+00:00'
-    reviewed_by: audit:OPR.0.2.0.4
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
     summary: reviewed; nothing patched
 - id: io_xyz
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -269,8 +269,8 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T10:09:09+00:00'
-    reviewed_by: audit:OPR.0.2.0.4
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
     summary: reviewed; nothing patched
 - id: frozen
   dimension: Atomic
@@ -303,18 +303,20 @@ nodes:
     summary: patched description, inputs, outputs
 - id: errors
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/errors.py
   description: >-
-    src/eta_chemkit/core/errors.py: ErrorCode, a StrEnum of 22 registered codes whose
+    src/eta_chemkit/core/errors.py: ErrorCode, a StrEnum of 28 registered codes whose
     values equal their names (13 for v0.1.0, 3 reserved for v0.5.0, 6 added in v0.2.0:
     INVALID_ATOM_INDEX, INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, MISSING_ELEMENT_DATA,
-    CORE_MISMATCH, INVALID_ELEMENT_DATA); ERROR_CODES, the frozenset of their values;
-    ErrorPayload, a FrozenModel with error_code, severity, message, offending_atom_indices,
-    measured_value, expected_range and suggested_fix, whose validator accepts only
-    a registered code; ChemKitError, an Exception built from a payload or keyword
-    fields, str() '[<code>] <message>'.
+    CORE_MISMATCH, INVALID_ELEMENT_DATA; 6 appended in v0.3.0 under a '# v0.3.0' comment,
+    in this order (OPR.0.3.0.1): INVALID_ZMATRIX, NO_CUTTABLE_BOND, INVALID_SCAN_DEFINITION,
+    RING_CLOSURE_STRAIN, CUT_BOND_FALLBACK, ISOLATED_ATOM); ERROR_CODES, the frozenset
+    of their values; ErrorPayload, a FrozenModel with error_code, severity, message,
+    offending_atom_indices, measured_value, expected_range and suggested_fix, whose
+    validator accepts only a registered code; ChemKitError, an Exception built from
+    a payload or keyword fields, str() '[<code>] <message>'.
   inputs:
   - data_type: FrozenModel base
     source_id: frozen
@@ -333,12 +335,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T02:24:42+00:00'
-    reviewed_by: audit:OPR.0.2.0.1
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
+    summary: patched description
 - id: elements
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/elements.py
   - src/eta_chemkit/core/data/element_data.csv
@@ -384,12 +386,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T10:09:09+00:00'
-    reviewed_by: audit:OPR.0.2.0.4
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
+    summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -400,14 +402,18 @@ nodes:
     and AlignmentResult from alignment and map_conserved_core, MappingResult (OPR.0.2.0.3)
     and infer_bonds (OPR.0.2.0.5) from mapping; __all__ is exactly these 12 names;
     the package is not imported by the top-level eta_chemkit. src/eta_chemkit/geom/_checks.py
-    holds the shared index rule, input rule, numeric_guard and require_finite (also
-    listed under core, shared ownership from OPR.0.2.0.1). Atomic children: transforms,
-    alignment, mapping. tests/test_geom_transforms.py covers _checks, transforms,
-    alignment and mapping (with an in-test Horn 1987 quaternion oracle) under filterwarnings(error)
+    holds the shared index rule, input rule, numeric_guard (overflow, invalid and
+    divide raise; underflow ignored, OPR.0.3.0.1) and require_finite (also listed
+    under core, shared ownership from OPR.0.2.0.1). Atomic children: transforms, alignment,
+    mapping. tests/test_geom_transforms.py covers _checks, transforms, alignment and
+    mapping (with an in-test Horn 1987 quaternion oracle) under filterwarnings(error)
     (shared with core). The file also holds the infer_bonds section (pinned graphs,
     blocked-versus-direct check, a 10^4-atom informational run skipped unless ETA_CHEMKIT_BENCH
     is set) and a fault sweep giving every public geom function and covalent_radius
-    one input per listed fault with its exact expected code.
+    one input per listed fault with its exact expected code, then the v0.3.0 slice
+    01 (C-3) section: the six new codes in order, 1e-160 arms raising DEGENERATE_GEOMETRY
+    in measure_angle and measure_dihedral with no warning, a 1e-160 distance within
+    rel 1e-12, _scaled_norm at zero and extremes, and translate overflow still INVALID_GEOMETRY_INPUT.
   inputs:
   - data_type: ChemicalAsset values, (n, 3) coordinate arrays, vectors, quaternions,
       angles in degrees and 0-based atom indices passed by callers
@@ -427,12 +433,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T10:38:41+00:00'
-    reviewed_by: audit:OPR.0.2.0.5
-    summary: patched description, outputs
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
+    summary: patched description
 - id: transforms
   dimension: Atomic
-  status: dirty
+  status: clean
   description: >-
     src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
     ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
@@ -442,14 +448,19 @@ nodes:
     quat_wxyz, origin=None, subset=None) builds the Hamilton v' = q v q* matrix from
     a normalised quaternion; both apply x' = R(x-o)+o to the chosen atoms only (origin
     None = centroid of the rotated atoms; atoms outside subset keep their exact tuples).
-    measure_distance, measure_angle (atan2(|u x v|, u.v), [0,180], collinear is exactly
-    180 or 0, arm < MIN_ARM_LENGTH=1e-8 raises DEGENERATE_GEOMETRY) and measure_dihedral
-    (IUPAC sign, atan2(|b2| b1.(b2 x b3), (b1 x b2).(b2 x b3)), (-180,180] with -180
-    returned as +180; raises DEGENERATE_GEOMETRY on an arm < 1e-8 or a bond-pair sine
-    < DIHEDRAL_MIN_SIN=1e-3, message and measured_value name the quantity). Validation
-    goes through geom._checks in its documented order (asset, indices, other arrays/scalars);
-    arithmetic runs inside numeric_guard so overflow raises INVALID_GEOMETRY_INPUT
-    and no warning escapes.
+    _scaled_norm(u) (OPR.0.3.0.1, C-3) returns m*||u/m|| with m = max|u|, 0.0 when
+    m == 0. measure_distance returns _scaled_norm(x_j - x_i); measure_angle (arm lengths
+    by _scaled_norm before the MIN_ARM_LENGTH test; atan2(|u x v|, u.v), [0,180],
+    collinear is exactly 180 or 0, arm < MIN_ARM_LENGTH=1e-8 raises DEGENERATE_GEOMETRY)
+    and measure_dihedral (arm lengths n_i by _scaled_norm; unit arms u_i = b_i/n_i;
+    bond-pair sines |u1 x u2| and |u2 x u3|; IUPAC sign, atan2(u1.(u2 x u3), (u1 x
+    u2).(u2 x u3)), algebraically v0.2.0's atan2(|b2| b1.(b2 x b3), (b1 x b2).(b2
+    x b3)); (-180,180] with -180 returned as +180; raises DEGENERATE_GEOMETRY on an
+    arm < 1e-8 or a bond-pair sine < DIHEDRAL_MIN_SIN=1e-3, message and measured_value
+    name the quantity). Validation goes through geom._checks in its documented order
+    (asset, indices, other arrays/scalars); arithmetic runs inside numeric_guard so
+    overflow, invalid and divide faults raise INVALID_GEOMETRY_INPUT, underflow is
+    ignored (an underflowing arm raises DEGENERATE_GEOMETRY), and no warning escapes.
   inputs:
   - data_type: ChemicalAsset (coords, n_atoms, coords_array, model_copy)
     source_id: asset
@@ -474,12 +485,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.1
   review:
-    reviewed_at: '2026-12-30T10:09:09+00:00'
-    reviewed_by: audit:OPR.0.2.0.4
-    summary: reviewed; nothing patched
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
+    summary: patched description
 - id: alignment
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/alignment.py (OPR.0.2.0.3): kabsch_align(mobile, reference,
     mobile_indices=None, ref_indices=None) -> (ChemicalAsset, AlignmentResult). Pairs
@@ -523,14 +534,14 @@ nodes:
   files:
   - src/eta_chemkit/geom/alignment.py
   review:
-    reviewed_at: '2026-12-30T10:09:09+00:00'
-    reviewed_by: audit:OPR.0.2.0.4
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.3.0.1
 - id: mapping
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/mapping.py (OPR.0.2.0.3): map_conserved_core(source, target,
     core_indices_source, core_indices_target) -> MappingResult. Validation order:
@@ -576,8 +587,8 @@ nodes:
   files:
   - src/eta_chemkit/geom/mapping.py
   review:
-    reviewed_at: '2026-12-30T10:38:41+00:00'
-    reviewed_by: audit:OPR.0.2.0.5
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-31T03:12:35+00:00'
+    reviewed_by: audit:OPR.0.3.0.1
+    summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.3.0.1

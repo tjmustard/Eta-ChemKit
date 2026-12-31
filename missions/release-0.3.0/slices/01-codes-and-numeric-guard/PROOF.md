@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: job chemkit-01-full6: full suite 745 passed 1 skipped rc=0; ruff unavailable (unknown)
+- proof/02-qa.md - qa PASS: job=chemkit-01-audit rc=0: full suite 745 passed 1 skipped; base 740 measured, +6 new
 
 ## Residue / caveats
 
