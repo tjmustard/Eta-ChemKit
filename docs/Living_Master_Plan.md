@@ -20,7 +20,7 @@
 ## Actionable Steps
 - [x] `v0.1.0`: Scaffold repository, `pyproject.toml`, `ChemicalAsset`, `IndexPermutation`, XYZ I/O, and `ChemKitError` taxonomy. (Audited PASS; `SystemState` deferred, see Known Constraints.)
 - [x] `v0.2.0`: Implement rigid transforms, Kabsch/SVD alignment, and conserved-core molecular mapping/overlay. (Built, five slices audited PASS, mission `release-0.2.0`; unreleased, not pushed. Also adds bond inference and Cordero 2008 covalent radii.)
-- [ ] `v0.3.0`: Implement XYZ <-> Z-matrix round-tripping, reversible renumbering, and double-ended Z-matrix ring/macrocycle scan engine.
+- [x] `v0.3.0`: Implement XYZ <-> Z-matrix round-tripping, reversible renumbering, and double-ended Z-matrix ring/macrocycle scan engine. (Built, five slices audited PASS, mission `release-0.3.0`, one replan (STORY-0001); unreleased, not pushed. Scan fixture candidates from Eta-TSOpt (commit `56a8b81`) await TJ's promotion.)
 - [ ] `v0.4.0`: Implement two-tier pre-flight validator and three-tier post-optimization topology diff.
 - [ ] `v0.5.0`: Implement `CalculationRecord` logging, `RunnerContract`, and external runners for `xTB`, `MACE`, `UMA`, and `PySCF`.
 - [ ] `v0.6.0`: Implement optional lazy adapters for `OIN-SMILES` and `RDKit`.
@@ -55,3 +55,4 @@
 - **2026-12-27 (v5):** Packaged complete HACF handoff suite (`v0.1.0` through `v1.0.0` plus `v0.9.x` migration milestones).
 - **2026-12-28 (working copy):** `v0.1.0` closed (mission `release-0.1.0`, five slices audited PASS). `SystemState` deferred. The numpy floor is `>=2.4.1`, not the `>=1.26` planned in the mission SPEC: earlier numpy releases declare only an ambiguous licence classifier.
 - **2026-12-30 (working copy):** `v0.2.0` built and audited (mission `release-0.2.0`, five slices PASS; `eta_chemkit.geom`, covalent radii, bond inference). OPEN-2 answered in part: covalent radii are TJ's Route A (own data, cited). Masses and vdW radii remain open. Nothing pushed; no version tagged.
+- **2026-12-31 (working copy):** `v0.3.0` built and audited (mission `release-0.3.0`, five slices PASS; Z-matrix round trip, ring-scan builders and scans, fewest-cut selector, six error codes). One replan (STORY-0001). Known limitation: the fewest-cut search is slow on very large single ring blocks. Nothing pushed; no version tagged.

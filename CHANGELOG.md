@@ -19,8 +19,8 @@ All notable changes to this project are recorded here. The format follows
 - **Six error codes**: `INVALID_ZMATRIX`, `NO_CUTTABLE_BOND`, `INVALID_SCAN_DEFINITION`, and the warning codes
   `RING_CLOSURE_STRAIN`, `CUT_BOND_FALLBACK` and `ISOLATED_ATOM`.
 - **`tools/build_scan_fixtures.py`**: a generator that writes the test builders' geometries and
-  allow-listed Eta-TSOpt structures (read only by `git show` at a pinned commit, MIT, with a
-  provenance sidecar) as candidates for the person to promote.
+  allow-listed structures from TJ's MIT project Eta-TSOpt (read only by `git show` at commit
+  `56a8b81`, with a provenance sidecar) as candidates for the person to promote.
 
 ### Changed
 - `numeric_guard` no longer traps underflow.
@@ -30,6 +30,19 @@ All notable changes to this project are recorded here. The format follows
 ### Notes
 - The fixture files written by the generator await TJ's promotion into `tests/fixtures/scan/`;
   the release does not wait for it, and the promoted-file test skips until then.
+
+### Known limitations
+- The fewest-cut search (`select_ring_cut_bond`, R19) is slow on very large single ring blocks:
+  about 10 s on a 5000-atom ring, against about 0.05 s before R19. It is likely quadratic in the
+  size of one ring block. Real molecules are unaffected, and long chains are unchanged.
+- The Eta-TSOpt-derived scan candidates carry no protected (partial TS) bonds. The protected-bond
+  behaviour is tested only on synthetic cases.
+- The scan candidates wait in `tests/candidate_outputs/` for TJ's promotion.
+
+### Data licence
+`python3 .agents/scripts/hyper_data.py release-lines` prints no line for this release. No data file
+was added or changed in v0.3.0. The scan candidates are not shipped, and their Eta-TSOpt provenance
+is in the Added section above.
 
 ## [0.2.0] - 2026-12-30
 

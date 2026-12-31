@@ -5,10 +5,10 @@
 - v0.1.0: Core Foundation & Data Schema
 - v0.2.0: Rigid Geometry & Conserved-Core Overlay
   - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j)
+- v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
 
 ## Planned
 
-- v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
 - v0.4.0: Validation & Three-Tier Topology Diff
 - v0.5.0: Calculation Logging & External Runner Contract
 - v0.6.0: Optional Standalone Adapters

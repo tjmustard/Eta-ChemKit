@@ -46,7 +46,7 @@ full list: `hyper_lore.py list --status REJECTED`
 
 ## Stories
 
-- (none)
+- [STORY-0001](STORIES/STORY-0001-release-0-3-0-slice-04-replanned-fewest-cut-ring-scans-and-u.md) Release 0.3.0 slice 04 replanned: fewest-cut ring scans and unjittered large-n ring
 
 ## Where things live
 

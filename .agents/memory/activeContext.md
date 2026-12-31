@@ -10,19 +10,31 @@ Agents read this file first to see where to pick up, and update it after each ta
 - [x] Mission `release-0.1.0` (v0.1.0 core foundation): all five slices audited PASS, documented.
 - [x] Mission `release-0.2.0` (v0.2.0 rigid geometry): all five slices audited PASS
   (OPR.0.2.0.1-5), documented. `replans: 0`, `stories: none`. Merge and ship are open (TJ's call).
-- [ ] Next: no milestone is started. Element masses and van der Waals radii are still open
-  (OPEN-2, TJ's licence decision for that data).
+- [x] Mission `release-0.3.0` (v0.3.0 Z-matrix and ring scan engine): all five slices audited PASS
+  (OPR.0.3.0.1-5), documented. `replans: 1` (e85dc6a), `stories: STORY-0001`. Merge and ship are
+  open (TJ's call).
+- [ ] Next: no milestone is started. Open: element masses and van der Waals radii (OPEN-2, TJ's
+  licence decision); a faster fewest-cut search for very large ring blocks (a later release).
 
 ## Session State
-- Branch `feature/v0.2.0-rigid-geometry`, base `088a957` (the plan commit). Feature commits run
-  `088a957..HEAD`, one per slice with audit closes, then the docs commit. Nothing is pushed or
-  tagged (`origin` is public; push only on TJ's word).
-- Test state at slice 05 (proof `missions/release-0.2.0/slices/05-bond-inference-and-release/PROOF.md`,
-  builder and auditor QA both PASS): 185 passed for the slice file, 739 passed for the full suite;
-  licence gate 0 failures; wheel lists the data file and `geom`. A 1e4-atom `infer_bonds` run took
-  0.84 s, 90.2 MB peak. Python 3.13 and macOS have not been run (not rechecked for v0.2.0).
+- Branch `feature/v0.3.0-zmatrix-ring-scan`, base `a98a1c4` (the plan commit on `main`). Feature
+  commits run `a98a1c4..HEAD`, one per slice with audit closes, then the docs commit. Nothing is
+  pushed or tagged (`origin` is public; push only on TJ's word).
+- `CHANGELOG.md` has `## [0.3.0] - 2026-12-31` and an empty `[Unreleased]`. The release section
+  was set by the lead's release row; nothing is tagged.
 
 ## Recent Decisions
+- v0.3.0 public surface: `eta_chemkit.geom` adds `xyz_to_zmatrix`, `zmatrix_to_xyz`, `ZMatrixRow`,
+  `build_focused_zmatrix`, `build_double_ended_zmatrix`, `ScanZMatrix`, `scan_bond`, `scan_angle`,
+  `scan_dihedral`, `ScanFrame`, `RingClosure` and `select_ring_cut_bond`. `ErrorCode` adds
+  `INVALID_ZMATRIX`, `NO_CUTTABLE_BOND`, `INVALID_SCAN_DEFINITION`, `RING_CLOSURE_STRAIN`,
+  `CUT_BOND_FALLBACK` and `ISOLATED_ATOM`. The last three are warnings in `ScanFrame.warnings`.
+- Scans open only the cuts that separate the two sides, the fewest (R19). The seam is never relaxed:
+  strain is reported in the frame, not repaired.
+- Known limitation: the fewest-cut search is about 10 s on a 5000-atom single ring block, against
+  about 0.05 s before R19. Lead ruling: not a v0.3.0 blocker (see CHANGELOG `Known limitations`).
+- Scan fixture candidates come from TJ's MIT project Eta-TSOpt at commit `56a8b81`, read only by
+  `git show`, and wait in `tests/candidate_outputs/` for TJ's promotion. They carry no protected bonds.
 - v0.2.0 public surface: `eta_chemkit.geom` (`centroid`, `translate`, `rotate_rodrigues`,
   `rotate_quaternion`, `measure_distance`, `measure_angle`, `measure_dihedral`, `kabsch_align`,
   `AlignmentResult`, `map_conserved_core`, `MappingResult`, `infer_bonds`). `covalent_radius` is
@@ -32,14 +44,12 @@ Agents read this file first to see where to pick up, and update it after each ta
 - `infer_bonds` bonds pairs with `d <= scale * (r_i + r_j)`, default `scale=1.20`, as order-1.0 bonds.
 - Known spec conflict (mission NOTES): coordinates that underflow below ~1e-154 A raise
   `INVALID_GEOMETRY_INPUT`, not `DEGENERATE_GEOMETRY`. A later mission may reconcile the two rules.
-- `CHANGELOG.md` has `## [0.2.0] - unreleased`. No version was bumped; the date and release are TJ's call.
 - Public surface (v0.1.0): `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `ChemKitError`,
   `ErrorPayload`, `ErrorCode`, `ERROR_CODES`, `read_xyz`, `read_xyz_trajectory`, `write_xyz`.
 - XYZ is the lossy exchange format. The lossless form is the Pydantic JSON of `ChemicalAsset`.
 - numpy floor is `>=2.4.1`, not the planned `>=1.26`. Earlier numpy releases declare only the
   ambiguous "BSD License" classifier, which the gate rejects; 2.4.0 is yanked on PyPI.
 - `SystemState` is not in v0.1.0. No milestone up to v0.5.0 defines its fields.
-- `CHANGELOG.md` has only `[Unreleased]`. No version was bumped; a release is TJ's call.
 - The numpy-floor and gate findings are recorded in `missions/release-0.1.0/NOTES.md`.
 
 ## Next Steps
@@ -52,3 +62,4 @@ Agents read this file first to see where to pick up, and update it after each ta
 
 ## Field Notes (legacy)
 `hyper_lore.py note --legacy` appends field notes below this line.
+</content>

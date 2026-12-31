@@ -22,5 +22,5 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 
 ## Lore capture
 
-- replans: <filled by the lead at mission close>
-- stories: <STORY ids proposed by the scribe, or none>
+- replans: 1 (e85dc6a, before slice 04: R19 fewest-cut selector after audit 03 found extra cuts on fused rings; R20 unjittered large-n ring after audit 02 found a near-collinear bend)
+- stories: STORY-0001

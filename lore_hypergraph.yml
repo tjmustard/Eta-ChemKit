@@ -1,7 +1,7 @@
 schema: hacf.lore/v1
 id_counters:
   ADR: 17
-  STORY: 0
+  STORY: 1
   CANON: 0
 nodes:
 - id: ADR-0001
@@ -700,6 +700,43 @@ nodes:
   approval: null
   history:
   - at: '2026-12-31T06:48:51+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.0.4
+- id: STORY-0001
+  type: story
+  title: 'Release 0.3.0 slice 04 replanned: fewest-cut ring scans and unjittered large-n
+    ring'
+  status: PROPOSED
+  origin: agent
+  context: release-0.3.0
+  pointer:
+    path: lore/STORIES/STORY-0001-release-0-3-0-slice-04-replanned-fewest-cut-ring-scans-and-u.md
+  content_sha256: 7b516b0b0fd44f4e53272bc9e8693583d28139debc813a732846580e4f0bb495
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T18:23:34+00:00'
+    source: OPR.0.3.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T18:23:34+00:00'
     from: null
     to: PROPOSED
     by: agent

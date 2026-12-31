@@ -14,7 +14,8 @@
 </p>
 
 - an immutable, validated structure, a reversible atom reordering and strict XYZ I/O, with one structured error taxonomy (v0.1.0);
-- rigid-body geometry on a structure: transforms, measures, Kabsch alignment, a conserved-core overlay, bond inference and covalent radii (v0.2.0).
+- rigid-body geometry on a structure: transforms, measures, Kabsch alignment, a conserved-core overlay, bond inference and covalent radii (v0.2.0);
+- Z-matrix round trips and ring-aware bond, angle and dihedral scans, with ring-closure reports, a fewest-cut selector and six structured error codes (v0.3.0).
 <!-- /hacf:pitch -->
 
 ---
@@ -63,6 +64,26 @@ print(covalent_radius("C"))               # the Cordero 2008 value for carbon
 bonds = infer_bonds(fragment)             # bonds from the covalent radii
 ```
 
+### Z-Matrix & Ring Scans (v0.3.0)
+- **Z-matrix round trip**: `xyz_to_zmatrix` returns one `ZMatrixRow` per atom, in the order you
+  give. `zmatrix_to_xyz` places the rows back in Cartesian coordinates.
+- **Builders**: `build_focused_zmatrix` (rooted at a focus atom) and `build_double_ended_zmatrix`
+  (rooted at center atoms) return a `ScanZMatrix`: its rows, the permutation to the work
+  numbering, and the ring bonds the builder opened (`cut_bonds`). A protected bond is never
+  opened.
+- **Scans**: `scan_bond`, `scan_angle` and `scan_dihedral` take atom indices and a list of
+  targets, and return one `ScanFrame` per target. Each frame carries the structure in the input
+  numbering, the cut bonds that separate the two sides, a `RingClosure` for each of them (its
+  length and its change in length) and the warnings for that frame. `mode="double"` (the default)
+  moves both sides of the motion; `mode="single"` moves only the second side.
+- **Fewest cuts**: `select_ring_cut_bond` picks the ring bond to cut, with the fewest cuts that
+  free the motion, and never a protected bond. The seam is not relaxed: a cut bond is stretched
+  or compressed as the rigid motion dictates, and the strain is reported in the frame, never
+  repaired.
+- **Errors and warnings**: `INVALID_ZMATRIX`, `NO_CUTTABLE_BOND` and `INVALID_SCAN_DEFINITION` are
+  raised as `ChemKitError`. `RING_CLOSURE_STRAIN`, `CUT_BOND_FALLBACK` and `ISOLATED_ATOM` are
+  returned in `ScanFrame.warnings` and never raised.
+
 ## Get Started
 
 ### 1. Prerequisites
@@ -105,9 +126,9 @@ The public names are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `
 
 ## Directory Structure
 
-- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0).
+- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0) and the Z-matrix and ring-scan modules (v0.3.0).
 - `tests/` - the acceptance suite and the licence-gate test.
-- `tools/` - `licence_gate.py`, the exact licence check over the locked and installed environment.
+- `tools/` - `licence_gate.py`, the exact licence check over the locked and installed environment, and `build_scan_fixtures.py`, which writes scan fixture candidates for review (v0.3.0).
 - `docs/` - the roadmap and the living master plan.
 - `missions/` and `spec/` - the HACF mission, slice and architecture records.
 
@@ -117,8 +138,10 @@ Pre-1.0: the public API may change between minor versions.
 
 v0.1.0 is tested on Linux with Python 3.12.16, in the locked environment and in a lowest-direct
 environment. Python 3.13 and macOS have not been run. v0.2.0 adds `eta_chemkit.geom`,
-covalent radii and bond inference. Not yet included: `SystemState`, element masses, van der Waals
-radii, and the extended XYZ and trajectory writers.
+covalent radii and bond inference. v0.3.0 adds the Z-matrix round trip, the ring-scan builders and
+scans, and the fewest-cut selector. Its known limitations are listed in `CHANGELOG.md`. Not yet
+included: `SystemState`, element masses, van der Waals radii, and the extended XYZ and trajectory
+writers.
 
 ## Roadmap
 
@@ -128,9 +151,9 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 - v0.1.0: Core Foundation & Data Schema
 - v0.2.0: Rigid Geometry & Conserved-Core Overlay
   - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j)
+- v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
 
 ### Planned
-- v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
 - v0.4.0: Validation & Three-Tier Topology Diff
 - v0.5.0: Calculation Logging & External Runner Contract
 - v0.6.0: Optional Standalone Adapters
