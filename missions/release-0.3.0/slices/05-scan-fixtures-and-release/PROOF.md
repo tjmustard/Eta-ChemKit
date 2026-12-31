@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: targeted 406 passed/1 skipped, full 1180 passed/2 skipped, licence gate exit 0, wheel and lazy-import checks pass
+- proof/02-qa.md - qa PASS: audit lane: full 1180 passed/2 skipped, licence gate 0 failures, generator 3 kept/1 dropped, wheel+lazy import pass
 
 ## Residue / caveats
 

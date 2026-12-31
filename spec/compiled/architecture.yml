@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -13,9 +13,10 @@ nodes:
   - src/eta_chemkit/core/__init__.py
   - tools/licence_gate.py
   - tests/test_licence_gate.py
+  - CHANGELOG.md
   description: >-
     Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.2.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
+    sets __version__ = "0.3.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
     ERROR_CODES, Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap,
     IndexPermutation, covalent_radius, read_xyz, read_xyz_trajectory, write_xyz (imported
     from core asset, elements, errors, frozen, io_xyz and permutations). pyproject.toml
@@ -25,19 +26,19 @@ nodes:
     ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase), classifier and
     License-field maps to SPDX ids, per-package admissions (typing-extensions PSF-2.0;
     numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama 0.4.6 BSD-3-Clause) and
-    a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages (eta-chemkit
-    included). tools/licence_gate.py, adapted from Eta-RxnCat, judges each installed
-    distribution except eta-chemkit and pip by the first licence source present: License-Expression
-    (recursive-descent SPDX parser with AND, OR, WITH, parentheses), then exact License
-    classifiers, then an exact or single-line SPDX License field; no substring matching.
-    Denied, unnamed or duplicate dists fail. Every uv.lock package must be installed
-    at its locked version or match a non-stale lock-only entry whose licence passes.
-    Build-time packages fail if found in uv.lock, the environment, runtime, optional
-    or group requirements, or an optional --wheel's Requires-Dist. It prints a report
-    table and FAIL lines; exit 0 pass, 1 fail, 2 config or usage error. tests/test_licence_gate.py
-    covers parser, verdicts, admissions, lock-only and build-time rules with synthetic
-    metadata. LICENSE is MIT; README covers install and licence; .gitignore excludes
-    .venv, dist, __pycache__ and HACF state paths.
+    a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages. tools/licence_gate.py,
+    adapted from Eta-RxnCat, judges each installed distribution except eta-chemkit
+    and pip by the first licence source present: License-Expression (SPDX parser:
+    AND, OR, WITH, parentheses), then exact License classifiers, then an exact or
+    single-line SPDX License field; no substring matching. Denied, unnamed or duplicate
+    dists fail. Every uv.lock package must be installed at its locked version or match
+    a non-stale lock-only entry whose licence passes. Build-time packages fail if
+    found in uv.lock, the environment, runtime, optional or group requirements, or
+    an optional --wheel's Requires-Dist. It prints a report table and FAIL lines;
+    exit 0 pass, 1 fail, 2 config or usage error. tests/test_licence_gate.py covers
+    these rules with synthetic metadata. LICENSE is MIT; README covers install and
+    licence; CHANGELOG.md records releases; .gitignore excludes .venv, dist, __pycache__,
+    HACF state paths and tests/candidate_outputs/OPR.0.3.0.*/.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -63,12 +64,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.5
   review:
-    reviewed_at: '2026-12-30T10:38:41+00:00'
-    reviewed_by: audit:OPR.0.2.0.5
-    summary: patched description
+    reviewed_at: '2026-12-31T18:21:23+00:00'
+    reviewed_by: audit:OPR.0.3.0.5
+    summary: patched description, files
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -120,9 +121,9 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.5
   review:
-    reviewed_at: '2026-12-31T17:21:42+00:00'
-    reviewed_by: audit:OPR.0.3.0.4
-    summary: patched description
+    reviewed_at: '2026-12-31T18:21:23+00:00'
+    reviewed_by: audit:OPR.0.3.0.5
+    summary: reviewed; nothing patched
 - id: asset
   dimension: Atomic
   status: clean
@@ -392,37 +393,36 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
   - tools/build_scan_fixtures.py
   - tests/test_scan_fixtures.py
-  - CHANGELOG.md
   description: >-
-    Geometry package eta_chemkit.geom (v0.2.0, Z-matrix added in v0.3.0). src/eta_chemkit/geom/__init__.py
-    exports centroid, translate, rotate_rodrigues, rotate_quaternion, measure_distance,
-    measure_angle and measure_dihedral from transforms (OPR.0.2.0.2), kabsch_align
-    and AlignmentResult from alignment and map_conserved_core, MappingResult (OPR.0.2.0.3)
-    and infer_bonds (OPR.0.2.0.5) from mapping, ZMatrixRow, xyz_to_zmatrix and zmatrix_to_xyz
-    from zmatrix (OPR.0.3.0.2), and the nine ring_scan names (OPR.0.3.0.4; select_ring_cut_bond
-    re-exported from _graph); __all__ is exactly these 24 names; the package is not
-    imported by the top-level eta_chemkit. src/eta_chemkit/geom/_checks.py holds the
-    shared index rule, input rule, numeric_guard (overflow, invalid and divide raise;
-    underflow ignored, OPR.0.3.0.1) and require_finite (also listed under core, shared
-    ownership from OPR.0.2.0.1). Atomic children: transforms, alignment, mapping,
-    zmatrix, graph, ring_scan (zmatrix.py, _graph.py and ring_scan.py are also under
-    this node's geom/*.py glob, shared ownership; only select_ring_cut_bond of _graph.py
-    is exported). tests/test_geom_transforms.py covers _checks, transforms, alignment
-    and mapping (with an in-test Horn 1987 quaternion oracle) under filterwarnings(error)
-    (shared with core). The file also holds the infer_bonds section (pinned graphs,
-    blocked-versus-direct check, a 10^4-atom informational run skipped unless ETA_CHEMKIT_BENCH
-    is set) and a fault sweep giving every public geom function (xyz_to_zmatrix and
-    zmatrix_to_xyz included since OPR.0.3.0.2) and covalent_radius one input per listed
-    fault with its exact expected code, then the v0.3.0 slice 01 (C-3) section: the
-    six new codes in order, 1e-160 arms raising DEGENERATE_GEOMETRY in measure_angle
-    and measure_dihedral with no warning, a 1e-160 distance within rel 1e-12, _scaled_norm
-    at zero and extremes, and translate overflow still INVALID_GEOMETRY_INPUT.
+    Geometry package eta_chemkit.geom (v0.2.0; Z-matrix and ring scans in v0.3.0).
+    src/eta_chemkit/geom/__init__.py exports centroid, translate, rotate_rodrigues,
+    rotate_quaternion, measure_distance, measure_angle, measure_dihedral (transforms,
+    OPR.0.2.0.2), kabsch_align, AlignmentResult (alignment), map_conserved_core, MappingResult
+    (OPR.0.2.0.3) and infer_bonds (OPR.0.2.0.5) (mapping), ZMatrixRow, xyz_to_zmatrix,
+    zmatrix_to_xyz (zmatrix, OPR.0.3.0.2) and nine ring_scan names (OPR.0.3.0.4; select_ring_cut_bond
+    from _graph); __all__ is exactly these 24 names; not imported by top-level eta_chemkit.
+    _checks.py holds the shared index and input rules, numeric_guard (overflow, invalid,
+    divide raise; underflow ignored since OPR.0.3.0.1) and require_finite (shared
+    with core). Atomic children: transforms, alignment, mapping, zmatrix, graph, ring_scan
+    (their files also sit under this node's geom/*.py glob). tests/test_geom_transforms.py
+    (shared with core, filterwarnings(error)) covers _checks, transforms, alignment
+    (Horn 1987 quaternion oracle), mapping, infer_bonds (10^4-atom run only with ETA_CHEMKIT_BENCH),
+    a per-fault sweep of every public geom function and covalent_radius, and the C-3
+    section (six new codes, 1e-160 arms raise DEGENERATE_GEOMETRY, _scaled_norm extremes).
+    tools/build_scan_fixtures.py (OPR.0.3.0.5) writes the tests/_geometry_builders.py
+    FIXTURES as XYZ plus MANIFEST.json; with --tsopt-repo or ETA_TSOPT_REPO it reads
+    four allow-listed Eta-TSOpt structures by git show at TSOPT_COMMIT 56a8b81, drops
+    a candidate on an off-limits pattern, a non-own SOURCES.yml verdict, a Transition1x
+    mention or a parse fault, and writes each kept one with a provenance sidecar (protected_bonds
+    null); exit 2 on a repository fault. tests/test_scan_fixtures.py tests it on a
+    temporary git repository and holds the promoted-file check, skipped until tests/fixtures/scan/
+    exists.
   inputs:
   - data_type: ChemicalAsset values, (n, 3) coordinate arrays, vectors, quaternions,
       angles in degrees and 0-based atom indices passed by callers
@@ -445,9 +445,9 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.5
   review:
-    reviewed_at: '2026-12-31T17:21:42+00:00'
-    reviewed_by: audit:OPR.0.3.0.4
-    summary: patched description, outputs
+    reviewed_at: '2026-12-31T18:21:23+00:00'
+    reviewed_by: audit:OPR.0.3.0.5
+    summary: patched description, files
 - id: transforms
   dimension: Atomic
   status: clean

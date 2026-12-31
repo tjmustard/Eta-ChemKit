@@ -2,7 +2,7 @@
 id: OPR.0.3.0.5
 slice: 05-scan-fixtures-and-release
 mission: release-0.3.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-30 against scaffold (hyper_scope slice create)"
 created: "2026-12-30"
@@ -10,7 +10,7 @@ intent: "Ship Q-1 B (a generator writing the builders' fixtures and pinned Eta-T
 depends_on: [OPR.0.3.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: geom
 parent: eta_chemkit
 hacf_touches: [tools/build_scan_fixtures.py, tests/test_scan_fixtures.py, ".gitignore", src/eta_chemkit/__init__.py, tests/test_core_asset.py, CHANGELOG.md]
