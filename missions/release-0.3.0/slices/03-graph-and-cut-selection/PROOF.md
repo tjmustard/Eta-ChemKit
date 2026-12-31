@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-qa.md - qa PASS: job chemkit-03-full1 rc=0: 959 passed 1 skipped; oracle chemkit-03-targeted1 rc=0: 74 passed; protected property zero violations
+- proof/02-qa.md - qa PASS: job chemkit-03-audit1 rc=0: oracle 74 passed; full 959 passed 1 skipped; protected property zero violations
 
 ## Residue / caveats
 

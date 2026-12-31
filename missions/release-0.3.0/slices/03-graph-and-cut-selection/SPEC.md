@@ -2,7 +2,7 @@
 id: OPR.0.3.0.3
 slice: 03-graph-and-cut-selection
 mission: release-0.3.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-30 against scaffold (hyper_scope slice create)"
 created: "2026-12-30"
@@ -10,7 +10,7 @@ intent: "Build the private geom/_graph.py (graph construction, iterative bridges
 depends_on: [OPR.0.3.0.1, OPR.0.3.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: graph
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/_graph.py, tests/test_geom_graph.py]
