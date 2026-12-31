@@ -68,7 +68,7 @@ nodes:
     summary: patched description
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -117,7 +117,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.0.1
+    last_slice: OPR.0.3.0.2
   review:
     reviewed_at: '2026-12-31T03:12:35+00:00'
     reviewed_by: audit:OPR.0.3.0.1
@@ -391,7 +391,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -431,7 +431,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.0.1
+    last_slice: OPR.0.3.0.2
   review:
     reviewed_at: '2026-12-31T03:12:35+00:00'
     reviewed_by: audit:OPR.0.3.0.1
@@ -592,3 +592,23 @@ nodes:
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.3.0.1
+- id: zmatrix
+  dimension: Atomic
+  status: dirty
+  files:
+  - src/eta_chemkit/geom/zmatrix.py
+  - tests/_geometry_builders.py
+  - tests/test_zmatrix_ring_scan.py
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - transforms
+    - asset
+    - errors
+    implements:
+    - geom
+    member_of: []
+  provenance:
+    last_slice: OPR.0.3.0.2

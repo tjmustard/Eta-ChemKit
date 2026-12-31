@@ -1,4 +1,4 @@
-"""Rigid-body geometry for Eta-ChemKit: transforms, measures, alignment, core overlay, bonds."""
+"""Geometry for Eta-ChemKit: transforms, measures, alignment, core overlay, bonds, Z-matrix."""
 
 from eta_chemkit.geom.alignment import AlignmentResult, kabsch_align
 from eta_chemkit.geom.mapping import MappingResult, infer_bonds, map_conserved_core
@@ -11,10 +11,12 @@ from eta_chemkit.geom.transforms import (
     rotate_rodrigues,
     translate,
 )
+from eta_chemkit.geom.zmatrix import ZMatrixRow, xyz_to_zmatrix, zmatrix_to_xyz
 
 __all__ = [
     "AlignmentResult",
     "MappingResult",
+    "ZMatrixRow",
     "centroid",
     "infer_bonds",
     "kabsch_align",
@@ -25,4 +27,6 @@ __all__ = [
     "rotate_quaternion",
     "rotate_rodrigues",
     "translate",
+    "xyz_to_zmatrix",
+    "zmatrix_to_xyz",
 ]

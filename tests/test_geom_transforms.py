@@ -14,9 +14,12 @@ from eta_chemkit.core.errors import ChemKitError, ErrorCode
 from eta_chemkit.geom import (
     AlignmentResult,
     MappingResult,
+    ZMatrixRow,
     _checks,
     kabsch_align,
     map_conserved_core,
+    xyz_to_zmatrix,
+    zmatrix_to_xyz,
 )
 from eta_chemkit.geom import alignment as _alignment
 
@@ -53,9 +56,12 @@ def test_geom_package_exports_and_is_not_imported_by_the_top_level():
             "map_conserved_core",
             "AlignmentResult",
             "MappingResult",
+            "ZMatrixRow",
+            "xyz_to_zmatrix",
+            "zmatrix_to_xyz",
         ]
     )
-    assert len(geom.__all__) == 12
+    assert len(geom.__all__) == 15
     assert geom.__doc__
     code = "import sys, eta_chemkit; print('eta_chemkit.geom' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
@@ -1354,6 +1360,33 @@ _SWEEP = {
         (INDEX, lambda mp: map_conserved_core(_A, _A, [True, 1, 2], [0, 1, 2])),
         (INDEX, lambda mp: map_conserved_core(_A, _A, [0, 1, 2], [0, 1, True])),
         (INPUT, lambda mp: map_conserved_core(_WIDE, _WIDE, [0, 1, 2], [0, 1, 2])),
+    ],
+    "xyz_to_zmatrix": [
+        (INPUT, lambda mp: xyz_to_zmatrix(None)),
+        (INDEX, lambda mp: xyz_to_zmatrix(_A, [0, 1])),
+        (INDEX, lambda mp: xyz_to_zmatrix(_A, [0, 0, 1, 2])),
+        (INDEX, lambda mp: xyz_to_zmatrix(_A, [True, 1, 2, 3])),
+        (INPUT, lambda mp: xyz_to_zmatrix(_WIDE)),
+        (ErrorCode.INVALID_ZMATRIX, lambda mp: xyz_to_zmatrix(_COINCIDENT)),
+    ],
+    "zmatrix_to_xyz": [
+        (ErrorCode.INVALID_ZMATRIX, lambda mp: zmatrix_to_xyz([])),
+        (ErrorCode.INVALID_ZMATRIX, lambda mp: zmatrix_to_xyz([None])),
+        (ErrorCode.INVALID_ZMATRIX, lambda mp: zmatrix_to_xyz([ZMatrixRow(atom_idx=1, symbol="C")])),
+        (ErrorCode.INVALID_ZMATRIX, lambda mp: ZMatrixRow(atom_idx=0, symbol="C", bond_ref=0)),
+        (_BADEL, lambda mp: zmatrix_to_xyz([ZMatrixRow(atom_idx=0, symbol="Qq")])),
+        (
+            INPUT,
+            lambda mp: zmatrix_to_xyz(
+                [
+                    ZMatrixRow(atom_idx=0, symbol="C"),
+                    ZMatrixRow(atom_idx=1, symbol="C", bond_ref=0, bond_len=1.7e308),
+                    ZMatrixRow(
+                        atom_idx=2, symbol="C", bond_ref=1, bond_len=1.7e308, angle_ref=0, angle_deg=180.0
+                    ),
+                ]
+            ),
+        ),
     ],
     "covalent_radius": [
         (_BADEL, lambda mp: covalent_radius("Xx")),

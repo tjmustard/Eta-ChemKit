@@ -10,7 +10,7 @@ intent: "Build geom/zmatrix.py (ZMatrixRow, xyz_to_zmatrix, zmatrix_to_xyz) with
 depends_on: [OPR.0.3.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: zmatrix
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/zmatrix.py, src/eta_chemkit/geom/__init__.py, tests/_geometry_builders.py, tests/test_zmatrix_ring_scan.py, tests/test_geom_transforms.py]
@@ -81,12 +81,12 @@ Indices are 0-based (ADR-0005); lengths Å; angles degrees; dihedrals use `measu
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `src/eta_chemkit/geom/zmatrix.py`: constants, `ZMatrixRow` with its before-validator, the frame predicate, the writer, the NERF reader.
-- [ ] Export the three names; extend the pinned `__all__` test.
-- [ ] Write `tests/_geometry_builders.py` with `Fixture`, `FIXTURES`, `ring_polygon`, `chain` and the jitter formula.
-- [ ] Write `tests/test_zmatrix_ring_scan.py` (Z-matrix section): builder checks, round trips, guard, faults.
-- [ ] Record the ledger node `zmatrix` (Atomic, `--parent geom`) with edges `zmatrix → transforms, asset, errors` and its `files`; run `hypergraph_updater.py`.
-- [ ] Run the oracle and the whole suite through the host lane; write the proof with the worst round-trip deviation per fixture.
+- [x] Write `src/eta_chemkit/geom/zmatrix.py`: constants, `ZMatrixRow` with its before-validator, the frame predicate, the writer, the NERF reader.
+- [x] Export the three names; extend the pinned `__all__` test.
+- [x] Write `tests/_geometry_builders.py` with `Fixture`, `FIXTURES`, `ring_polygon`, `chain` and the jitter formula.
+- [x] Write `tests/test_zmatrix_ring_scan.py` (Z-matrix section): builder checks, round trips, guard, faults.
+- [x] Record the ledger node `zmatrix` (Atomic, `--parent geom`) with edges `zmatrix → transforms, asset, errors` and its `files`; run `hypergraph_updater.py`.
+- [x] Run the oracle and the whole suite through the host lane; write the proof with the worst round-trip deviation per fixture.
 
 ## 4. The Negative Space (Constraints)
 
@@ -100,12 +100,12 @@ Indices are 0-based (ADR-0005); lengths Å; angles degrees; dihedrals use `measu
 
 ## Proof contract
 
-- [ ] `uv run pytest tests/test_zmatrix_ring_scan.py -q` and `uv run pytest -q` exit 0 through the host lane; counts recorded.
-- [ ] Every fixture passes its builder check (exact `infer_bonds` graph, lengths, non-bonded distances).
-- [ ] The round trip is `< 1e-6` Å on every fixture in both orders; the worst value per fixture is recorded.
-- [ ] Tests show the guard's non-collinear choice, the fallback, the `near_linear_0p01` pin and the NERF sign convention.
-- [ ] Every fault of items 5-7 raises its code; no `ValidationError` escapes.
-- [ ] `hyper_ledger.py show` lists `zmatrix`.
+- [x] `uv run pytest tests/test_zmatrix_ring_scan.py -q` and `uv run pytest -q` exit 0 through the host lane; counts recorded.
+- [x] Every fixture passes its builder check (exact `infer_bonds` graph, lengths, non-bonded distances).
+- [x] The round trip is `< 1e-6` Å on every fixture in both orders; the worst value per fixture is recorded.
+- [x] Tests show the guard's non-collinear choice, the fallback, the `near_linear_0p01` pin and the NERF sign convention.
+- [x] Every fault of items 5-7 raises its code; no `ValidationError` escapes.
+- [x] `hyper_ledger.py show` lists `zmatrix`.
 
 ## Source material
 

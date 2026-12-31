@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: job chemkit-02-full1: full suite 885 passed 1 skipped rc=0; worst round trip 7e-15 A; ruff unavailable (unknown)
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
