@@ -68,7 +68,7 @@ nodes:
     summary: patched description
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -118,7 +118,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.0.2
+    last_slice: OPR.0.3.0.4
   review:
     reviewed_at: '2026-12-31T06:12:29+00:00'
     reviewed_by: audit:OPR.0.3.0.2
@@ -392,7 +392,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -436,7 +436,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.0.3
+    last_slice: OPR.0.3.0.4
   review:
     reviewed_at: '2026-12-31T06:43:33+00:00'
     reviewed_by: audit:OPR.0.3.0.3
@@ -599,7 +599,7 @@ nodes:
     last_slice: OPR.0.3.0.1
 - id: zmatrix
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -647,40 +647,42 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.3.0.2
+    last_slice: OPR.0.3.0.4
   review:
     reviewed_at: '2026-12-31T06:12:29+00:00'
     reviewed_by: audit:OPR.0.3.0.2
     summary: patched description, inputs, outputs
 - id: graph
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
   description: >-
     Bond graph, ring blocks, cut ranking and the ring-cut selector (OPR.0.3.0.3).
     Private module src/eta_chemkit/geom/_graph.py, nothing exported from eta_chemkit.geom
-    (slice 04 exports select_ring_cut_bond). METAL_Z (D-6 literal set). BondGraph
-    (n, edges = covalent union protected, protected, supplied, isolated, plus a defaulted
-    atomic_numbers field the ranking uses for tiers; empty means every tier 0). normalise_pairs
-    (Bond or length-2 int pair from any non-str iterable; INVALID_BOND for i==j or
-    malformed, INVALID_ATOM_INDEX out of range; sorted unique pairs) and build_graph
-    (bonds, else asset.bonds, else infer_bonds; explicitly empty bonds raises INVALID_GEOMETRY_INPUT).
-    Iterative blocks (lowpoint DFS with edge stack), bridges (one-edge blocks), hop_distance
-    (multi-source BFS, unreachable = n) and stereocentres (1-WL colour refinement
-    on the covalent graph; non-metal, four covalent neighbours with distinct colours).
-    Shared ranking key (touches_target, tier = 2*metal + stereocentre, -distance with
-    virtual pivot edge, i, j). select_ring_cut_bond(asset, target_atoms, protected_bonds,
-    *, bonds, pivot) -> Bond; forest_cut(graph, roots) -> (edge, tier) cuts in order
-    leaving a forest holding every protected edge; scan_sides(graph, kind, atoms)
-    -> ScanSides (greedy block-cut-tree cut loop, reverse-order minimality pass, side
-    check raising INVALID_SCAN_DEFINITION). NO_CUTTABLE_BOND with pinned texts when
-    nothing is cuttable. No protected edge is ever returned or cut; no recursion;
-    numpy only (no networkx, SciPy or RDKit). Tests: tests/test_geom_graph.py (filterwarnings
-    error; hand graphs, 5,000-atom ring and chain, pinned picks and cut sets, protected
-    property over every ring fixture and the TS-like fixture, minimality on every
-    scan).
+    (select_ring_cut_bond is exported by OPR.0.3.0.4). METAL_Z (D-6 literal set).
+    BondGraph (n, edges = covalent union protected, protected, supplied, isolated,
+    plus a defaulted atomic_numbers field the ranking uses for tiers; empty means
+    every tier 0). normalise_pairs (Bond or length-2 int pair from any non-str iterable;
+    INVALID_BOND for i==j or malformed, INVALID_ATOM_INDEX out of range; sorted unique
+    pairs) and build_graph (bonds, else asset.bonds, else infer_bonds; explicitly
+    empty bonds raises INVALID_GEOMETRY_INPUT). Iterative blocks (lowpoint DFS with
+    edge stack), bridges (one-edge blocks), hop_distance (multi-source BFS, unreachable
+    = n) and stereocentres (1-WL colour refinement on the covalent graph; non-metal,
+    four covalent neighbours with distinct colours). Shared ranking key (touches_target,
+    tier = 2*metal + stereocentre, -distance with virtual pivot edge, i, j). select_ring_cut_bond(asset,
+    target_atoms, protected_bonds, *, bonds, pivot) -> Bond; forest_cut(graph, roots)
+    -> (edge, tier) cuts in order leaving a forest holding every protected edge; scan_sides(graph,
+    kind, atoms) -> ScanSides (fewest-cut rule of mission R19: each block on the block-cut-tree
+    path between the ends is separated alone by the greedy loop plus reverse-order
+    minimality, a block that cannot be separated drops out, the set with the fewest
+    cuts wins, ties by sorted ranking keys; side check raising INVALID_SCAN_DEFINITION).
+    NO_CUTTABLE_BOND with pinned texts when nothing is cuttable. No protected edge
+    is ever returned or cut; no recursion; numpy only (no networkx, SciPy or RDKit).
+    Tests: tests/test_geom_graph.py (filterwarnings error; hand graphs, 5,000-atom
+    ring and chain, pinned picks and cut sets, protected property over every ring
+    fixture and the TS-like fixture, minimality on every scan).
   inputs:
   - data_type: ChemicalAsset values, atom-pair sequences (bonds, protected_bonds,
       pivot) and 0-based target/scan atom indices passed by callers
@@ -701,9 +703,44 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.3.0.3
+    last_slice: OPR.0.3.0.4
   review:
     reviewed_at: '2026-12-31T06:43:33+00:00'
     reviewed_by: audit:OPR.0.3.0.3
     summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
       edges.member_of
+- id: ring_scan
+  dimension: Atomic
+  status: dirty
+  description: >-
+    Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
+    (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
+    build_focused_zmatrix and build_double_ended_zmatrix over the forest_cut spanning
+    forest (every protected bond kept; rows in work numbering; breadth-first order
+    by layer, parent row, original index; guarded angle and dihedral references; components
+    with no focus atom attached geometrically); scan_bond, scan_angle and scan_dihedral
+    on one shared private scan core: scan_sides once on the input, rigid double or
+    single motions that keep the input numbering and identity, one RingClosure per
+    cut, and RING_CLOSURE_STRAIN, CUT_BOND_FALLBACK and ISOLATED_ATOM warnings returned,
+    never raised. Re-exports select_ring_cut_bond; nine names added to eta_chemkit.geom
+    (24 in all). The seam is reported, never relaxed. Tests: tests/test_zmatrix_ring_scan.py
+    (round trips to 1e-6, targets and rigid-motion prediction to 1e-9, fault order,
+    2,000-atom ring scan).
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - zmatrix
+    - graph
+    - transforms
+    - permutations
+    - asset
+    - errors
+    implements:
+    - geom
+    member_of: []
+  files:
+  - src/eta_chemkit/geom/ring_scan.py
+  - tests/test_zmatrix_ring_scan.py
+  provenance:
+    last_slice: OPR.0.3.0.4

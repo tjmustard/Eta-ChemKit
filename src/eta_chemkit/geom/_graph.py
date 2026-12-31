@@ -330,10 +330,14 @@ def _component(n: int, edges: Iterable[Edge], start: int) -> set[int]:
     return seen
 
 
-def _path_block_edges(n: int, edges: Iterable[Edge], a: int, b: int) -> frozenset[Edge] | None:
-    """Edges of the blocks on the block-cut-tree path from ``a`` to ``b``; ``None`` if apart.
+def _path_blocks(
+    n: int, edges: Iterable[Edge], a: int, b: int
+) -> list[tuple[frozenset[Edge], int, int]] | None:
+    """The blocks on the block-cut-tree path from ``a`` to ``b``, in path order, with entry and exit.
 
-    The vertex-block incidence graph of one component is a tree, so the BFS path is the path.
+    Each item is ``(block edges, entry vertex, exit vertex)`` with the first entry ``a`` and the last
+    exit ``b``; ``None`` when ``a`` and ``b`` are apart. The vertex-block incidence graph of one
+    component is a tree, so the BFS path is the path. Iterative.
     """
     parts = blocks(n, edges)
     verts_of = [frozenset(v for e in blk for v in e) for blk in parts]
@@ -352,13 +356,24 @@ def _path_block_edges(n: int, edges: Iterable[Edge], a: int, b: int) -> frozense
                 queue.append(w)
     if b not in parent:
         return None
-    out: set[Edge] = set()
+    chain: list[int] = []
     node = b
     while node != -1:
-        if node >= n:
-            out |= parts[node - n]
+        chain.append(node)
         node = parent[node]
-    return frozenset(out)
+    chain.reverse()  # a, block, vertex, block, ..., b
+    return [
+        (parts[chain[k] - n], chain[k - 1], chain[k + 1])
+        for k in range(1, len(chain), 2)
+    ]
+
+
+def _path_block_edges(n: int, edges: Iterable[Edge], a: int, b: int) -> frozenset[Edge] | None:
+    """Edges of the blocks on the block-cut-tree path from ``a`` to ``b``; ``None`` if apart."""
+    path = _path_blocks(n, edges, a, b)
+    if path is None:
+        return None
+    return frozenset(e for blk, _, _ in path for e in blk)
 
 
 # ---- metals and stereocentres ---------------------------------------------------------------
@@ -448,6 +463,71 @@ def _adjacent_pairs(atoms: Sequence[int]) -> frozenset[Edge]:
     )
 
 
+def _separate_block(
+    n: int,
+    block: frozenset[Edge],
+    entry: int,
+    exit_: int,
+    usable: frozenset[Edge],
+    rank: _Ranking,
+) -> list[tuple[Edge, int]] | None:
+    """Greedy cuts inside one block until ``entry`` and ``exit_`` are apart, then minimality.
+
+    Candidates are the block's usable edges; the best by the ranking key is cut each round, then
+    every cut the block does not need is put back (reverse order). ``None`` when the block cannot
+    be separated by its usable edges.
+    """
+    current = set(block)
+    cuts: list[tuple[Edge, int]] = []
+    while exit_ in _component(n, current, entry):
+        candidates = [e for e in current if e in usable]
+        if not candidates:
+            return None
+        best = rank.best(candidates)
+        cuts.append((best, rank.tier(best)))
+        current.discard(best)
+    kept: list[tuple[Edge, int]] = []
+    for edge, tier in reversed(cuts):
+        if exit_ in _component(n, current | {edge}, entry):
+            kept.append((edge, tier))
+        else:
+            current.add(edge)
+    return kept
+
+
+def _fewest_cuts(
+    graph: BondGraph,
+    open_edges: Iterable[Edge],
+    end_a: int,
+    end_b: int,
+    excluded: frozenset[Edge],
+    rank: _Ranking,
+) -> tuple[list[tuple[Edge, int]] | None, frozenset[Edge]]:
+    """The fewest-cut set that separates ``end_a`` from ``end_b`` in ``open_edges`` (mission R19).
+
+    Each block on the path between the ends is separated on its own (``_separate_block``); a block
+    that cannot be separated drops out. Among the survivors the one with the fewest cuts wins,
+    ties by the sorted tuple of its cuts' ranking keys, smallest first. Returns ``(cuts, path
+    edges)``: ``cuts`` is ``[]`` when the ends are already apart and ``None`` when no block
+    survives. A cage block may get an inclusion-minimal set that is not minimum.
+    """
+    path = _path_blocks(graph.n, open_edges, end_a, end_b)
+    if path is None:
+        return [], frozenset()
+    path_edges = frozenset(e for blk, _, _ in path for e in blk)
+    usable = frozenset(e for e in path_edges if e not in graph.protected and e not in excluded)
+    best: list[tuple[Edge, int]] | None = None
+    best_rank: tuple[int, list[tuple[int, int, int, int, int]]] | None = None
+    for blk, entry, exit_ in path:
+        found = _separate_block(graph.n, blk, entry, exit_, usable, rank)
+        if found is None:
+            continue
+        order = (len(found), sorted(rank.key(e) for e, _ in found))
+        if best_rank is None or order < best_rank:
+            best, best_rank = found, order
+    return best, path_edges
+
+
 # ---- the public selector --------------------------------------------------------------------
 
 
@@ -464,8 +544,11 @@ def select_ring_cut_bond(
     Without ``pivot`` the candidates are the edges of every ring block that holds at least two
     target atoms. With ``pivot`` they are the edges on the block-cut-tree path between the pivot's
     atoms once the pivot edge is removed (it is added virtually first when absent). Protected edges
-    and edges joining two atoms adjacent in ``target_atoms`` are never returned. The best
-    candidate by the ranking key of this module wins.
+    and edges joining two atoms adjacent in ``target_atoms`` are never returned. Without ``pivot``
+    the best candidate by the ranking key of this module wins. With ``pivot`` it is the
+    smallest-key cut of the fewest-cut set that ``scan_sides`` would use (mission R19: the blocks
+    on the path are separated one by one and the set with the fewest cuts wins, so a usable bridge
+    beats a ring block; a cage block may get an inclusion-minimal set that is not minimum).
 
     Raises ``NO_CUTTABLE_BOND`` when the targets are on no ring (``expected_range`` "target atoms
     on a ring") or when every candidate is protected or excluded.
@@ -488,18 +571,26 @@ def select_ring_cut_bond(
     if pv is not None:
         open_ring = set(graph.edges)
         open_ring.discard(pv)
-        found = _path_block_edges(n, open_ring, pv[0], pv[1])
-        if found is None:
+        excluded = _adjacent_pairs(targets)
+        rank = _Ranking(graph, targets, pv)
+        cuts, path_edges = _fewest_cuts(graph, open_ring, pv[0], pv[1], excluded, rank)
+        if not path_edges:
             raise not_on_ring
-        candidates = set(found)
-    else:
-        tset = set(targets)
-        candidates = set()
-        for blk in blocks(n, graph.edges):
-            if len(blk) >= 2 and len({v for e in blk for v in e} & tset) >= 2:
-                candidates |= blk
-        if not candidates:
-            raise not_on_ring
+        if cuts is None:
+            raise _no_cut(
+                "every ring bond that could be cut is protected or joins adjacent target atoms",
+                path_edges & graph.protected,
+                path_edges & excluded,
+            )
+        i, j = min((e for e, _ in cuts), key=rank.key)
+        return Bond(i=i, j=j)
+    tset = set(targets)
+    candidates: set[Edge] = set()
+    for blk in blocks(n, graph.edges):
+        if len(blk) >= 2 and len({v for e in blk for v in e} & tset) >= 2:
+            candidates |= blk
+    if not candidates:
+        raise not_on_ring
     excluded = _adjacent_pairs(targets)
     usable = [e for e in candidates if e not in graph.protected and e not in excluded]
     if not usable:
@@ -550,13 +641,17 @@ def forest_cut(graph: BondGraph, roots: Sequence[int]) -> tuple[tuple[Edge, int]
 def scan_sides(
     graph: BondGraph, kind: Literal["bond", "angle", "dihedral"], atoms: Sequence[int]
 ) -> ScanSides:
-    """The minimal cuts that separate a scan's two sides, and the sides themselves.
+    """The fewest cuts that separate a scan's two sides, and the sides themselves (mission R19).
 
     Ends and pivot: a bond ``(i, j)`` has ends ``i, j`` with the edge ``i-j`` removed; an angle
     ``(i, j, k)`` has ends ``i, k`` with the vertex ``j`` removed; a dihedral ``(i, j, k, l)`` has
-    ends ``j, k`` with the edge ``j-k`` removed. While the ends stay connected the best candidate
-    among the edges of the blocks on the path between them is cut; then every cut that is not
-    needed to keep the ends apart is put back. ``side_a`` is the component of the first end,
+    ends ``j, k`` with the edge ``j-k`` removed. On that graph the blocks on the block-cut-tree
+    path between the ends are each separated on their own: the best usable edge of the block (by
+    the shared ranking key) is cut until the block's entry and exit vertex are apart, then every
+    cut the block does not need is put back. A block that cannot be separated drops out. The
+    surviving set with the fewest cuts wins, ties by the sorted tuple of its cuts' ranking keys,
+    so a usable bridge on the path beats a ring block. A cage block may get an inclusion-minimal
+    set that is not minimum. ``side_a`` is the component of the first end,
     ``side_b`` of the second, and every other atom is fixed. A scan whose atoms land on the wrong
     side raises ``INVALID_SCAN_DEFINITION``.
     """
@@ -586,29 +681,16 @@ def scan_sides(
         current = {e for e in current if scan[1] not in e}
     rank = _Ranking(graph, scan, pivot)
     excluded = _adjacent_pairs(scan)
-    cuts: list[tuple[Edge, int]] = []
-    for _ in range(len(graph.edges) + 1):
-        on_path = _path_block_edges(n, current, end_a, end_b)
-        if on_path is None:
-            break
-        usable = [e for e in on_path if e not in graph.protected and e not in excluded]
-        if not usable:
-            raise _no_cut(
-                "the scan's ends stay connected and every bond between them is protected or "
-                "joins adjacent scan atoms",
-                on_path & graph.protected,
-                on_path & excluded,
-            )
-        best = rank.best(usable)
-        cuts.append((best, rank.tier(best)))
-        current.discard(best)
-
-    kept: list[tuple[Edge, int]] = []
-    for edge, tier in reversed(cuts):  # minimality: put back every cut the ends do not need
-        if end_b in _component(n, current | {edge}, end_a):
-            kept.append((edge, tier))
-        else:
-            current.add(edge)
+    found, path_edges = _fewest_cuts(graph, current, end_a, end_b, excluded, rank)
+    if found is None:
+        raise _no_cut(
+            "the scan's ends stay connected and every bond between them is protected or "
+            "joins adjacent scan atoms",
+            path_edges & graph.protected,
+            path_edges & excluded,
+        )
+    kept = found
+    current -= {e for e, _ in kept}
     side_a = frozenset(_component(n, current, end_a))
     side_b = frozenset(_component(n, current, end_b))
     fixed = frozenset(range(n)) - side_a - side_b

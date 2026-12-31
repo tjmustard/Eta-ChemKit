@@ -21,6 +21,7 @@ from eta_chemkit.geom import (
     xyz_to_zmatrix,
     zmatrix_to_xyz,
 )
+from eta_chemkit import geom as _geom
 from eta_chemkit.geom import alignment as _alignment
 
 pytestmark = pytest.mark.filterwarnings("error")
@@ -59,9 +60,18 @@ def test_geom_package_exports_and_is_not_imported_by_the_top_level():
             "ZMatrixRow",
             "xyz_to_zmatrix",
             "zmatrix_to_xyz",
+            "ScanZMatrix",
+            "RingClosure",
+            "ScanFrame",
+            "build_focused_zmatrix",
+            "build_double_ended_zmatrix",
+            "select_ring_cut_bond",
+            "scan_bond",
+            "scan_angle",
+            "scan_dihedral",
         ]
     )
-    assert len(geom.__all__) == 15
+    assert len(geom.__all__) == 24
     assert geom.__doc__
     code = "import sys, eta_chemkit; print('eta_chemkit.geom' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
@@ -1235,6 +1245,7 @@ _BENT = ChemicalAsset.from_symbols(["C"] * 4, [(0, 1e-6, 0), (1, 0, 0), (2, 0, 0
 _WIDE = ChemicalAsset.from_symbols(
     ["C", "C", "C", "C"], [(1e308, 0, 0), (-1e308, 0, 0), (0, 1e308, 0), (0, 0, 1e308)]
 )
+_OG = ChemicalAsset.from_symbols(["Og", "C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
 _NAN = float("nan")
 _Z = (0, 0, 1)
 _DEGEN = ErrorCode.DEGENERATE_GEOMETRY
@@ -1387,6 +1398,48 @@ _SWEEP = {
                 ]
             ),
         ),
+    ],
+    "build_focused_zmatrix": [
+        (INPUT, lambda mp: _geom.build_focused_zmatrix(None, [0, 1])),
+        (INDEX, lambda mp: _geom.build_focused_zmatrix(_A, [0])),
+        (INDEX, lambda mp: _geom.build_focused_zmatrix(_A, [0, 0])),
+        (ErrorCode.INVALID_BOND, lambda mp: _geom.build_focused_zmatrix(_A, [0, 1], bonds=[(1, 1)])),
+        (_MISSING, lambda mp: _geom.build_focused_zmatrix(_OG, [0, 1])),
+        (_DEGEN, lambda mp: _geom.build_focused_zmatrix(_COINCIDENT, [0, 1])),
+    ],
+    "build_double_ended_zmatrix": [
+        (INPUT, lambda mp: _geom.build_double_ended_zmatrix(None, [0, 1, 2, 3])),
+        (INDEX, lambda mp: _geom.build_double_ended_zmatrix(_A, [0, 1, 2])),
+        (ErrorCode.INVALID_BOND, lambda mp: _geom.build_double_ended_zmatrix(_A, [0, 1, 2, 3], bonds=[(1, 1)])),
+        (_MISSING, lambda mp: _geom.build_double_ended_zmatrix(_OG, [0, 1, 2, 3])),
+        (_DEGEN, lambda mp: _geom.build_double_ended_zmatrix(_COINCIDENT, [0, 1, 2, 3])),
+    ],
+    "select_ring_cut_bond": [
+        (INPUT, lambda mp: _geom.select_ring_cut_bond(None, [0, 1])),
+        (INDEX, lambda mp: _geom.select_ring_cut_bond(_A, [0, 9])),
+        (ErrorCode.INVALID_BOND, lambda mp: _geom.select_ring_cut_bond(_A, [0, 1], bonds=[(2, 2)])),
+        (ErrorCode.NO_CUTTABLE_BOND, lambda mp: _geom.select_ring_cut_bond(_A, [0, 1], bonds=[(0, 1), (1, 2)])),
+    ],
+    "scan_bond": [
+        (INPUT, lambda mp: _geom.scan_bond(None, (0, 1), [1.0])),
+        (INDEX, lambda mp: _geom.scan_bond(_A, (0, 0), [1.0])),
+        (ErrorCode.INVALID_BOND, lambda mp: _geom.scan_bond(_A, (0, 1), [1.0], bonds=[(1, 1)])),
+        (INPUT, lambda mp: _geom.scan_bond(_A, (0, 1), [])),
+        (INPUT, lambda mp: _geom.scan_bond(_A, (0, 1), [1.0], mode="triple")),
+        (_MISSING, lambda mp: _geom.scan_bond(_OG, (0, 1), [1.0])),
+        (_DEGEN, lambda mp: _geom.scan_bond(_COINCIDENT, (0, 1), [1.0], bonds=[(0, 1)])),
+    ],
+    "scan_angle": [
+        (INPUT, lambda mp: _geom.scan_angle(None, (0, 1, 2), [90.0])),
+        (INDEX, lambda mp: _geom.scan_angle(_A, (0, 1), [90.0])),
+        (INPUT, lambda mp: _geom.scan_angle(_A, (0, 1, 2), [0.5], bonds=[(0, 1), (1, 2)])),
+        (_MISSING, lambda mp: _geom.scan_angle(_OG, (0, 1, 2), [90.0])),
+    ],
+    "scan_dihedral": [
+        (INPUT, lambda mp: _geom.scan_dihedral(None, (0, 1, 2, 3), [10.0])),
+        (INDEX, lambda mp: _geom.scan_dihedral(_A, (0, 1, 2, 9), [10.0])),
+        (INPUT, lambda mp: _geom.scan_dihedral(_A, (0, 1, 2, 3), [_NAN], bonds=[(0, 1)])),
+        (_MISSING, lambda mp: _geom.scan_dihedral(_OG, (0, 1, 2, 3), [10.0])),
     ],
     "covalent_radius": [
         (_BADEL, lambda mp: covalent_radius("Xx")),

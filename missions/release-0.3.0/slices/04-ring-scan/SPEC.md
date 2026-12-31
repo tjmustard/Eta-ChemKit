@@ -10,7 +10,7 @@ intent: "Build geom/ring_scan.py: focus-first and double-ended Z-matrix builders
 depends_on: [OPR.0.3.0.2, OPR.0.3.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: ring_scan
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/ring_scan.py, src/eta_chemkit/geom/__init__.py, src/eta_chemkit/geom/_graph.py, tests/test_zmatrix_ring_scan.py, tests/test_geom_transforms.py, tests/test_geom_graph.py, tests/_geometry_builders.py]
@@ -80,13 +80,13 @@ def scan_dihedral(asset, atoms: tuple[int, int, int, int], targets, *, mode="dou
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Amend `_graph.scan_sides` and `select_ring_cut_bond(pivot=)` per item 0; re-pin and add the graph tests; run `tests/test_geom_graph.py` through the host lane before going on.
-- [ ] Add `with_jitter` to `ring_polygon` (item 9).
-- [ ] Write `src/eta_chemkit/geom/ring_scan.py`: models, the two builders, the three scans on a shared private scan core.
-- [ ] Export the nine names; extend the pinned `__all__` test to 24.
-- [ ] Add the builder and scan sections of `tests/test_zmatrix_ring_scan.py` per items 4 and 7-9.
-- [ ] Record the ledger node `ring_scan` (Atomic, `--parent geom`) with edges `ring_scan → zmatrix, graph, transforms, permutations, asset, errors` and its `files`; update the `graph` node's description for the fewest-cut rule if it states the old one; run `hypergraph_updater.py`.
-- [ ] Run the oracle and the whole suite through the host lane; write the proof with the worst deviations and the 2,000-atom time.
+- [x] Amend `_graph.scan_sides` and `select_ring_cut_bond(pivot=)` per item 0; re-pin and add the graph tests; run `tests/test_geom_graph.py` through the host lane before going on.
+- [x] Add `with_jitter` to `ring_polygon` (item 9).
+- [x] Write `src/eta_chemkit/geom/ring_scan.py`: models, the two builders, the three scans on a shared private scan core.
+- [x] Export the nine names; extend the pinned `__all__` test to 24.
+- [x] Add the builder and scan sections of `tests/test_zmatrix_ring_scan.py` per items 4 and 7-9.
+- [x] Record the ledger node `ring_scan` (Atomic, `--parent geom`) with edges `ring_scan → zmatrix, graph, transforms, permutations, asset, errors` and its `files`; update the `graph` node's description for the fewest-cut rule if it states the old one; run `hypergraph_updater.py`.
+- [x] Run the oracle and the whole suite through the host lane; write the proof with the worst deviations and the 2,000-atom time.
 
 ## 4. The Negative Space (Constraints)
 

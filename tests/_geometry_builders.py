@@ -539,8 +539,11 @@ FIXTURES: dict[str, Callable[[], Fixture]] = {
 }
 
 
-def ring_polygon(n: int, symbol: str = "C") -> Fixture:
-    """A planar regular ``n``-gon of ``symbol`` atoms (heavy atoms only), ring order ``0..n-1``."""
+def ring_polygon(n: int, symbol: str = "C", with_jitter: bool = True) -> Fixture:
+    """A planar regular ``n``-gon of ``symbol`` atoms (heavy atoms only), ring order ``0..n-1``.
+
+    ``with_jitter=False`` leaves the ring exactly planar (mission R20), for the large-n dihedral check.
+    """
     if n < 3:
         raise ValueError("a ring needs at least 3 atoms")
     radius = CC / (2.0 * math.sin(math.pi / n))
@@ -550,7 +553,7 @@ def ring_polygon(n: int, symbol: str = "C") -> Fixture:
         mol.add(symbol, (radius * math.cos(angle), radius * math.sin(angle), 0.0))
     for k in range(n):
         mol.bond(k, (k + 1) % n, CC)
-    return _finish(f"ring_polygon_{n}_{symbol}", mol, range(n))
+    return _finish(f"ring_polygon_{n}_{symbol}", mol, range(n), with_jitter=with_jitter)
 
 
 def chain(n: int, symbol: str = "C") -> Fixture:

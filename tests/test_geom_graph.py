@@ -269,8 +269,11 @@ def test_module_uses_no_recursion_or_banned_imports():
         assert func.name not in calls, f"{func.name} calls itself"
 
 
-def test_graph_module_is_not_exported_from_geom():
-    assert "select_ring_cut_bond" not in geom.__all__
+def test_only_the_selector_of_the_graph_module_is_exported_from_geom():
+    from eta_chemkit.geom import ring_scan
+
+    assert geom.select_ring_cut_bond is g.select_ring_cut_bond is ring_scan.select_ring_cut_bond
+    assert "select_ring_cut_bond" in geom.__all__
     assert not any("graph" in name.lower() for name in geom.__all__)
 
 
@@ -415,19 +418,20 @@ def test_ranking_prefers_distance_then_the_smaller_pair():
     assert (cut2.i, cut2.j) == (0, 2)
 
 
-def test_select_with_pivot_returns_the_first_cut_of_the_scan_loop():
+def test_select_with_pivot_returns_the_smallest_key_cut_of_the_fewest_cut_set():
     # Fused rings 0-1-2-3-4-5 and 0-5-6-7-8 share the bond (0,5). With the pivot (2,3) removed the
-    # block-cut-tree path from 2 to 3 runs through ring B's block, so ring B's bonds are candidates
-    # and the farthest one, (6,7), is the loop's first cut. It alone does not separate the pivot's
-    # atoms (the shared bond (0,5) still joins them); ``scan_sides`` goes on cutting until they are
-    # apart. ``select_ring_cut_bond`` returns the first cut, as the slice says.
+    # block-cut-tree path from 2 to 3 runs bridge (1,2), bridge (0,1), ring B's block (0..8 via
+    # 0,5), bridge (4,5), bridge (3,4). The scan atoms (1,2,3,4) exclude (1,2) and (3,4); the two
+    # usable bridges (0,1) and (4,5) each separate the ends alone (one cut), ring B needs two, so
+    # the fewest-cut set is one bridge and the smaller key (0,1) wins (mission R19).
     edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (0, 5), (5, 6), (6, 7), (7, 8), (0, 8)]
     asset, graph = graph_only("C C C C C C C C C", edges)
     cut = g.select_ring_cut_bond(asset, (1, 2, 3, 4), bonds=graph.edges, pivot=(2, 3))
-    assert (cut.i, cut.j) == (6, 7)
+    assert (cut.i, cut.j) == (0, 1)
     sides = g.scan_sides(graph, "dihedral", (1, 2, 3, 4))
-    assert sides.cuts == (((0, 5), 0), ((6, 7), 0))  # both needed once the greedy order is fixed
+    assert sides.cuts == (((0, 1), 0),)
     check_minimal(sides)
+    assert not any(e in {(5, 6), (6, 7), (7, 8), (0, 8), (0, 5)} for e, _ in sides.cuts)
     # a pivot outside every ring's block path leaves only the bridges it lies between as candidates
     chain_asset, chain_graph = graph_only("C C C C", [(0, 1), (1, 2), (2, 3), (0, 3)])
     around = g.select_ring_cut_bond(chain_asset, (0, 1), bonds=chain_graph.edges, pivot=(0, 1))
@@ -660,10 +664,10 @@ def test_scan_sides_trans_decalin_cut_sets_are_pinned():
     fused = g.scan_sides(graph, "dihedral", (1, 0, 5, 4))
     assert fused.cuts == (((2, 3), 0), ((7, 8), 0))
     check_minimal(fused)
-    # a pivot in ring B: the only bond that touches no scan atom is the fusion bond, so the loop
-    # cuts it first and then has to open ring A as well (the rule of mission R3, pinned as it is)
+    # a pivot in ring B: ring A hangs on the fusion bond and is not on the path, so one cut in ring
+    # B separates the ends (mission R19); the old loop cut (0, 5) and then opened ring A as well
     other = g.scan_sides(graph, "dihedral", (6, 7, 8, 9))
-    assert other.cuts == (((0, 5), 0), ((2, 3), 0))
+    assert other.cuts == (((0, 9), 0),)
     check_minimal(other)
 
 
@@ -731,3 +735,38 @@ def test_scan_sides_minimality_on_every_ring_fixture():
             sides = g.scan_sides(graph, kind, atoms)
             check_minimal(sides)
             assert len(sides.side_a) + len(sides.side_b) + len(sides.fixed) == graph.n, (name, kind)
+
+
+def test_no_scan_cuts_a_ring_block_when_a_usable_bridge_separates_the_ends():
+    ring_a = {(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (0, 5)}
+    ring_b = {(0, 9), (5, 6), (6, 7), (7, 8), (8, 9)}
+    fx = FIXTURES["trans_decalin"]()
+    graph = fixture_graph(fx)
+    # decalin ring-B dihedral: ring A is a block on the path but ring-B bridges separate the ends
+    sides = g.scan_sides(graph, "dihedral", (6, 7, 8, 9))
+    assert len(sides.cuts) == 1 and sides.cuts[0][0] in ring_b
+    assert not {e for e, _ in sides.cuts} & ring_a
+    # the same for the ring-A dihedral: the cut stays in ring A's own path, never both rings
+    assert len(g.scan_sides(graph, "dihedral", (0, 1, 2, 3)).cuts) == 1
+    # the fused 6+5 graph: a usable bridge on the path wins over ring B's block
+    edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (0, 5), (5, 6), (6, 7), (7, 8), (0, 8)]
+    asset, fused = graph_only("C C C C C C C C C", edges)
+    fused_sides = g.scan_sides(fused, "dihedral", (1, 2, 3, 4))
+    assert len(fused_sides.cuts) == 1
+    assert fused_sides.cuts[0][0] in {(0, 1), (4, 5)}
+
+
+def test_a_ring_block_is_cut_when_the_only_bridges_on_the_path_are_excluded_or_protected():
+    # norbornane (0,1,2,3): no usable bridge separates the ends, so a ring block is cut (two cuts)
+    nor = FIXTURES["norbornane"]()
+    sides = g.scan_sides(fixture_graph(nor), "dihedral", (0, 1, 2, 3))
+    assert sides.cuts == (((0, 6), 0), ((4, 5), 0))
+    # the fused 6+5 graph with both usable bridges protected: ring B (or ring A) block is cut
+    edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (0, 5), (5, 6), (6, 7), (7, 8), (0, 8)]
+    asset, graph = graph_only("C C C C C C C C C", edges)
+    protected = frozenset({(0, 1), (4, 5)})
+    guarded = g.build_graph(asset, edges, protected)
+    cut_set = g.scan_sides(guarded, "dihedral", (1, 2, 3, 4))
+    assert cut_set.cuts and all(e not in protected for e, _ in cut_set.cuts)
+    assert len(cut_set.cuts) == 2
+    check_minimal(cut_set)
