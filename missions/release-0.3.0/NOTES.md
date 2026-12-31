@@ -19,8 +19,9 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2026-12-31 [lead] (agent:orch-lead, slice OPR.0.3.0.3) Builder self-reported about six direct pytest runs outside the host lane while iterating (each under 1 s). All cited results came from lane jobs chemkit-03-targeted1/full1 (heavy-job.log 06:20:53Z, 06:20:57Z, exit 0). The same breach happened in release-0.2.0 slice 03; builder briefs now state the lane command up front. anchors: none
 - 2026-12-31 [lead] (agent:orch-lead, slice OPR.0.3.0.4) Audit 04 found that the R19 fewest-cut path is about 500x slower on one 5000-atom ring block (ring_polygon(5000): scan_sides 10.3 s, select_ring_cut_bond 10.1 s; slice 03 had 0.018 s and 0.052 s). It is likely quadratic in the size of a single ring block. Lead ruling: not a v0.3.0 blocker. Real ring blocks are small, chain(5000) is unchanged, and R10 sets no time budget. The scribe states it as a known limitation in the docs and CHANGELOG. A faster cut search is a candidate for a later release. anchors: none
 - 2026-12-31 [field-note] (agent:hyper-execute, slice OPR.0.3.0.5) The generator drops pyscf_sn2_ts because eta-tsopt SOURCES.yml has no entry covering tests/fixtures/pyscf_sn2/ts.xyz (tests/data/** only); protected_bonds is null for every kept candidate because naming them needs a sibling record outside the four-path allow-list. anchors: none
+- 2026-12-31 [lead] (agent:orch-lead, slice unknown) Replan 1 (e85dc6a, before slice 04): R19 fewest-cut selector after audit 03 found extra cuts on fused rings; R20 unjittered large-n ring after audit 02 found a near-collinear bend. Mission-close lint needs the bare '- replans: <int>' line, so the reason lives here. anchors: none
 
 ## Lore capture
 
-- replans: 1 (e85dc6a, before slice 04: R19 fewest-cut selector after audit 03 found extra cuts on fused rings; R20 unjittered large-n ring after audit 02 found a near-collinear bend)
+- replans: 1
 - stories: STORY-0001
