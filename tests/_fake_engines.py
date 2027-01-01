@@ -137,3 +137,61 @@ class FakeEngine(RunnerContract):
 
     def _extra_env(self) -> Mapping[str, str]:
         return self._env
+
+
+# ---- xtb fakes (slice 03) ---------------------------------------------------------------
+# The marker lines are the ones xtb's documentation shows (cited in xtb_runner's docstring); the
+# numbers are the project's own. Nothing here is captured xtb output.
+
+XTB_BANNER = "* xtb version 6.0.0 (0000000) compiled by 'fake@fake' on 2000-01-01"
+XTB_CONVERGED = "*** GEOMETRY OPTIMIZATION CONVERGED AFTER 7 ITERATIONS ***"
+XTB_FAILED = "*** FAILED TO CONVERGE GEOMETRY OPTIMIZATION IN 500 ITERATIONS ***"
+XTB_ENERGY = -5.25
+XTB_SCF_WARNING = "SCF not converged in this step, continuing"
+
+
+def xtb_energy_box(energy: float = XTB_ENERGY) -> str:
+    return f"| TOTAL ENERGY {energy:22.12f} Eh   |\n| GRADIENT NORM 0.000100000000 Eh/a |\n"
+
+
+def xtb_fake(
+    asset: ChemicalAsset,
+    case: str = "converged",
+    *,
+    shift: float = 0.01,
+    exit_code: int = 0,
+    files: Mapping[str, str] | None = None,
+) -> str:
+    """Body of a fake xtb for ``case``: converged, max_line, max_file, no_signal, both,
+    transient, no_xyz, no_energy, bad_order."""
+    moved = ChemicalAsset.from_symbols(
+        asset.symbols,
+        [(x + shift, y, z) for x, y, z in asset.coords],
+        charge=asset.charge,
+        multiplicity=asset.multiplicity,
+    )
+    xyz = write_xyz(moved)
+    if case == "bad_order":
+        swapped = ChemicalAsset.from_symbols(
+            list(reversed(asset.symbols)),
+            list(reversed([tuple(c) for c in asset.coords])),
+            charge=asset.charge,
+            multiplicity=asset.multiplicity,
+        )
+        xyz = write_xyz(swapped)
+    out: dict[str, str] = {}
+    text = XTB_BANNER + "\n"
+    if case == "transient":
+        text += XTB_SCF_WARNING + "\n"
+    if case in ("converged", "transient", "both", "no_xyz", "bad_order"):
+        text += XTB_CONVERGED + "\n"
+    if case in ("max_line", "both"):
+        text += XTB_FAILED + "\n"
+    if case != "no_energy":
+        text += xtb_energy_box()
+    if case not in ("no_xyz", "max_line", "max_file", "no_signal"):
+        out["xtbopt.xyz"] = xyz
+    if case == "max_file":
+        out["NOT_CONVERGED"] = ""
+    out.update(files or {})
+    return fake_body(None, stdout=text, files=out, exit_code=exit_code, probe=XTB_BANNER)

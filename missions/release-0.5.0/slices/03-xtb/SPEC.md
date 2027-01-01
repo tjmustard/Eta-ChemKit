@@ -10,7 +10,7 @@ intent: "Build XtbRunner for energy, gradient, opt and hess with the argv pinned
 depends_on: [OPR.0.5.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: runners
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/runners/xtb_runner.py, src/eta_chemkit/runners/__init__.py, tests/_fake_engines.py, tests/test_runners.py]
@@ -46,11 +46,11 @@ US3, US5, US8
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Licence read, then the docs; write the per-task table with citations into the proof first.
-- [ ] Fakes and failing tests; record which fail through the lane.
-- [ ] `XtbRunner`: arguments, job, argv and probe (items 2-3).
-- [ ] Parser and per-task outcomes (items 4-5).
-- [ ] Parts 1-3 and the licence gate through the lane; ledger (`runners`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
+- [x] Licence read, then the docs; write the per-task table with citations into the proof first.
+- [x] Fakes and failing tests; record which fail through the lane.
+- [x] `XtbRunner`: arguments, job, argv and probe (items 2-3).
+- [x] Parser and per-task outcomes (items 4-5).
+- [x] Parts 1-3 and the licence gate through the lane; ledger (`runners`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
 
 **Operating notes.** Every test through the host lane. Proof items through `hyper_spec.py proof`. Explicit paths only.
 
@@ -64,10 +64,10 @@ US3, US5, US8
 
 ## Proof contract
 
-- [ ] xtb's licence record and the cited documentation pages (URL and version) are in the proof, with the per-task table.
-- [ ] The new tests fail first (recorded); then `uv run pytest tests/test_runners.py -q`, parts 1-3 and the licence gate exit 0 through the lane.
-- [ ] US8: each task's argv is exact, and its values come from the documented files.
-- [ ] US5 and US3: every status the table names is hit by a fake; no fake without the success signal is `CONVERGED`; the missing-executable and timeout checks pass for xtb.
+- [x] xtb's licence record and the cited documentation pages (URL and version) are in the proof, with the per-task table.
+- [x] The new tests fail first (recorded); then `uv run pytest tests/test_runners.py -q`, parts 1-3 and the licence gate exit 0 through the lane.
+- [x] US8: each task's argv is exact, and its values come from the documented files.
+- [x] US5 and US3: every status the table names is hit by a fake; no fake without the success signal is `CONVERGED`; the missing-executable and timeout checks pass for xtb.
 
 ## Source material
 
