@@ -1,0 +1,1 @@
+Decision (lead ruling Q-B = A under TJ's standing rule; release-0.7.1): the dev dependency group pins `pytest>=8`, so the lowest-direct floor env (ADR-0004) resolves pytest 8.0.0 from the repository as is, with no scratch edit. Dev only; nothing a user installs changes; `uv.lock`'s resolved versions do not move.

@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 48
+  ADR: 52
   STORY: 4
   CANON: 0
 nodes:
@@ -2143,3 +2143,164 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.7.0
+- id: ADR-0049
+  type: decision
+  title: Serialise CalculationRecord.settings values by runtime type in records.py;
+    keep the pydantic>=2.6 floor
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0049-serialise-calculationrecord-settings-values-by-runtime-type.md
+  content_sha256: 49a282f7b423cd515edabb691c31e9d3c7302b7414ca8d940fb65595fc4e81b0
+  anchors:
+    components:
+    - logging
+    files:
+    - src/eta_chemkit/logging/records.py
+    - tests/test_records.py
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to:
+  - ADR-0004
+  - ADR-0035
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T13:55:51+00:00'
+    source: OPR.0.7.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T13:55:51+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.1
+- id: ADR-0050
+  type: decision
+  title: Dev pytest>=8 so the lowest-direct floor env builds from the repo as is
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0050-dev-pytest-8-so-the-lowest-direct-floor-env-builds-from-the.md
+  content_sha256: fcf47f29e783c68fadc4105ae508eb1bf5c25bf91c71d9fae0e5ced42b5da1ee
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - pyproject.toml
+    - uv.lock
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to:
+  - ADR-0004
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T13:55:52+00:00'
+    source: OPR.0.7.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T13:55:52+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.1
+- id: ADR-0051
+  type: decision
+  title: v0.7.1 point release fixes only the settings bool; read_xyz line quoting
+    and the pre-help message wait
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0051-v0-7-1-point-release-fixes-only-the-settings-bool-read-xyz-l.md
+  content_sha256: 89ab3b5f6c7b5bcc08378f01a47f12b1f1be7f6c191d29de2f7e269eb87b068a
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - CHANGELOG.md
+    - docs/Living_Master_Plan.md
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T13:55:52+00:00'
+    source: OPR.0.7.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T13:55:52+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.1
+- id: ADR-0052
+  type: decision
+  title: Byte-identity oracles against an old release prove their own provenance and
+    carry a must-differ control
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0052-byte-identity-oracles-against-an-old-release-prove-their-own.md
+  content_sha256: e04a4a13f6b3c8f320e00845a191066cd68b3cd2b29d8e4e5665993ddf1b7eb1
+  anchors:
+    components:
+    - logging
+    files:
+    - tests/test_records.py
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T13:55:52+00:00'
+    source: OPR.0.7.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T13:55:52+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.1
