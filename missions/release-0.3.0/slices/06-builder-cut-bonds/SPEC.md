@@ -10,7 +10,7 @@ intent: "Make build_focused_zmatrix and build_double_ended_zmatrix report as cut
 depends_on: [OPR.0.3.0.4, OPR.0.3.0.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: ring_scan
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/ring_scan.py, src/eta_chemkit/geom/_graph.py, tests/test_zmatrix_ring_scan.py, tests/test_geom_graph.py, CHANGELOG.md]
@@ -56,13 +56,13 @@ Terms. A row **holds** the pair `(atom_idx, bond_ref)` (both mapped back to orig
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write tests 0a-0f; run them through the host lane on the unchanged code; record the failures in the proof.
-- [ ] Amend `_graph.forest_cut` (item 1) and its docstring.
-- [ ] Pass `(i, j, k, l)` to `forest_cut` in `build_double_ended_zmatrix` (item 2).
-- [ ] Compute `cut_bonds` from the rows in both builders (item 4); add the equality test.
-- [ ] Update the docstrings (item 5) and the CHANGELOG bullet (item 7).
-- [ ] Run the oracle, then the whole suite, through the host lane; handle moved pins per item 6.
-- [ ] Ledger check and `hypergraph_updater.py` (item 8); write the proof.
+- [x] Write tests 0a-0f; run them through the host lane on the unchanged code; record the failures in the proof.
+- [x] Amend `_graph.forest_cut` (item 1) and its docstring.
+- [x] Pass `(i, j, k, l)` to `forest_cut` in `build_double_ended_zmatrix` (item 2).
+- [x] Compute `cut_bonds` from the rows in both builders (item 4); add the equality test.
+- [x] Update the docstrings (item 5) and the CHANGELOG bullet (item 7).
+- [x] Run the oracle, then the whole suite, through the host lane; handle moved pins per item 6.
+- [x] Ledger check and `hypergraph_updater.py` (item 8); write the proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -76,12 +76,12 @@ Terms. A row **holds** the pair `(atom_idx, bond_ref)` (both mapped back to orig
 
 ## Proof contract
 
-- [ ] Tests 0a, 0b and 0d fail on the unchanged code through the host lane (job name and the failing assertions recorded).
-- [ ] After the fix, `uv run pytest tests/test_zmatrix_ring_scan.py tests/test_geom_graph.py -q` and `uv run pytest -q` exit 0 through the host lane; counts recorded.
-- [ ] The H1 case gives `((0, 5),)` with `(4, 5)` held; the M1 case gives `((0, 1), (0, 5), (2, 3))`; `forest_cut` on cyclohexane with roots `(0, 2, 4)` gives the pinned cutting order.
-- [ ] Over every ring fixture, both builders, each ring bond protected in turn and the TS-like fixture: `cut_bonds` equals the unheld set and the forest cuts, no protected bond is unheld, and the number of successful cases per fixture is recorded.
-- [ ] Every moved pin is listed with its old and new value; no pin outside item 6 moved.
-- [ ] The CHANGELOG `[0.3.0]` `ring_scan` bullet states the builders' `cut_bonds` rule; `git diff` shows no other CHANGELOG or README change.
+- [x] Tests 0a, 0b and 0d fail on the unchanged code through the host lane (job name and the failing assertions recorded).
+- [x] After the fix, `uv run pytest tests/test_zmatrix_ring_scan.py tests/test_geom_graph.py -q` and `uv run pytest -q` exit 0 through the host lane; counts recorded.
+- [x] The H1 case gives `((0, 5),)` with `(4, 5)` held; the M1 case gives `((0, 1), (0, 5), (2, 3))`; `forest_cut` on cyclohexane with roots `(0, 2, 4)` gives the pinned cutting order.
+- [x] Over every ring fixture, both builders, each ring bond protected in turn and the TS-like fixture: `cut_bonds` equals the unheld set and the forest cuts, no protected bond is unheld, and the number of successful cases per fixture is recorded.
+- [x] Every moved pin is listed with its old and new value; no pin outside item 6 moved.
+- [x] The CHANGELOG `[0.3.0]` `ring_scan` bullet states the builders' `cut_bonds` rule; `git diff` shows no other CHANGELOG or README change.
 
 ## Source material
 

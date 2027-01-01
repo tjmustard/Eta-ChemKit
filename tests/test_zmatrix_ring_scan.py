@@ -783,6 +783,127 @@ def test_builder_with_every_ring_bond_protected_raises_no_cuttable_bond():
     assert info.value.payload.error_code == NOCUT
 
 
+# ---- builders' cut_bonds are the bonds no row holds (slice 06, mission R21) ------------------------
+
+
+def _unheld(res: ScanZMatrix, graph) -> list[tuple[int, int]]:
+    """Edges of ``graph`` (original numbering) that no row holds as ``(atom_idx, bond_ref)``."""
+    orig = res.permutation.work_to_orig
+    held = {
+        (min(int(orig[r.atom_idx]), int(orig[r.bond_ref])), max(int(orig[r.atom_idx]), int(orig[r.bond_ref])))
+        for r in res.rows
+        if r.bond_ref is not None
+    }
+    return sorted(e for e in graph.edges if e not in held)
+
+
+def _held(res: ScanZMatrix) -> set[tuple[int, int]]:
+    orig = res.permutation.work_to_orig
+    out = set()
+    for r in res.rows:
+        if r.bond_ref is not None:
+            a, b = int(orig[r.atom_idx]), int(orig[r.bond_ref])
+            out.add((min(a, b), max(a, b)))
+    return out
+
+
+def _cut_pairs(res: ScanZMatrix) -> list[tuple[int, int]]:
+    return [(b.i, b.j) for b in res.cut_bonds]
+
+
+def _round_trip(res: ScanZMatrix, asset: ChemicalAsset) -> float:
+    back = res.permutation.invert(zmatrix_to_xyz(res.rows))
+    _, result = kabsch_align(back, asset)
+    return max(result.rmsd, result.max_deviation)
+
+
+def test_h1_double_ended_and_focused_hold_the_protected_bond_and_report_the_open_one():
+    fx = FIXTURES["cyclohexane"]()
+    graph = graphs.build_graph(fx.asset, bonds=fx.bonds, protected_bonds=[(4, 5)])
+    for build in (build_double_ended_zmatrix, build_focused_zmatrix):
+        res = build(fx.asset, (0, 1, 2, 3), bonds=fx.bonds, protected_bonds=[(4, 5)])
+        assert _cut_pairs(res) == [(0, 5)]
+        assert _cut_pairs(res) == _unheld(res, graph)
+        assert (4, 5) in _held(res)
+
+
+def test_m1_focused_non_adjacent_focus_reports_every_unheld_bond():
+    fx = FIXTURES["cyclohexane"]()
+    graph = graphs.build_graph(fx.asset, bonds=fx.bonds)
+    res = build_focused_zmatrix(fx.asset, (0, 2, 4), bonds=fx.bonds)
+    assert _cut_pairs(res) == [(0, 1), (0, 5), (2, 3)]
+    assert _cut_pairs(res) == _unheld(res, graph)
+    assert _round_trip(res, fx.asset) < 1e-6
+
+
+def test_non_bonded_centre_pairs_count_as_joined():
+    fx = FIXTURES["cyclohexane"]()
+    graph = graphs.build_graph(fx.asset, bonds=fx.bonds)
+    res = build_double_ended_zmatrix(fx.asset, (0, 2, 3, 5), bonds=fx.bonds)
+    assert _cut_pairs(res) == _unheld(res, graph)
+    assert len(res.cut_bonds) == 3  # the cycle count of G plus the two virtual pairs
+    assert _round_trip(res, fx.asset) < 1e-6
+
+
+def test_a_protected_bond_the_chain_would_leave_open_raises_no_cuttable_bond():
+    asset = ChemicalAsset.from_symbols(
+        ["C", "C", "C"], [(0.0, 0.0, 0.0), (1.5, 0.0, 0.0), (2.0, 1.4, 0.0)]
+    )
+    with pytest.raises(ChemKitError) as info:
+        build_focused_zmatrix(
+            asset, (0, 2), bonds=[(0, 1), (1, 2)], protected_bonds=[(0, 1), (1, 2)]
+        )
+    payload = info.value.payload
+    assert payload.error_code == NOCUT
+    assert "protected bonds: (0, 1), (1, 2)" in payload.suggested_fix
+    assert "(adjacent target atoms): (0, 2)" in payload.suggested_fix
+
+
+def _property_cases():
+    cases = []
+    for name, build in FIXTURES.items():
+        fx = build()
+        if not fx.ring_atoms:
+            continue
+        protections = [[]] + [[e] for e in ring_bond_list(fx)]
+        if name == "ts_like_diels_alder":
+            protections = [list(fx.protected)]
+        cases.append((name, protections))
+    return cases
+
+
+def test_builders_report_exactly_the_unheld_bonds_over_the_ring_fixtures():
+    successes: dict[str, int] = {}
+    skipped: list[tuple[str, str]] = []
+    for name, protections in _property_cases():
+        fx = FIXTURES[name]()
+        roots = tuple(fx.ring_atoms[:4])
+        successes.setdefault(name, 0)
+        for protected in protections:
+            graph = graphs.build_graph(fx.asset, bonds=fx.bonds, protected_bonds=protected)
+            for build in (build_focused_zmatrix, build_double_ended_zmatrix):
+                try:
+                    res = build(fx.asset, roots, bonds=fx.bonds, protected_bonds=protected)
+                except ChemKitError as exc:
+                    code = exc.payload.error_code
+                    if code == DEGEN and build is build_double_ended_zmatrix:
+                        skipped.append((name, "double_ended"))
+                        continue
+                    assert code == NOCUT, (name, protected, build.__name__, exc)
+                    continue
+                successes[name] += 1
+                assert _cut_pairs(res) == _unheld(res, graph), (name, protected, build.__name__)
+                assert set(_cut_pairs(res)) == {
+                    e for e, _ in graphs.forest_cut(graph, roots)
+                }, (name, protected, build.__name__)
+                assert set(map(tuple, map(sorted, protected))) <= _held(res)
+                assert not set(_cut_pairs(res)) & graph.protected
+                if not protected:
+                    assert _round_trip(res, fx.asset) < 1e-6, (name, build.__name__)
+    assert all(count >= 1 for count in successes.values()), successes
+    print("successes", successes, "skipped", skipped)  # noqa: T201 - recorded in the proof
+
+
 # ---- scans (items 5 and 7) --------------------------------------------------------------------
 
 

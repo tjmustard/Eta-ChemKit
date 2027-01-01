@@ -594,9 +594,20 @@ def test_forest_cut_pinned_results():
     assert g.forest_cut(fixture_graph(cyc), (0, 1, 2, 3)) == (((4, 5), 0),)
     nor = FIXTURES["norbornane"]()
     assert g.forest_cut(fixture_graph(nor), (0, 1, 2, 3)) == (((4, 5), 0), ((0, 6), 0))
-    for name in ("n_hexane", "dimethylbutane_22"):
-        fx = FIXTURES[name]()
-        assert g.forest_cut(fixture_graph(fx), (0, 1, 2, 3)) == ()
+    hexane = FIXTURES["n_hexane"]()
+    assert g.forest_cut(fixture_graph(hexane), (0, 1, 2, 3)) == ()
+    # moved () -> two cuts by mission R21 (lead ruling, release-0.3.0 NOTES.md, 2027-01-01): atoms 0,
+    # 1, 2 are methyls on atom 3, so the chain pairs (0, 1) and (1, 2) are virtual edges and close
+    # two cycles; the root rows hold (0, 1), (1, 2), (2, 3), so (0, 3) and (1, 3) are the unheld bonds
+    dmb = FIXTURES["dimethylbutane_22"]()
+    assert g.forest_cut(fixture_graph(dmb), (0, 1, 2, 3)) == (((0, 3), 0), ((1, 3), 0))
+
+
+def test_forest_cut_joins_non_adjacent_roots_with_virtual_edges():
+    cyc = FIXTURES["cyclohexane"]()
+    assert g.forest_cut(fixture_graph(cyc), (0, 2, 4)) == (((0, 1), 0), ((0, 5), 0), ((2, 3), 0))
+    # bonded consecutive roots: unchanged (the pins above and below stand)
+    assert g.forest_cut(fixture_graph(cyc), (0, 1, 2, 3)) == (((4, 5), 0),)
 
 
 def test_forest_cut_leaves_a_forest_on_every_fixture():

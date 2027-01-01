@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: red 6 failed on d883819 src; green 1186 passed/2 skipped exit 0; one lead-ruled pin moved
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

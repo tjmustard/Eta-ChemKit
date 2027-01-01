@@ -2,8 +2,9 @@
 
 **Builders.** ``build_focused_zmatrix`` and ``build_double_ended_zmatrix`` turn the bond graph
 ``G`` into a spanning forest that keeps every protected bond (``forest_cut``) and write one
-Z-matrix row per atom in work numbering. Their ``cut_bonds`` are every ring opening the builder
-needed to get a tree (original numbering, sorted); no protected bond is ever among them.
+Z-matrix row per atom in work numbering. Their ``cut_bonds`` are the bonds of ``G`` that no row
+holds (original numbering, sorted); no protected bond is ever among them. Non-bonded focus or
+centre atoms count as joined, so they can open more bonds than ``G``'s own cycles.
 
 **Scans.** ``scan_bond``, ``scan_angle`` and ``scan_dihedral`` move rigid sides: ``G``, the cuts
 and the sides come from ``scan_sides`` once, on the input, and no frame re-infers bonds. A scan's
@@ -87,8 +88,9 @@ class ScanZMatrix(FrozenModel):
     """A builder's result: rows in work numbering, the permutation and the ring openings.
 
     ``rows`` hold work indices (``atom_idx`` and every reference); ``permutation`` maps original
-    to work numbering. ``cut_bonds`` (original numbering, sorted by ``(i, j)``) are every ring
-    opening the builder needed for a spanning tree; none is protected. ``focus`` is in original
+    to work numbering. ``cut_bonds`` (original numbering, sorted by ``(i, j)``) are the bonds of
+    ``G`` that no row holds, so every ring bond the rows leave open (non-bonded focus or centre
+    atoms count as joined, so they can open more bonds than ``G``'s cycles); none is protected. ``focus`` is in original
     numbering (the builder's ``focus``, or ``(i, j, k, l)`` of the double-ended builder).
     """
 
@@ -328,11 +330,17 @@ def _tree(graph: BondGraph, cuts: Sequence[tuple[Edge, int]]) -> dict[int, list[
 def _finish_builder(
     place: _Placement,
     permutation: IndexPermutation,
-    cuts: Sequence[tuple[Edge, int]],
+    graph: BondGraph,
+    *,
     focus: tuple[int, ...],
     kind: Literal["focused", "double_ended"],
 ) -> ScanZMatrix:
+    """Rows in work numbering; ``cut_bonds`` are the edges of ``G`` that no row holds."""
     w = permutation.orig_to_work
+    held = {
+        (min(a, p[0]), max(a, p[0])) for a, p in place.refs.items() if p[0] is not None
+    }
+    unheld = sorted(e for e in graph.edges if e not in held)
 
     def conv(v: int | None) -> int | None:
         return None if v is None else int(w[v])
@@ -355,7 +363,7 @@ def _finish_builder(
     return ScanZMatrix(
         rows=tuple(rows),
         permutation=permutation,
-        cut_bonds=tuple(Bond(i=i, j=j) for (i, j), _ in sorted(cuts)),
+        cut_bonds=tuple(Bond(i=i, j=j) for i, j in unheld),
         focus=focus,
         kind=kind,
     )
@@ -377,8 +385,9 @@ def build_focused_zmatrix(
     other atoms follow breadth-first over the spanning forest of ``G`` (the bond graph minus
     ``forest_cut``) from every focus atom, ordered by ``(layer, parent row, original index)``;
     a component with no focus atom is attached to the nearest placed atom as a geometric
-    reference only. ``cut_bonds`` is every ring opening the builder needed (no protected bond is
-    ever one); the rows reproduce the input geometry, ring closures included, up to the cut bonds
+    reference only. ``cut_bonds`` are the bonds of ``G`` that no row holds (no protected bond is
+    ever one; non-bonded consecutive focus atoms count as joined and can open more bonds than
+    ``G``'s cycles); the rows reproduce the input geometry, ring closures included, up to the cut bonds
     themselves, which no row enforces. Fault order: asset, ``focus``, ``bonds`` and
     ``protected_bonds``, ``MISSING_ELEMENT_DATA``, ``DEGENERATE_GEOMETRY``, ``NO_CUTTABLE_BOND``.
     """
@@ -431,7 +440,7 @@ def build_focused_zmatrix(
         cuts = forest_cut(graph, chosen)
         place.fill(chosen, _tree(graph, cuts))
     permutation = IndexPermutation.from_front_focus(n, chosen)
-    return _finish_builder(place, permutation, cuts, chosen, "focused")
+    return _finish_builder(place, permutation, graph, focus=chosen, kind="focused")
 
 
 def build_double_ended_zmatrix(
@@ -447,8 +456,9 @@ def build_double_ended_zmatrix(
     ``k`` (bond ``j``); ``i`` (bond ``j``, angle ``k``); ``l`` (bond ``k``, angle ``j``, dihedral
     ``i``), so the ``l`` row's dihedral is ``measure_dihedral(i, j, k, l)``; a degenerate one
     raises ``DEGENERATE_GEOMETRY``. The other atoms follow as in ``build_focused_zmatrix`` from
-    the four roots. ``cut_bonds`` is every ring opening the builder needed; ``focus`` is
-    ``(i, j, k, l)``. Fault order as ``build_focused_zmatrix``.
+    the four roots. ``cut_bonds`` are the bonds of ``G`` that no row holds (never a protected
+    bond; the chain pairs ``(i, j)``, ``(j, k)`` and ``(k, l)`` are held by the root rows, so a
+    non-bonded one counts as joined); ``focus`` is ``(i, j, k, l)``. Fault order as ``build_focused_zmatrix``.
     """
     asset = as_asset(asset, name="asset")
     n = asset.n_atoms
@@ -475,13 +485,13 @@ def build_double_ended_zmatrix(
         angle_l = _angle_deg(xyz[l] - xyz[k], xyz[j] - xyz[k])
         place.add(l, (k, j, i), (arm(l, k), angle_l, dihedral))
         roots = (j, k, i, l)
-        cuts = forest_cut(graph, roots)
+        cuts = forest_cut(graph, (i, j, k, l))  # chain pairs (i,j), (j,k), (k,l): the root rows
         place.fill(roots, _tree(graph, cuts))
     mapping = {j: 0, k: 1, i: 2, l: 3}
     rest = [v for v in range(n) if v not in mapping]
     mapping.update({v: 4 + r for r, v in enumerate(rest)})
     permutation = IndexPermutation.from_mapping(mapping)
-    return _finish_builder(place, permutation, cuts, (i, j, k, l), "double_ended")
+    return _finish_builder(place, permutation, graph, focus=(i, j, k, l), kind="double_ended")
 
 
 # ---- scans ---------------------------------------------------------------------------------

@@ -11,7 +11,8 @@ All notable changes to this project are recorded here. The format follows
 - **`eta_chemkit.geom.zmatrix`**: `ZMatrixRow`, `xyz_to_zmatrix` and `zmatrix_to_xyz`, a
   Z-matrix round trip with a collinearity guard.
 - **`eta_chemkit.geom.ring_scan`**: ring-aware scans. `build_focused_zmatrix` and
-  `build_double_ended_zmatrix` build Z-matrices that open the fewest ring bonds, and `scan_bond`,
+  `build_double_ended_zmatrix` build Z-matrices whose `cut_bonds` list every ring bond no row
+  holds, never a protected bond (non-bonded focus or centre atoms count as joined), and `scan_bond`,
   `scan_angle` and `scan_dihedral` return one `ScanFrame` per target with the ring closures,
   `cut_bonds` and warnings of each frame.
 - **`select_ring_cut_bond`**: picks the ring bond to cut so a motion is free of the ring, never a

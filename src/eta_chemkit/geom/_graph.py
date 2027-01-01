@@ -607,18 +607,24 @@ def select_ring_cut_bond(
 
 
 def forest_cut(graph: BondGraph, roots: Sequence[int]) -> tuple[tuple[Edge, int], ...]:
-    """The cuts that turn ``G`` into a forest, each with its tier, in cutting order.
+    """The cuts that open ``G`` plus the roots' chain pairs into a forest, in cutting order.
 
-    While some edge is on a cycle, the candidates are the non-bridge edges that are not protected
-    and do not join two atoms adjacent in ``roots``; the best by the ranking key (targets are the
-    roots) is cut and the bridges are recomputed. ``G`` minus the cuts is a forest holding every
-    protected edge. A cycle with no candidate raises ``NO_CUTTABLE_BOND``.
+    The root rows of a builder already hold the chain pairs of ``roots`` (each atom with the one
+    before it), so the working set starts as the edges of ``G`` plus every chain pair that is not an
+    edge of ``G`` (a virtual edge: a non-bonded focus or centre pair counts as joined). While some
+    edge of the working set is on a cycle, the candidates are the non-bridge edges that are not
+    protected and not a chain pair; the best by the ranking key (targets are the roots, distances
+    measured in ``G`` alone, virtual edges ignored) is cut and the bridges are recomputed. A virtual
+    edge is never cut and never returned, so the returned cuts are exactly the bonds of ``G`` that
+    no row holds, and no protected bond is among them. A cycle with no candidate raises
+    ``NO_CUTTABLE_BOND``; its excluded list holds the chain pairs on the cycle, virtual ones
+    included. Iterative only.
     """
     rank = _Ranking(graph, roots)
     excluded = _adjacent_pairs(roots)
-    working = set(graph.edges)
+    working = set(graph.edges) | excluded
     cuts: list[tuple[Edge, int]] = []
-    for _ in range(len(graph.edges) + 1):
+    for _ in range(len(working) + 1):
         ring_edges = working - bridges(graph.n, working)
         if not ring_edges:
             break

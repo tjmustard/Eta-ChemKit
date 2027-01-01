@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -62,7 +62,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.3.0.5
+    last_slice: OPR.0.3.0.6
   review:
     reviewed_at: '2026-12-31T18:21:23+00:00'
     reviewed_by: audit:OPR.0.3.0.5
@@ -393,7 +393,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -443,7 +443,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.0.5
+    last_slice: OPR.0.3.0.6
   review:
     reviewed_at: '2026-12-31T18:21:23+00:00'
     reviewed_by: audit:OPR.0.3.0.5
@@ -606,7 +606,7 @@ nodes:
     last_slice: OPR.0.3.0.1
 - id: zmatrix
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -654,14 +654,14 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.3.0.4
+    last_slice: OPR.0.3.0.6
   review:
     reviewed_at: '2026-12-31T17:21:42+00:00'
     reviewed_by: audit:OPR.0.3.0.4
     summary: patched description
 - id: graph
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -680,16 +680,17 @@ nodes:
     four covalent neighbours with distinct colours). Shared ranking key (touches_target,
     tier = 2*metal + stereocentre, -distance with virtual pivot edge, i, j). select_ring_cut_bond(asset,
     target_atoms, protected_bonds, *, bonds, pivot) -> Bond; forest_cut(graph, roots)
-    -> (edge, tier) cuts in order leaving a forest holding every protected edge; scan_sides(graph,
-    kind, atoms) -> ScanSides (fewest-cut rule of mission R19: each block on the block-cut-tree
+    -> (edge, tier) cuts in order opening G plus the roots' chain pairs (virtual if
+    non-bonded, R21) to a forest holding every protected edge; scan_sides(graph, kind,
+    atoms) -> ScanSides (fewest-cut rule of mission R19: each block on the block-cut-tree
     path between the ends is separated alone by the greedy loop plus reverse-order
     minimality, a block that cannot be separated drops out, the set with the fewest
     cuts wins, ties by sorted ranking keys; side check raising INVALID_SCAN_DEFINITION).
     NO_CUTTABLE_BOND with pinned texts when nothing is cuttable. No protected edge
-    is ever returned or cut; no recursion; numpy only (no networkx, SciPy or RDKit).
-    Tests: tests/test_geom_graph.py (filterwarnings error; hand graphs, 5,000-atom
-    ring and chain, pinned picks and cut sets, protected property over every ring
-    fixture and the TS-like fixture, minimality on every scan).
+    is ever returned or cut; no recursion; numpy only. Tests: tests/test_geom_graph.py
+    (hand graphs, 5,000-atom ring and chain, pinned picks and cut sets, protected
+    property over every ring fixture and the TS-like fixture, minimality on every
+    scan).
   inputs:
   - data_type: ChemicalAsset values, atom-pair sequences (bonds, protected_bonds,
       pivot) and 0-based target/scan atom indices passed by callers
@@ -710,28 +711,29 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.3.0.4
+    last_slice: OPR.0.3.0.6
   review:
     reviewed_at: '2026-12-31T17:21:42+00:00'
     reviewed_by: audit:OPR.0.3.0.4
     summary: patched description
 - id: ring_scan
   dimension: Atomic
-  status: clean
+  status: dirty
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
     build_focused_zmatrix and build_double_ended_zmatrix over the forest_cut spanning
-    forest (every protected bond kept; rows in work numbering; breadth-first order
-    by layer, parent row, original index; guarded angle and dihedral references; components
-    with no focus atom attached geometrically); scan_bond, scan_angle and scan_dihedral
-    on one shared private scan core: scan_sides once on the input, rigid double or
-    single motions that keep the input numbering and identity, one RingClosure per
-    cut, and RING_CLOSURE_STRAIN, CUT_BOND_FALLBACK and ISOLATED_ATOM warnings returned,
-    never raised. Re-exports select_ring_cut_bond; nine names added to eta_chemkit.geom
-    (24 in all). The seam is reported, never relaxed. Tests: tests/test_zmatrix_ring_scan.py
-    (round trips to 1e-6, targets and rigid-motion prediction to 1e-9, fault order,
-    2,000-atom ring scan).
+    forest (cut_bonds are the bonds of G that no row holds, mission R21: non-bonded
+    focus or centre atoms count as joined; every protected bond kept; rows in work
+    numbering; breadth-first order by layer, parent row, original index; guarded angle
+    and dihedral references; components with no focus atom attached geometrically);
+    scan_bond, scan_angle and scan_dihedral on one shared private scan core: scan_sides
+    once on the input, rigid double or single motions that keep the input numbering
+    and identity, one RingClosure per cut, and RING_CLOSURE_STRAIN, CUT_BOND_FALLBACK
+    and ISOLATED_ATOM warnings returned, never raised. Re-exports select_ring_cut_bond;
+    nine names added to eta_chemkit.geom (24 in all). The seam is reported, never
+    relaxed. Tests: tests/test_zmatrix_ring_scan.py (round trips to 1e-6, targets
+    and rigid-motion prediction to 1e-9, fault order, 2,000-atom ring scan).
   inputs:
   - data_type: ChemicalAsset, focus or center atoms (0-based), scan atoms, target
       sequences (angstrom or degrees), mode, optional bonds and protected_bonds pairs
@@ -760,7 +762,7 @@ nodes:
   - src/eta_chemkit/geom/ring_scan.py
   - tests/test_zmatrix_ring_scan.py
   provenance:
-    last_slice: OPR.0.3.0.4
+    last_slice: OPR.0.3.0.6
   review:
     reviewed_at: '2026-12-31T17:21:42+00:00'
     reviewed_by: audit:OPR.0.3.0.4
