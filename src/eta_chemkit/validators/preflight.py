@@ -2,7 +2,8 @@
 
 Tier 1 needs no bond graph: construction faults, nuclear clashes and charge/multiplicity parity.
 Tier 2 builds the bond graph (``bonds``, ``rule``, ``scale``) and runs the structure checks:
-``METAL_IN_ORGANIC_PROFILE``, ``ACTIVE_BOND_OUT_OF_RANGE`` and ``COORDINATION_IMPLAUSIBLE``. A
+``METAL_IN_ORGANIC_PROFILE``, ``ACTIVE_BOND_OUT_OF_RANGE``, ``VALENCE_EXCEEDED`` and
+``COORDINATION_IMPLAUSIBLE``. A
 chemistry fault is reported, never raised; only a caller fault raises (mission release-0.4.0, R7).
 """
 
@@ -21,6 +22,7 @@ from eta_chemkit.core.errors import ChemKitError, ErrorCode, ErrorPayload
 from eta_chemkit.core.frozen import FrozenModel
 from eta_chemkit.geom._graph import METAL_Z
 from eta_chemkit.geom.mapping import BOND_RULES, infer_bonds
+from eta_chemkit.validators._valence import VALENCE, valence_severity
 
 __all__ = ["PROFILES", "ValidationReport", "preflight"]
 
@@ -248,6 +250,57 @@ def _haptic_sites(edges: set[tuple[int, int]], metal: int, metals: frozenset[int
     return partners + len({find(c) for c in contacts})
 
 
+def _valence_findings(
+    asset: ChemicalAsset,
+    edges: set[tuple[int, int]],
+    bonds: str,
+    profile: str,
+    metals: frozenset[int],
+) -> list[ErrorPayload]:
+    """``VALENCE_EXCEEDED`` payloads sorted by atom index (R5).
+
+    The count is the sum of bond orders over the counted edges: 1 per edge under ``bonds="infer"``,
+    the asset's orders under ``"asset"``. A bond to a metal is not counted for a non-metal under
+    ``organometallic`` and ``ts_guess``. Metals and elements outside the table are not checked.
+    """
+    zs = asset.atomic_numbers
+    orders = {(b.i, b.j): b.order for b in asset.bonds} if bonds == "asset" else {}
+    skip_metal = profile != "organic"
+    count = [0.0] * len(zs)
+    for i, j in edges:
+        if skip_metal and (i in metals or j in metals):
+            continue
+        order = orders.get((i, j), 1.0)
+        count[i] += order
+        count[j] += order
+    found: list[ErrorPayload] = []
+    for i, z in enumerate(zs):
+        if i in metals or z not in VALENCE:
+            continue
+        severity = valence_severity(
+            z, count[i], infer=bonds == "infer", ts_guess=profile == "ts_guess"
+        )
+        if severity is None:
+            continue
+        neutral, charged = VALENCE[z]
+        limit = f"<= {neutral}" if charged == neutral else f"<= {neutral} (<= {charged} if charged)"
+        message = f"atom {i} ({asset.symbols[i]}) has bond-order sum {count[i]:g}, above {neutral}"
+        if z == 5 and bonds == "infer" and count[i] > charged:
+            message += "; possible multicentre 3c-2e bonding, inferred bonds"
+        found.append(
+            ErrorPayload(
+                error_code=ErrorCode.VALENCE_EXCEEDED,
+                severity=severity,
+                message=message,
+                offending_atom_indices=(i,),
+                measured_value=count[i],
+                expected_range=limit,
+                suggested_fix="check the bonds, the charge and the geometry",
+            )
+        )
+    return found
+
+
 def _tier_2(
     asset: ChemicalAsset,
     profile: str,
@@ -260,7 +313,7 @@ def _tier_2(
     """Tier 2: the graph, then the structure checks in the fixed order (mission 5.4).
 
     Returns the payloads, the ``REPORT_TRUNCATED`` payloads for the caller to append last, and
-    the bond source. Slice 03 adds valence and slice 08 the vdW clash at their places in the order.
+    the bond source. Slice 08 adds the vdW clash at its place in the order.
     """
     source = "asset" if bonds == "asset" else rule
     edges, failure = _graph(asset, bonds, rule, scale)
@@ -307,7 +360,10 @@ def _tier_2(
             truncated.append(_truncation(ErrorCode.ACTIVE_BOND_OUT_OF_RANGE, len(bad)))
         edges -= set(pairs)  # an active pair is never a bond for the later checks
 
-    # slice 03 (VALENCE_EXCEEDED) belongs here, before COORDINATION_IMPLAUSIBLE
+    over = _valence_findings(asset, edges, bonds, profile, metals)
+    payloads.extend(over[:_MAX_PER_CODE])
+    if len(over) > _MAX_PER_CODE:
+        truncated.append(_truncation(ErrorCode.VALENCE_EXCEEDED, len(over)))
 
     crowded = []
     for m in sorted(metals):

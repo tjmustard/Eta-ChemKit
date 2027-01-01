@@ -27,6 +27,14 @@ __all__ = [
     "h_h_clash",
     "o2_triplet",
     "to_asset",
+    "b2h6",
+    "b2h6_explicit_bonds",
+    "congested_carbons",
+    "fe_on_methane",
+    "glycine",
+    "nh4_plus",
+    "nitro_asset",
+    "pentavalent_carbon",
 ]
 
 OH = 0.96  # angstrom
@@ -213,3 +221,115 @@ def h_transfer_ts() -> dict[str, Any]:
     return _mapping(
         ["O", "H", "O", "H", "H", "H", "H"], [8, 1, 8, 1, 1, 1, 1], coords, charge=1
     )  # active_bonds (0, 1) and (1, 2)
+
+
+# ---- slice 03: valence constructions ---------------------------------------------------------
+# Project construction values (mission R16): round lengths and idealised angles, chosen here.
+
+
+def b2h6() -> dict[str, Any]:
+    """Diborane: B 0 and 1 on the x axis (B-B 1.76), two bridging H (2, 3) on z, four terminal H.
+
+    The bridging H sit 1.32 angstrom from both B; each terminal H is 1.19 angstrom from its B,
+    H-B-H at 120 degrees, in the xy plane.
+    """
+    bx = 0.88
+    bz = math.sqrt(1.32**2 - bx**2)
+    coords = [(-bx, 0.0, 0.0), (bx, 0.0, 0.0), (0.0, 0.0, bz), (0.0, 0.0, -bz)]
+    for sign in (-1.0, 1.0):
+        for ysign in (-1.0, 1.0):
+            coords.append((sign * (bx + 1.19 * 0.5), ysign * 1.19 * math.sqrt(3.0) / 2.0, 0.0))
+    return _mapping(["B", "B"] + ["H"] * 6, [5, 5] + [1] * 6, coords)
+
+
+def glycine(zwitterion: bool = False) -> dict[str, Any]:
+    """Glycine (N 0, CA 1, C 2, O 3, OH 4 or O- 4), hydrogens after, built from idealised geometry.
+
+    Heavy-atom backbone in the xy plane; every H is placed 1.0 to 1.09 angstrom from its heavy atom
+    along a direction that keeps it clear of the others. The zwitterion is N+H3 and COO-.
+    """
+    n, ca, c = (0.0, 0.0, 0.0), (1.47, 0.0, 0.0), (2.0, 1.40, 0.0)
+    o, oh = (1.30, 2.40, 0.0), (3.30, 1.50, 0.0)
+    heavy = [n, ca, c, o, oh]
+
+    def out(origin, v, length):
+        norm = math.sqrt(sum(a * a for a in v))
+        return tuple(origin[k] + length * v[k] / norm for k in range(3))
+
+    h = [
+        out(ca, (0.3, -0.6, 0.8), 1.09),
+        out(ca, (0.3, -0.6, -0.8), 1.09),
+        out(n, (-0.5, -0.5, 0.7), 1.01),
+        out(n, (-0.5, -0.5, -0.7), 1.01),
+    ]
+    if zwitterion:
+        h.append(out(n, (-1.0, 0.4, 0.0), 1.01))
+    else:
+        h.append(out(oh, (0.8, 0.3, 0.0), 0.96))
+    symbols = ["N", "C", "C", "O", "O"] + ["H"] * len(h)
+    zs = [7, 6, 6, 8, 8] + [1] * len(h)
+    return _mapping(symbols, zs, [*heavy, *h])
+
+
+def b2h6_explicit_bonds() -> dict[str, Any]:
+    """Diborane with caller-given bonds: B-B, the four B-H(bridge) and the four terminal B-H."""
+    m = b2h6()
+    pairs = [(0, 1), (0, 2), (1, 2), (0, 3), (1, 3), (0, 4), (0, 5), (1, 6), (1, 7)]
+    return {**m, "bonds": [{"i": i, "j": j, "order": 1.0} for i, j in pairs]}
+
+
+def nh4_plus() -> dict[str, Any]:
+    """Ammonium: N at the origin, four H at 1.02 angstrom on the tetrahedron, charge +1."""
+    coords = [(0.0, 0.0, 0.0)]
+    for v in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)):
+        coords.append(tuple(1.02 * c / math.sqrt(3.0) for c in v))
+    return _mapping(["N", "H", "H", "H", "H"], [7, 1, 1, 1, 1], coords, charge=1)
+
+
+def pentavalent_carbon() -> dict[str, Any]:
+    """C with five H, trigonal bipyramid (index 0 is C, 1-3 equatorial, 4-5 axial), all 1.09."""
+    coords = [(0.0, 0.0, 0.0)]
+    for k in range(3):
+        a = 2.0 * math.pi * k / 3.0
+        coords.append((CH * math.cos(a), CH * math.sin(a), 0.0))
+    coords += [(0.0, 0.0, CH), (0.0, 0.0, -CH)]
+    return _mapping(["C"] + ["H"] * 5, [6] + [1] * 5, coords, multiplicity=2)
+
+
+def congested_carbons() -> dict[str, Any]:
+    """C1 (index 0) with three H, C2 at 1.54 and C3 at 1.77 angstrom on the other side; C2 and C3
+    carry three H each. C1 has five neighbours."""
+    coords = [(0.0, 0.0, 0.0), (1.54, 0.0, 0.0), (-1.77, 0.0, 0.0)]
+    symbols, zs = ["C"] * 3, [6] * 3
+    for k in range(3):
+        a = 2.0 * math.pi * k / 3.0
+        coords.append((0.0, 1.0 * math.cos(a), 1.0 * math.sin(a)))  # H on C1, ring around x
+        coords.append((1.54 + 0.36, 1.03 * math.cos(a), 1.03 * math.sin(a)))  # H on C2
+        coords.append((-1.77 - 0.36, 1.03 * math.cos(a), 1.03 * math.sin(a)))  # H on C3
+    n_h = 9
+    return _mapping(symbols + ["H"] * n_h, zs + [1] * n_h, coords, multiplicity=2)
+
+
+def fe_on_methane(distance: float = 2.20) -> dict[str, Any]:
+    """CH4 with an Fe ``distance`` from C, on the axis through the face opposite H 1."""
+    coords = [(0.0, 0.0, 0.0)]
+    for v in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)):
+        coords.append(tuple(CH * c / math.sqrt(3.0) for c in v))
+    u = distance / math.sqrt(3.0)
+    coords.append((-u, -u, -u))
+    return _mapping(["C", "H", "H", "H", "H", "Fe"], [6, 1, 1, 1, 1, 26], coords)
+
+
+def nitro_asset() -> dict[str, Any]:
+    """CH3-N(=O)=O drawn with double bonds and caller-given bonds: N has a bond-order sum of 5."""
+    coords = [(0.0, 0.0, 0.0), (1.49, 0.0, 0.0), (2.10, 1.06, 0.0), (2.10, -1.06, 0.0)]
+    for k in range(3):
+        a = 2.0 * math.pi * k / 3.0
+        coords.append((-0.36, 1.03 * math.cos(a), 1.03 * math.sin(a)))
+    bonds = [(0, 1, 1.0), (1, 2, 2.0), (1, 3, 2.0), (0, 4, 1.0), (0, 5, 1.0), (0, 6, 1.0)]
+    return _mapping(
+        ["C", "N", "O", "O", "H", "H", "H"],
+        [6, 7, 8, 8, 1, 1, 1],
+        coords,
+        bonds=[{"i": i, "j": j, "order": o} for i, j, o in bonds],
+    )

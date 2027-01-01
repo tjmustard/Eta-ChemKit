@@ -10,7 +10,7 @@ intent: "Add _valence.py with the project's own textbook valence table (lead-rul
 depends_on: [OPR.0.4.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/_valence.py, src/eta_chemkit/validators/preflight.py, tests/test_preflight_valence.py, tests/_validator_fixtures.py]
@@ -45,9 +45,9 @@ US5, US7
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Fixtures and failing tests (items 5-6) through the lane; record which fail.
-- [ ] The table, then the count and severity (items 1-4).
-- [ ] The whole suite and the licence gate through the lane; ledger update and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Fixtures and failing tests (items 5-6) through the lane; record which fail.
+- [x] The table, then the count and severity (items 1-4).
+- [x] The whole suite and the licence gate through the lane; ledger update and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test through the host heavy-job lane (`hacf-host.py job run`). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 
@@ -60,9 +60,9 @@ US5, US7
 
 ## Proof contract
 
-- [ ] The new tests fail on the slice 02 code (recorded); then `uv run pytest tests/test_preflight_valence.py -q`, the whole suite and the licence gate exit 0 through the lane.
-- [ ] The table pin equals R5's twelve entries, and the provenance string is present in the module and asserted.
-- [ ] B2H6 gives no ERROR; glycine's zwitterion and NH4+ give a WARNING and no ERROR; the pentavalent carbon is an ERROR under `organic` and a WARNING under `ts_guess`; ferrocene gives no valence payload under `organometallic`.
+- [x] The new tests fail on the slice 02 code (recorded); then `uv run pytest tests/test_preflight_valence.py -q`, the whole suite and the licence gate exit 0 through the lane.
+- [x] The table pin equals R5's twelve entries, and the provenance string is present in the module and asserted.
+- [x] B2H6 gives no ERROR; glycine's zwitterion and NH4+ give a WARNING and no ERROR; the pentavalent carbon is an ERROR under `organic` and a WARNING under `ts_guess`; ferrocene gives no valence payload under `organometallic`.
 
 ## Source material
 

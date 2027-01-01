@@ -810,13 +810,15 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
   - src/eta_chemkit/validators/preflight.py
   - tests/test_preflight_validator.py
   - tests/_validator_fixtures.py
+  - src/eta_chemkit/validators/_valence.py
+  - tests/test_preflight_valence.py
   description: >-
     Pre-flight validation package eta_chemkit.validators (v0.4.0, OPR.0.4.0.1-2);
     imports core and geom only and is not imported by eta_chemkit, core or geom. __init__.py
@@ -859,7 +861,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.4.0.2
+    last_slice: OPR.0.4.0.3
   review:
     reviewed_at: '2027-01-01T04:25:51+00:00'
     reviewed_by: audit:OPR.0.4.0.2
