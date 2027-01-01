@@ -786,7 +786,8 @@ def test_scratch_that_cannot_be_removed_is_a_warning_and_the_status_stands(tmp_p
             locked.chmod(0o700)
 
 
-def test_a_group_that_will_not_die_keeps_scratch_and_warns(tmp_path, monkeypatch):
+@pytest.mark.parametrize("keep", [False, True])
+def test_a_group_that_will_not_die_keeps_scratch_and_warns(tmp_path, monkeypatch, keep):
     real_kill = contract_module._kill_group
     calls = []
 
@@ -800,11 +801,91 @@ def test_a_group_that_will_not_die_keeps_scratch_and_warns(tmp_path, monkeypatch
     monkeypatch.setattr(contract_module, "_kill_group", stubborn)
     root = tmp_path / "scratch"
     root.mkdir()
-    record = _run(tmp_path, fe.converged(WATER, "energy"), scratch_root=root)
+    record = _run(tmp_path, fe.converged(WATER, "energy"), scratch_root=root, keep_scratch=keep)
     assert record.status == "CONVERGED" and _codes(record, "WARNING") == ["IO_ERROR"]
     assert "process group" in record.errors[0].message
     (kept,) = list(root.iterdir())
     assert record.scratch_dir == str(kept)
+
+
+@pytest.mark.parametrize("bad", ["false", "true", 1, 0, None, [], {}])
+def test_only_a_real_true_is_a_success_signal(tmp_path, bad):
+    record = _run(tmp_path, {"success": bad, "energy_hartree": -76.0})
+    assert record.status == "RUNTIME_ERROR" and _codes(record) == ["ENGINE_OUTPUT_UNPARSEABLE"]
+
+
+def _unreaped(monkeypatch, *, on_call):
+    """Make the n-th supervised process (1 probe, 2 engine) leave its leader unreaped."""
+    real_wait = contract_module.RunnerContract._wait_for_exit
+    real_kill = contract_module._kill_group
+    state = {"n": 0}
+
+    def wait(self, proc, timeout_s):
+        state["n"] += 1
+        if state["n"] != on_call:
+            return real_wait(self, proc, timeout_s)
+        time.sleep(0.4)  # the fake has exited; nobody polls it, so it stays a zombie
+        return False
+
+    def kill(proc, pgid):
+        if state["n"] != on_call:
+            return real_kill(proc, pgid)
+        try:
+            os.killpg(pgid, 9)
+        except ProcessLookupError:
+            pass
+        return True  # group confirmed gone, leader never reaped: returncode stays None
+
+    monkeypatch.setattr(contract_module.RunnerContract, "_wait_for_exit", wait)
+    monkeypatch.setattr(contract_module, "_kill_group", kill)
+
+
+def test_an_unreaped_engine_leader_is_a_runtime_error_never_exit_zero(tmp_path, monkeypatch):
+    _unreaped(monkeypatch, on_call=2)
+    record = _run(tmp_path, fe.converged(WATER, "energy"))
+    assert record.status == "RUNTIME_ERROR" and _codes(record) == ["RUNTIME_ERROR"]
+    assert record.exit_code is None and "exit status" in record.errors[0].message
+
+
+def test_an_unreaped_probe_leader_is_never_read_as_exit_zero(tmp_path, monkeypatch):
+    _unreaped(monkeypatch, on_call=1)
+    record = _run(tmp_path, fe.converged(WATER, "energy"))
+    assert record.status == "MISSING_OPTIONAL_BACKEND"
+    assert "exit status" in record.errors[0].message
+
+
+def test_an_interrupt_right_after_popen_still_kills_the_group(tmp_path, fifo, monkeypatch):
+    """The window between Popen returning and the wait: the kill sits in the same try."""
+    marker = tmp_path / "up"
+    root = tmp_path / "scratch"
+    root.mkdir()
+    real_job = contract_module._Job
+    seen = {"engine": 0}
+
+    class Interrupting(real_job):
+        @property
+        def pgid(self):
+            return self._pgid
+
+        @pgid.setter
+        def pgid(self, value):
+            self._pgid = value
+            if value is not None:
+                seen["engine"] += 1
+                if seen["engine"] == 2:  # the probe is the first supervised process
+                    deadline = time.monotonic() + 5
+                    while not marker.exists() and time.monotonic() < deadline:
+                        time.sleep(0.01)
+                    raise KeyboardInterrupt
+
+    monkeypatch.setattr(contract_module, "_Job", Interrupting)
+    exe = fe.make_fake(
+        tmp_path / "bin", "fake",
+        fe.fake_body(None, pre=_grandchild_pre(fifo, marker) + "\n" + SLEEP),
+    )
+    with pytest.raises(KeyboardInterrupt):
+        fe.FakeEngine(executable=exe, timeout_s=30, scratch_root=root).run(WATER, "energy")
+    assert marker.exists() and fifo.eof_within(5.0) and _nothing_left(root)
 
 
 # ---- US6, R19, R21: the optimised geometry and the topology diff -----------------------------------

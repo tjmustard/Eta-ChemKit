@@ -253,8 +253,6 @@ class _Dir:
 
     def dispose(self, *, keep: bool) -> tuple[list[ErrorPayload], str | None]:
         """Remove the directory when allowed; return the warnings and the path left behind."""
-        if keep:
-            return [], str(self.path)
         if not self.job.group_gone:
             return (
                 [
@@ -267,6 +265,8 @@ class _Dir:
                 ],
                 str(self.path),
             )
+        if keep:
+            return [], str(self.path)
         try:
             shutil.rmtree(self.path)
         except FileNotFoundError:
@@ -478,6 +478,8 @@ class RunnerContract:
         job = directory.job
         out = open(directory.path / "stdout.txt", "wb")
         err = open(directory.path / "stderr.txt", "wb")
+        job.group_gone = False  # alive until a kill confirms otherwise, from before Popen on
+        proc: subprocess.Popen[bytes] | None = None
         try:
             started = time.perf_counter()
             try:
@@ -493,21 +495,22 @@ class RunnerContract:
                 )
             except OSError as exc:
                 job.spawn_error = exc
+                job.group_gone = True  # nothing was started
                 return job
             job.started = True
             job.pgid = proc.pid  # a session leader: its group id is its pid
-            job.group_gone = False
             try:
-                try:
-                    job.timed_out = self._wait_for_exit(proc, timeout_s)
-                finally:
-                    job.wall_time_s = time.perf_counter() - started
+                job.timed_out = self._wait_for_exit(proc, timeout_s)
             finally:
-                job.group_gone = _kill_group(proc, proc.pid)
-                job.exit_code = proc.returncode
+                job.wall_time_s = time.perf_counter() - started
         finally:
-            out.close()
-            err.close()
+            try:
+                if proc is not None:
+                    job.group_gone = _kill_group(proc, proc.pid)
+                    job.exit_code = proc.returncode
+            finally:
+                out.close()
+                err.close()
         return job
 
     def _child_env(self, directory: _Dir) -> dict[str, str]:
@@ -604,12 +607,15 @@ class RunnerContract:
         elif pjob.timed_out:
             reason = f"the {self._engine} probe did not finish within {PROBE_TIMEOUT_S:g} s"
         else:
-            ok, version, extra = self._read_probe(int(pjob.exit_code or 0), probe_stdout)
-            reason = (
-                f"the {self._engine} probe failed with exit code {pjob.exit_code}"
-                if not ok
-                else ""
-            )
+            if pjob.exit_code is None:  # never classify an unreaped leader as exit 0
+                reason = f"the {self._engine} probe's exit status could not be read"
+            else:
+                ok, version, extra = self._read_probe(pjob.exit_code, probe_stdout)
+                reason = (
+                    f"the {self._engine} probe failed with exit code {pjob.exit_code}"
+                    if not ok
+                    else ""
+                )
             if ok:
                 gap = self._probe_gap(task, extra)
                 if gap:
@@ -679,7 +685,12 @@ class RunnerContract:
                     )
                 ],
             )
-        return self._classify(asset, task, scratch.path, int(job.exit_code or 0), stdout_text)
+        if job.exit_code is None:  # row 8: an unreaped leader is never exit 0
+            return _Result(
+                "RUNTIME_ERROR",
+                [_payload(ErrorCode.RUNTIME_ERROR, "the engine's exit status could not be read")],
+            )
+        return self._classify(asset, task, scratch.path, job.exit_code, stdout_text)
 
     # ---- R3: classification over a parser outcome -------------------------------------------
 
@@ -747,7 +758,7 @@ class RunnerContract:
                 "RUNTIME_ERROR",
                 [_payload(ErrorCode.RUNTIME_ERROR, f"the engine exited with code {exit_code}")],
             )
-        if not outcome.success:  # row 9
+        if outcome.success is not True:  # row 9: only a real True is a success signal
             what = outcome.missing or "the engine's success signal"
             return unparseable(f"exit 0 without a success signal; missing: {what}")
         # row 10 needs every required value, present and finite.

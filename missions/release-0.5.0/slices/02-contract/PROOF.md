@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: 91 new contract tests pass; part 1 604, part 2 998, part 3 162 passed, licence gate exit 0, all through the lane
+- proof/03-guard.md - guard CLEAR: iteration 2: 11 new fix tests fail on old code, pass on fix; parts 1/2/3 604/998/173 passed, licence gate exit 0
 
 ## Residue / caveats
 
