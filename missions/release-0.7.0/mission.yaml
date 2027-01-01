@@ -1,0 +1,43 @@
+schema: openrig.mission/v0alpha1
+kind: mission
+# The project proof rollup counts only missions whose status is active or
+# release-candidate. A new mission is planned, so it stays outside the rollup
+# until you change this to active (or release-candidate).
+metadata:
+  name: "release-0.7.0"
+  status: planned
+composition:
+  mission_markdown:
+    spec: SPEC.md
+  slices:
+    - ref: slices/01-ruff-pin/slice.yaml
+      order: 10
+      active: true
+    - ref: slices/02-restyle/slice.yaml
+      order: 20
+      active: true
+    - ref: slices/03-ruff-gate/slice.yaml
+      order: 30
+      active: true
+    - ref: slices/04-lazy-core/slice.yaml
+      order: 40
+      active: true
+    - ref: slices/05-cli-shell/slice.yaml
+      order: 50
+      active: true
+    - ref: slices/06-cli-read/slice.yaml
+      order: 60
+      active: true
+    - ref: slices/07-cli-write/slice.yaml
+      order: 70
+      active: true
+    - ref: slices/08-cli-run/slice.yaml
+      order: 80
+      active: true
+    - ref: slices/09-skill/slice.yaml
+      order: 90
+      active: true
+    - ref: slices/10-release/slice.yaml
+      order: 100
+      active: true
+# Optional team and SDLC sections are added here.

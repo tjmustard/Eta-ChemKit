@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 40
+  ADR: 48
   STORY: 2
   CANON: 0
 nodes:
@@ -1743,3 +1743,331 @@ nodes:
     by: agent
     warrant: null
     ref: missions/release-0.6.0
+- id: ADR-0041
+  type: decision
+  title: eta-chem output writes are checked first, created exclusively, and a failed
+    write after the result exits 4 with the model on stdout
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0041-eta-chem-output-writes-are-checked-first-created-exclusively.md
+  content_sha256: e90ddd92eb4c8b1fd491b32a0049284f64f500c231ea9747427cdaa70d134d4b
+  anchors:
+    components:
+    - io_xyz
+    files:
+    - src/eta_chemkit/core/io_xyz.py
+    symbols: []
+  planned:
+    components:
+    - cli
+    files:
+    - src/eta_chemkit/cli/_io.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:40+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:40+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: ADR-0042
+  type: decision
+  title: eta-chem turns SIGTERM and SIGHUP into a BaseException so the runner's finally
+    kills the engine's process group
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0042-eta-chem-turns-sigterm-and-sighup-into-a-baseexception-so-th.md
+  content_sha256: 6cc8579d58bb03047f630b2e1a14b3c0ba6115e1f919a3d5a73c2d1998f275c1
+  anchors:
+    components:
+    - runners
+    files:
+    - src/eta_chemkit/runners/contract.py
+    symbols: []
+  planned:
+    components:
+    - cli
+    files:
+    - src/eta_chemkit/cli/main.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:43+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:43+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: ADR-0043
+  type: decision
+  title: 'eta-chem exit codes: 0/1/4 carry the command''s model, 3 an ErrorPayload,
+    2 usage only, 70 bugs only, 129/130/141/143 signals and pipes'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0043-eta-chem-exit-codes-0-1-4-carry-the-command-s-model-3-an-err.md
+  content_sha256: e8f8653f4bc7abbbcc2ab633e4680574d420c6e99685c44f8aaf47db50cf11c9
+  anchors:
+    components:
+    - errors
+    files:
+    - src/eta_chemkit/core/errors.py
+    symbols: []
+  planned:
+    components:
+    - cli
+    files:
+    - src/eta_chemkit/cli/main.py
+    - src/eta_chemkit/cli/_io.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:45+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:45+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: ADR-0044
+  type: decision
+  title: The first ruff restyle is proven by docstring-normalised AST identity and
+    a public-surface snapshot, with a fixed rule set and listed per-file ignores
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0044-the-first-ruff-restyle-is-proven-by-docstring-normalised-ast.md
+  content_sha256: c15fe6347049de5d725564c4d2d9ccab32c8943560bb0a3681c66bc93ce7040a
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - pyproject.toml
+    symbols: []
+  planned:
+    components: []
+    files:
+    - .git-blame-ignore-revs
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:46+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:46+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: ADR-0045
+  type: decision
+  title: ruff is a dev-only package the licence gate checks by lock version, reachability,
+    the no-dev export, the wheel, and its installed SBOM crate list
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0045-ruff-is-a-dev-only-package-the-licence-gate-checks-by-lock-v.md
+  content_sha256: 1f34a989a304fdf419e1a46508f1e717c4068814fe078bce61bc29f5b44f504c
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - tools/licence_gate.py
+    - pyproject.toml
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:48+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:48+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: ADR-0046
+  type: decision
+  title: import eta_chemkit is lazy for core names, with a lazy core submodule entry,
+    cached resolution and a TYPE_CHECKING block
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0046-import-eta-chemkit-is-lazy-for-core-names-with-a-lazy-core-s.md
+  content_sha256: a541a8dad631b2b1275783ebe9ecbb76f6b01346d7224bc932fed9ded30f47ff
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - src/eta_chemkit/__init__.py
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:49+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:49+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: ADR-0047
+  type: decision
+  title: API_REFERENCE.md renders signatures with its own formatter from a framework-neutral
+    command spec, and --check must pass on CPython 3.12-3.14 and the dependency floor
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0047-api-reference-md-renders-signatures-with-its-own-formatter-f.md
+  content_sha256: 26f88ad28348cd02ffaffb7a9dfe7a2d90a8a0293adaf558e87c9dc0fc490f8a
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - pyproject.toml
+    symbols: []
+  planned:
+    components:
+    - agent_skill
+    - cli
+    files:
+    - tools/gen_api_reference.py
+    - skills/eta-chemkit/API_REFERENCE.md
+    - src/eta_chemkit/cli/main.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:51+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:51+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: ADR-0048
+  type: decision
+  title: eta-chem scan dihedral names the SDK's mode, drops a duplicate endpoint target,
+    and caps a scan at 1,000 frames
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0048-eta-chem-scan-dihedral-names-the-sdk-s-mode-drops-a-duplicat.md
+  content_sha256: c993ca1aa1d41a056f31e226cd9bff23117c86571704f8d7ba11a989d654ee04
+  anchors:
+    components:
+    - ring_scan
+    files:
+    - src/eta_chemkit/geom/ring_scan.py
+    symbols: []
+  planned:
+    components:
+    - cli
+    files:
+    - src/eta_chemkit/cli/_commands.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T10:16:53+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T10:16:53+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
