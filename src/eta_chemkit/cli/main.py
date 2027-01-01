@@ -573,17 +573,48 @@ class _GuardedStdout:
         return getattr(self._real, name)
 
 
-def _help_text(command: Any, argv: list[str]) -> str | None:
+def _value_ok(type_name: str, choices: tuple[str, ...] | None, text: str) -> bool:
+    """Whether ``text`` is a value ``COMMANDS`` accepts: its own converter and its literal choices.
+
+    A negative number is a value (``-inf``, ``-1,0,1,3``); whether the API accepts it is judged later.
+    """
+    if choices is not None and text not in choices:
+        return False
+    try:
+        converter = {"int": int, "float": float, "int_pair": _int_pair, "int_quad": _int_quad}
+        if type_name in converter:
+            converter[type_name](text)
+    except ValueError:
+        return False
+    return True
+
+
+class _BadValue(list):
+    """``argv`` without its ``--help``, for a request whose option value or positional ``COMMANDS``
+    refuses: click would end at the eager ``--help`` before converting any value, so the framework
+    parses the rest instead and reports the value as the usage error it is."""
+
+
+def _help_text(command: Any, argv: list[str]) -> str | list[str] | None:
     """The framework's help for the command ``argv`` names, when ``argv`` asks for ``--help`` and
-    everything before it is valid so far; otherwise ``None`` and the framework parses ``argv``.
+    everything before it is valid; otherwise ``None`` and the framework parses ``argv`` itself.
 
     Typer 0.35 imports pydantic the first time it processes any command parameter (its coercion
     layer), which would put pydantic in the process for ``<command> --help`` (R10). Reading the
     help from the command object processes none, so the import budget holds. The first ``--help``
-    wins, as it did under argparse, but only after a walk of the tokens before it: each must be a
-    known command of the node reached so far, or an option of that node with its value (a dangling
-    option, an unknown option or an unknown command falls through, so it is a usage error, exit 2).
-    ``--version`` given before ``--help`` is left to the framework.
+    wins, as it did under argparse, but only after a walk of the tokens before it, stdlib only:
+
+    - each must be a known command of the node reached so far, or an option of that node (a flag,
+      ``--opt=value``, or an option with its value token, which must come before ``--help``);
+    - each option value and each positional is checked with ``COMMANDS``' own converter and literal
+      choices (``_value_ok``), the ones the parse uses, so a bad value is a usage error;
+    - an unknown command, or an unknown or dangling option, returns ``None`` (the framework's own
+      parse reports it before its eager ``--help``); a bad value returns ``_BadValue`` (see there);
+    - ``--version`` before ``--help`` returns ``None`` too, so the framework prints the version.
+
+    Not checked (argparse did not either, ``--help`` ends the parse first): required options and
+    arguments, the exclusive groups and engine-only rules of R6 (``_check_shape``), and extra
+    positionals.
     """
     import typer
 
@@ -593,12 +624,17 @@ def _help_text(command: Any, argv: list[str]) -> str | None:
     end = tokens.index("--help")
     ctx = typer.Context(command, info_name=PROG)
     node = command
+    path: list[str] = []
+    spec: Command | None = None
+    positional = 0
     k = 0
     while k < end:
         token = tokens[k]
         k += 1
         if token.startswith("-") and token != "-":
             flag, joined, value = token.partition("=")
+            if flag == "--version" and spec is None:
+                return None
             param = next(
                 (
                     p
@@ -609,7 +645,7 @@ def _help_text(command: Any, argv: list[str]) -> str | None:
                 ),
                 None,
             )
-            if param is None:  # unknown here (this includes --version)
+            if param is None:  # unknown here
                 return None
             if getattr(param, "is_flag", False):
                 if joined:
@@ -618,16 +654,29 @@ def _help_text(command: Any, argv: list[str]) -> str | None:
             if not joined:  # the value is the next token, and it must come before --help
                 if k >= end:
                     return None
+                value = tokens[k]
                 k += 1
+            opt = next((o for o in spec.options if o.flag == flag), None) if spec else None
+            if opt is None:
+                return None
+            if not _value_ok(opt.type, opt.choices, value):
+                return _BadValue(tokens[:end] + argv[end + 1 :])
             continue
         children = getattr(node, "commands", None)
-        if children is None:  # a leaf: a positional value
+        if children is not None:
+            child = children.get(token)
+            if child is None:
+                return None
+            node = child
+            path.append(token)
+            ctx = typer.Context(node, info_name=token, parent=ctx)
+            spec = next((c for c in COMMANDS if c.path == tuple(path)), None)
             continue
-        child = children.get(token)
-        if child is None:
-            return None
-        node = child
-        ctx = typer.Context(node, info_name=token, parent=ctx)
+        if spec is not None and positional < len(spec.args):  # a leaf's positional
+            arg = spec.args[positional]
+            if not _value_ok(arg.type, arg.choices, token):
+                return _BadValue(tokens[:end] + argv[end + 1 :])
+        positional += 1
     return node.get_help(ctx) + "\n"
 
 
@@ -642,10 +691,16 @@ def _parse(argv: list[str]) -> tuple[int, dict[str, Any]]:
     sys.stdout = _GuardedStdout(real)  # type: ignore[assignment]
     try:
         text = _help_text(command, argv)
-        if text is not None:
+        if isinstance(text, str):
             typer.echo(text, nl=False)
             return EXIT_OK, {}
-        status = command.main(args=argv, prog_name=PROG, standalone_mode=False)
+        rejected = isinstance(text, _BadValue)
+        status = command.main(
+            args=list(text) if rejected else argv, prog_name=PROG, standalone_mode=False
+        )
+        if rejected:  # the framework accepted what COMMANDS refused: still a usage error
+            typer.echo("Usage: eta-chem ...\nError: invalid value before --help.", err=True)
+            return EXIT_USAGE, {}
     except typer.Abort:
         return EXIT_SIGINT, {}
     except (typer.Exit, SystemExit) as exc:

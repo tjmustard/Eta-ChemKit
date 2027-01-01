@@ -2911,6 +2911,20 @@ HELP_REJECTED = [
     ["run", "--task", "--help"],
     ["validate", "--bogus", "--help"],
     ["--bogus", "--help"],
+    # a value the command would refuse, before --help (type conversion, choices, shapes)
+    ["validate", "--profile", "nope", "--help"],
+    ["validate", "--profile=nope", "--help"],
+    ["run", "nwchem", "--help"],
+    ["run", "xtb", "--threads", "1.5", "--help"],
+    ["run", "xtb", "--timeout", "x", "--help"],
+    ["run", "xtb", "--profile", "nope", "--help"],
+    ["scan", "dihedral", "--start", "x", "--help"],
+    ["scan", "dihedral", "--mode", "triple", "--help"],
+    ["scan", "dihedral", "--atoms", "1,2", "--help"],
+    ["scan", "dihedral", "--atoms", "a,b,c,d", "--help"],
+    ["validate", "--active-bond", "1", "--help"],
+    ["validate", "--active-bond", "1,x", "--help"],
+    ["run", "xtb", "--active-bond", "1,2,3", "--help"],
 ]
 
 
@@ -2936,6 +2950,14 @@ HELP_ACCEPTED = [
     ["run", "xtb", "--timeout", "-5", "--help"],
     ["scan", "dihedral", "--start", "-inf", "--help"],
     ["run", "--help", "--bogus"],
+    ["run", "pyscf", "--profile", "organic", "--help"],
+    ["run", "xtb", "--threads", "-1", "--help"],
+    ["scan", "dihedral", "--atoms", "-1,0,1,3", "--start", "-inf", "--end", "1e1", "--help"],
+    ["validate", "--active-bond", "-1,2", "--help"],
+    ["validate", "--active-bond", "0,1", "--active-bond", "1,2", "--help"],
+    ["scan", "dihedral", "--mode", "single", "--help"],
+    ["diff", "a", "b", "c", "--help"],
+    ["run", "xtb", "--python", "p", "--help"],  # shape rules run after parsing, as under argparse
 ]
 
 
@@ -2958,3 +2980,13 @@ def test_the_cli_extra_pins_typer_and_the_base_install_does_not():
     assert "typer" not in base and "shellingham" not in base
     dev = project["dependency-groups"]["dev"]
     assert "eta-chemkit[cli]" in dev or "typer>=0.35.0" in dev
+
+
+def test_version_before_help_prints_the_version(capsys):
+    from eta_chemkit import __version__
+
+    assert _main()(["--version", "--help"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == __version__ + "\n" and captured.err == ""
+    assert _main()(["--help", "--version"]) == 0
+    assert capsys.readouterr().out.lower().startswith("usage")
