@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: energy+gradient built; 77 runner tests, parts 1-3 and licence gate exit 0; opt and hess refused
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
