@@ -14,7 +14,13 @@ from typing import Any
 from eta_chemkit.core.asset import ChemicalAsset
 
 __all__ = [
+    "cr_benzene_tricarbonyl",
     "ch3",
+    "diels_alder_ts",
+    "ferrocene",
+    "h_transfer_ts",
+    "metal_with_sites",
+    "sn2_ts",
     "clash_pairs",
     "collapsed",
     "h2o",
@@ -84,3 +90,126 @@ def clash_pairs(n_pairs: int, separation: float = 0.35, spacing: float = 5.0) ->
 def collapsed(n_atoms: int = 10_000) -> dict[str, Any]:
     """``n_atoms`` H atoms at one point: every pair clashes (about 5e7 pairs at 10^4 atoms)."""
     return _mapping(["H"] * n_atoms, [1] * n_atoms, [(0.0, 0.0, 0.0)] * n_atoms)
+
+
+# ---- slice 02: organometallic and transition-state constructions ---------------------------
+# Project construction values (mission R16): round lengths and idealised angles, chosen here.
+
+
+def _ring(n: int, radius: float, z: float, phase: float = 0.0) -> list[tuple[float, float, float]]:
+    return [
+        (
+            radius * math.cos(phase + 2.0 * math.pi * k / n),
+            radius * math.sin(phase + 2.0 * math.pi * k / n),
+            z,
+        )
+        for k in range(n)
+    ]
+
+
+def _radial_hydrogens(ring: list[tuple[float, float, float]], length: float = CH):
+    """One H per ring atom, pushed straight out from the ring axis (z) by ``length``."""
+    out = []
+    for x, y, z in ring:
+        r = math.hypot(x, y)
+        out.append((x + length * x / r, y + length * y / r, z))
+    return out
+
+
+def ferrocene() -> dict[str, Any]:
+    """Eclipsed ferrocene: Fe at the origin (index 0), two planar C5H5 rings at z = +-1.66."""
+    r = 1.42 / (2.0 * math.sin(math.pi / 5.0))  # C-C 1.42 angstrom
+    top, bottom = _ring(5, r, 1.66), _ring(5, r, -1.66)
+    coords = [(0.0, 0.0, 0.0), *top, *_radial_hydrogens(top), *bottom, *_radial_hydrogens(bottom)]
+    symbols = ["Fe"] + ["C"] * 5 + ["H"] * 5 + ["C"] * 5 + ["H"] * 5
+    zs = [26] + [6] * 5 + [1] * 5 + [6] * 5 + [1] * 5
+    return _mapping(symbols, zs, coords)
+
+
+def cr_benzene_tricarbonyl() -> dict[str, Any]:
+    """(eta6-C6H6)Cr(CO)3: Cr at the origin (index 0), benzene at z = +1.70, three staggered CO."""
+    ring = _ring(6, 1.40, 1.70)
+    coords = [(0.0, 0.0, 0.0), *ring, *_radial_hydrogens(ring)]
+    symbols = ["Cr"] + ["C"] * 6 + ["H"] * 6
+    zs = [24] + [6] * 6 + [1] * 6
+    polar = math.radians(54.7356)  # three CO mutually at 90 degrees, pointing away from the ring
+    for k in range(3):
+        a = math.radians(30.0 + 120.0 * k)  # between the ring carbons (phase 0, 60, ...)
+        ux, uy, uz = math.sin(polar) * math.cos(a), math.sin(polar) * math.sin(a), -math.cos(polar)
+        coords.append((1.85 * ux, 1.85 * uy, 1.85 * uz))
+        coords.append((3.00 * ux, 3.00 * uy, 3.00 * uz))
+        symbols += ["C", "O"]
+        zs += [6, 8]
+    return _mapping(symbols, zs, coords)
+
+
+def metal_with_sites(n_sites: int) -> dict[str, Any]:
+    """Fe at the origin (index 0) with ``n_sites`` single H atoms 2.0 angstrom away (Fibonacci set).
+
+    The H atoms are far apart, so each is its own site. Odd electron counts get multiplicity 2.
+    """
+    golden = math.pi * (3.0 - math.sqrt(5.0))
+    coords = [(0.0, 0.0, 0.0)]
+    for k in range(n_sites):
+        z = 1.0 - 2.0 * (k + 0.5) / n_sites
+        rho = math.sqrt(1.0 - z * z)
+        coords.append((2.0 * rho * math.cos(golden * k), 2.0 * rho * math.sin(golden * k), 2.0 * z))
+    mult = 2 if (26 + n_sites) % 2 else 1
+    return _mapping(["Fe"] + ["H"] * n_sites, [26] + [1] * n_sites, coords, multiplicity=mult)
+
+
+def sn2_ts() -> dict[str, Any]:
+    """[Cl-CH3-Cl]-: C at the origin (0), H 1-3 in the xy plane, Cl 4 and 5 at +-2.30 on z."""
+    coords = [(0.0, 0.0, 0.0)]
+    for k in range(3):
+        a = 2.0 * math.pi * k / 3.0
+        coords.append((1.08 * math.cos(a), 1.08 * math.sin(a), 0.0))
+    coords += [(0.0, 0.0, 2.30), (0.0, 0.0, -2.30)]
+    return _mapping(
+        ["C", "H", "H", "H", "Cl", "Cl"], [6, 1, 1, 1, 17, 17], coords, charge=-1
+    )  # active_bonds (0, 4) and (0, 5)
+
+
+def _rotate(v: tuple[float, float], degrees: float) -> tuple[float, float]:
+    t = math.radians(degrees)
+    return (v[0] * math.cos(t) - v[1] * math.sin(t), v[0] * math.sin(t) + v[1] * math.cos(t))
+
+
+def diels_alder_ts() -> dict[str, Any]:
+    """Butadiene over ethene, 2.3 angstrom apart: the forming bonds are (0, 4) and (3, 5).
+
+    Butadiene C0-C1-C2-C3 (s-cis, planar at z = 0), ethene C4 and C5 above C0 and C3 at z = 2.20,
+    then H 6-15 placed 1.09 angstrom out along the local trigonal directions.
+    """
+    c = [(-1.40, 0.00), (-0.67, 1.16), (0.67, 1.16), (1.40, 0.00)]
+    coords = [(x, y, 0.0) for x, y in c] + [(-0.67, 0.0, 2.20), (0.67, 0.0, 2.20)]
+    hyd: list[tuple[float, float, float]] = []
+    for end, nbr in ((0, 1), (3, 2)):  # terminal CH2: two H at +-120 degrees from the C-C bond
+        ux, uy = c[nbr][0] - c[end][0], c[nbr][1] - c[end][1]
+        norm = math.hypot(ux, uy)
+        for ang in (120.0, -120.0):
+            hx, hy = _rotate((ux / norm, uy / norm), ang)
+            hyd.append((c[end][0] + CH * hx, c[end][1] + CH * hy, 0.0))
+    for mid, a, b in ((1, 0, 2), (2, 1, 3)):  # internal CH: opposite the neighbours' bisector
+        sx = (c[a][0] - c[mid][0]) + (c[b][0] - c[mid][0])
+        sy = (c[a][1] - c[mid][1]) + (c[b][1] - c[mid][1])
+        norm = math.hypot(sx, sy)
+        hyd.append((c[mid][0] - CH * sx / norm, c[mid][1] - CH * sy / norm, 0.0))
+    for x in (-0.67, 0.67):
+        for y in (-0.944, 0.944):
+            hyd.append((x + math.copysign(0.545, x), y, 2.20))
+    return _mapping(["C"] * 6 + ["H"] * 10, [6] * 6 + [1] * 10, [*coords, *hyd])
+
+
+def h_transfer_ts() -> dict[str, Any]:
+    """[H2O-H-OH2]+ (Zundel-like): O 0, central H 1, O 2 on the x axis, O...H 1.25 angstrom."""
+    coords = [(-1.25, 0.0, 0.0), (0.0, 0.0, 0.0), (1.25, 0.0, 0.0)]
+    for sign in (-1.0, 1.0):
+        ox = 1.25 * sign
+        for oz in (-1.0, 1.0):
+            v = (0.35 * sign, 0.50, 0.79 * oz)
+            norm = math.sqrt(sum(c * c for c in v))
+            coords.append((ox + OH * v[0] / norm, OH * v[1] / norm, OH * v[2] / norm))
+    return _mapping(
+        ["O", "H", "O", "H", "H", "H", "H"], [8, 1, 8, 1, 1, 1, 1], coords, charge=1
+    )  # active_bonds (0, 1) and (1, 2)

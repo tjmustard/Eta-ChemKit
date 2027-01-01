@@ -427,3 +427,229 @@ def test_core_geom_and_top_level_do_not_import_validators():
         for path in (root / sub).glob("*.py"):
             assert "validators" not in path.read_text(), path.name
     assert "validators" not in (root / "__init__.py").read_text()
+
+
+# ---- slice 02: graph source, profiles, haptic sites, the ts_guess window -----------------
+
+
+def _bonded(mapping, pairs):
+    return {**mapping, "bonds": [{"i": i, "j": j} for i, j in pairs]}
+
+
+def test_r8_asset_bonds_with_no_bonds_raises():
+    err = _raises(ErrorCode.INVALID_VALIDATION_INPUT, asset=fx.h2o(), bonds="asset")
+    assert "no bonds" in err.payload.message
+
+
+def test_r8_single_atom_without_bonds_is_valid():
+    one = {"symbols": ["He"], "atomic_numbers": [2], "coords": [(0.0, 0.0, 0.0)]}
+    report = preflight(one, bonds="asset")
+    assert report.passed and report.bond_source == "asset" and report.tiers_run == (1, 2)
+
+
+def test_r8_comes_after_construction_and_index_checks():
+    assert preflight({"symbols": [], "atomic_numbers": [], "coords": []}, bonds="asset").errors[0].error_code == "EMPTY_ASSET"
+    _raises(
+        ErrorCode.INVALID_ATOM_INDEX, asset=fx.h2o(), profile="ts_guess", active_bonds=[(0, 9)],
+        bonds="asset",
+    )  # fmt: skip
+
+
+def test_bond_source_for_each_bonds_value():
+    assert preflight(fx.h2o()).bond_source == "cordero_scaled"
+    assert preflight(fx.h2o(), rule="pyykko_scaled").bond_source == "pyykko_scaled"
+    assert preflight(fx.h2o(), rule="rdkit_connectivity").bond_source == "rdkit_connectivity"
+    assert preflight(_bonded(fx.h2o(), [(0, 1), (0, 2)]), bonds="asset").bond_source == "asset"
+
+
+def test_scale_with_an_additive_rule_raises_invalid_validation_input():
+    err = _raises(
+        ErrorCode.INVALID_VALIDATION_INPUT, asset=fx.h2o(), rule="rdkit_connectivity", scale=1.2
+    )
+    assert "scale" in err.payload.message
+
+
+def test_inference_failure_is_reported_not_raised_and_stops_tier_2():
+    m = {
+        "symbols": ["Bk", "Fe"], "atomic_numbers": [97, 26],
+        "coords": [(0.0, 0.0, 0.0), (0.0, 0.0, 3.0)], "multiplicity": 2,
+    }  # fmt: skip
+    report = preflight(m, "organic")
+    assert _codes(report.errors) == ["MISSING_ELEMENT_DATA"]
+    assert report.errors[0].offending_atom_indices == (0,)
+    assert report.warnings == ()  # no METAL_IN_ORGANIC_PROFILE: Tier 2 stopped at the graph
+    assert report.tiers_run == (1, 2) and report.bond_source == "cordero_scaled"
+    assert report.passed is False
+
+
+def test_a_graph_failure_does_not_fall_back_to_another_rule():
+    m = {
+        "symbols": ["Bk"], "atomic_numbers": [97], "coords": [(0.0, 0.0, 0.0)], "multiplicity": 2,
+    }  # fmt: skip
+    assert _codes(preflight(m, rule="cordero_scaled").errors) == ["MISSING_ELEMENT_DATA"]
+    assert preflight(m, bonds="asset").errors == ()  # asset bonds need no radius
+
+
+def test_scale_reaches_inference():
+    m = fx.metal_with_sites(13)  # Fe-H 2.0 A: inside 1.2 * 1.83 = 2.2, outside 0.5 * 1.83
+    assert _codes(preflight(m, "organometallic").warnings) == ["COORDINATION_IMPLAUSIBLE"]
+    assert preflight(m, "organometallic", scale=0.5).warnings == ()
+
+
+# US5: the metal warning
+
+
+def test_us5_metal_warning_is_one_payload_listing_every_metal():
+    m = fx.ferrocene()
+    report = preflight(m, "organic")
+    assert _codes(report.warnings) == ["METAL_IN_ORGANIC_PROFILE"]
+    assert report.warnings[0].severity == "WARNING"
+    assert report.warnings[0].offending_atom_indices == (0,)
+    two = {
+        "symbols": ["Fe", "Co"], "atomic_numbers": [26, 27],
+        "coords": [(0.0, 0.0, 0.0), (0.0, 0.0, 2.5)], "multiplicity": 2,
+    }  # fmt: skip
+    report = preflight(two, "organic")
+    assert _codes(report.warnings) == ["METAL_IN_ORGANIC_PROFILE"]
+    assert report.warnings[0].offending_atom_indices == (0, 1)
+    assert report.passed is True
+
+
+def test_no_metal_warning_outside_organic_or_without_a_metal():
+    assert preflight(fx.ferrocene(), "organometallic").warnings == ()
+    assert preflight(fx.h2o(), "organic").warnings == ()
+
+
+# US6: haptic sites
+
+
+def _sites(mapping, **kw):
+    asset = fx.to_asset(mapping)
+    from eta_chemkit.geom.mapping import infer_bonds
+    from eta_chemkit.validators.preflight import _haptic_sites
+
+    edges = {(b.i, b.j) for b in infer_bonds(asset, **kw)}
+    from eta_chemkit.geom._graph import METAL_Z
+
+    metals = frozenset(i for i, z in enumerate(asset.atomic_numbers) if z in METAL_Z)
+    return {m: _haptic_sites(edges, m, metals) for m in sorted(metals)}
+
+
+def test_us6_ferrocene_has_two_sites_and_passes_organometallic():
+    assert _sites(fx.ferrocene()) == {0: 2}
+    report = preflight(fx.ferrocene(), "organometallic")
+    assert report.passed and report.errors == () and report.warnings == ()
+    assert report.tiers_run == (1, 2)
+
+
+def test_us6_the_cr_complex_has_four_sites_and_passes_organometallic():
+    assert _sites(fx.cr_benzene_tricarbonyl()) == {0: 4}
+    report = preflight(fx.cr_benzene_tricarbonyl(), "organometallic")
+    assert report.passed and report.errors == () and report.warnings == ()
+
+
+def test_the_organometallic_fixtures_infer_no_cross_ring_bonds():
+    from eta_chemkit.geom.mapping import infer_bonds
+
+    fe = {(b.i, b.j) for b in infer_bonds(fx.to_asset(fx.ferrocene()))}
+    assert {(0, k) for k in (1, 2, 3, 4, 5, 11, 12, 13, 14, 15)} <= fe
+    assert not any(i in range(1, 11) and j in range(11, 21) for i, j in fe)
+    cr = {(b.i, b.j) for b in infer_bonds(fx.to_asset(fx.cr_benzene_tricarbonyl()))}
+    assert {(0, k) for k in (1, 2, 3, 4, 5, 6, 13, 15, 17)} <= cr
+    assert not any(i == 0 and j in (7, 8, 9, 10, 11, 12, 14, 16, 18) for i, j in cr)
+
+
+def test_a_metal_metal_bond_is_one_site_per_partner():
+    from eta_chemkit.validators.preflight import _haptic_sites
+
+    edges = {(0, 1), (0, 2), (2, 3)}
+    assert _haptic_sites(edges, 0, frozenset({0, 1})) == 2  # partner metal 1 + contact 2
+    assert _haptic_sites({(0, 2), (0, 3)}, 0, frozenset({0})) == 2  # unbonded donors
+    assert _haptic_sites({(0, 2), (0, 3), (2, 3)}, 0, frozenset({0})) == 1  # one ring-like set
+
+
+def test_coordination_12_sites_is_quiet_and_13_warns_under_every_profile():
+    assert preflight(fx.metal_with_sites(12), "organometallic").warnings == ()
+    for profile in ("organic", "organometallic"):
+        report = preflight(fx.metal_with_sites(13), profile)
+        codes = _codes(report.warnings)
+        assert "COORDINATION_IMPLAUSIBLE" in codes
+        w = next(p for p in report.warnings if p.error_code == "COORDINATION_IMPLAUSIBLE")
+        assert w.severity == "WARNING" and w.measured_value == 13.0
+        assert w.offending_atom_indices == (0,)
+        assert report.passed is True
+    ts = preflight(fx.metal_with_sites(13), "ts_guess", active_bonds=[(0, 1)])
+    assert ts.warnings == ()  # the active pair left the graph: 12 sites remain
+
+
+def test_organic_metal_warning_precedes_coordination_warning():
+    report = preflight(fx.metal_with_sites(13), "organic")
+    assert _codes(report.warnings) == ["METAL_IN_ORGANIC_PROFILE", "COORDINATION_IMPLAUSIBLE"]
+
+
+# US7: the active-bond window
+
+
+def test_us7_sn2_like_ts_passes():
+    report = preflight(fx.sn2_ts(), "ts_guess", active_bonds=[(0, 4), (0, 5)])
+    assert report.passed and report.errors == () and report.warnings == ()
+
+
+def test_us7_diels_alder_like_ts_passes():
+    report = preflight(fx.diels_alder_ts(), "ts_guess", active_bonds=[(0, 4), (3, 5)])
+    assert report.passed and report.errors == () and report.warnings == ()
+
+
+def test_us7_h_transfer_ts_needs_the_caller_range():
+    pairs = [(0, 1), (1, 2)]
+    default = preflight(fx.h_transfer_ts(), "ts_guess", active_bonds=pairs)
+    assert default.passed is False
+    assert _codes(default.errors) == ["ACTIVE_BOND_OUT_OF_RANGE"] * 2
+    wide = preflight(
+        fx.h_transfer_ts(), "ts_guess", active_bonds=pairs, active_bond_range=(1.10, 2.60)
+    )
+    assert wide.passed and wide.errors == () and wide.warnings == ()
+
+
+def test_us7_out_of_range_payload_and_sorting():
+    report = preflight(fx.h_transfer_ts(), "ts_guess", active_bonds=[(2, 1), (1, 0)])
+    assert [p.offending_atom_indices for p in report.errors] == [(0, 1), (1, 2)]
+    p = report.errors[0]
+    assert p.measured_value == pytest.approx(1.25)
+    assert p.expected_range == "[1.4, 2.6] A"
+    assert p.severity == "ERROR"
+
+
+def test_us7_window_is_inclusive_at_both_ends():
+    m = fx.h_transfer_ts()
+    assert preflight(m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(1.25, 1.25)).passed
+    assert preflight(m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(0.5, 1.25)).passed
+    assert not preflight(m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(1.26, 2.0)).passed
+
+
+def test_an_inferred_bond_on_an_active_pair_is_dropped():
+    # Fe-H(1) is inferred (2.0 A); declaring it active removes it, so 12 sites remain, not 13.
+    m = fx.metal_with_sites(13)
+    assert _codes(preflight(m, "organometallic").warnings) == ["COORDINATION_IMPLAUSIBLE"]
+    assert preflight(m, "ts_guess", active_bonds=[(0, 1)]).warnings == ()
+
+
+def test_an_active_pair_is_not_added_to_the_graph():
+    # 13 H at 2.0 A plus an active pair to an H that is NOT inferred would not add a site
+    m = fx.metal_with_sites(12)
+    m["symbols"].append("H")
+    m["atomic_numbers"].append(1)
+    m["coords"].append((0.0, 0.0, 2.4))  # 2.4 A from Fe: out of the H window, in the active range
+    m["multiplicity"] = 2
+    report = preflight(m, "ts_guess", active_bonds=[(0, 13)])
+    assert report.warnings == ()
+
+
+def test_active_bond_cap_and_truncation():
+    n = 51
+    m = fx.clash_pairs(n, separation=3.0)  # 51 isolated pairs 3.0 A apart: out of [1.4, 2.6]
+    report = preflight(m, "ts_guess", active_bonds=[(2 * k, 2 * k + 1) for k in range(n)])
+    codes = _codes(report.errors)
+    assert codes.count("ACTIVE_BOND_OUT_OF_RANGE") == 50
+    assert _codes(report.warnings) == ["REPORT_TRUNCATED"]
+    assert report.errors[0].offending_atom_indices == (0, 1)

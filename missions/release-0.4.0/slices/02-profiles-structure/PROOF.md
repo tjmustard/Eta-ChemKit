@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: split suite parts 1+2 exit 0 (27.5 s, 16.3 s), licence gate exit 0; preflight tests 102 passed
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

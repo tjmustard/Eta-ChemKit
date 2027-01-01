@@ -1,8 +1,9 @@
 """``preflight``: check a structure before a calculation is spent on it.
 
 Tier 1 needs no bond graph: construction faults, nuclear clashes and charge/multiplicity parity.
-Tier 2 (the graph checks) is an empty hook in this slice. A chemistry fault is reported, never
-raised; only a caller fault raises (mission release-0.4.0, R7).
+Tier 2 builds the bond graph (``bonds``, ``rule``, ``scale``) and runs the structure checks:
+``METAL_IN_ORGANIC_PROFILE``, ``ACTIVE_BOND_OUT_OF_RANGE`` and ``COORDINATION_IMPLAUSIBLE``. A
+chemistry fault is reported, never raised; only a caller fault raises (mission release-0.4.0, R7).
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from pydantic import ValidationError, model_validator
 from eta_chemkit.core.asset import ChemicalAsset
 from eta_chemkit.core.errors import ChemKitError, ErrorCode, ErrorPayload
 from eta_chemkit.core.frozen import FrozenModel
-from eta_chemkit.geom.mapping import BOND_RULES
+from eta_chemkit.geom._graph import METAL_Z
+from eta_chemkit.geom.mapping import BOND_RULES, infer_bonds
 
 __all__ = ["PROFILES", "ValidationReport", "preflight"]
 
@@ -28,6 +30,7 @@ _MAX_PER_CODE = 50  # payloads kept per code; the rest are counted in one REPORT
 _CLASH_DISTANCE = 0.50  # angstrom: a pair closer than this is a NUCLEAR_CLASH
 _CLASH_D2 = 0.25  # the square of the above, compared with squared distances
 _CLASH_ROWS = 128  # rows of the pair matrix held at once: memory is O(128 * n)
+_MAX_SITES = 12  # a metal with more haptic sites than this is implausible (R13)
 
 class ValidationReport(FrozenModel):
     """The outcome of ``preflight``.
@@ -116,6 +119,8 @@ def _check_arguments(
             raise _invalid(f"active_bonds lists the pair {key} twice")
         seen.add(key)
         pairs.append((i, j))
+    if bonds == "infer" and scale is not None and BOND_RULES[rule].form == "additive":
+        raise _invalid(f"scale must be None under rule {rule!r}, which takes no scale")
     if profile == "ts_guess" and not pairs:
         raise _invalid("active_bonds is required and must be non-empty under profile 'ts_guess'")
     if profile != "ts_guess" and pairs:
@@ -200,9 +205,130 @@ def _truncation(code: ErrorCode, total: int) -> ErrorPayload:
     )
 
 
-def _tier_2(asset: ChemicalAsset, bonds: str, rule: str) -> tuple[list[ErrorPayload], str]:
-    """Tier 2 hook: no checks yet (slices 02, 03 and 08 add them). Names the bond source."""
-    return [], ("asset" if bonds == "asset" else rule)
+def _graph(
+    asset: ChemicalAsset, bonds: str, rule: str, scale: float | None
+) -> tuple[set[tuple[int, int]] | None, ErrorPayload | None]:
+    """The bond graph as ``(i, j)`` pairs with ``i < j``, or the ERROR payload of a failed inference.
+
+    An ``infer_bonds`` failure (for example ``MISSING_ELEMENT_DATA``) is a fact about the structure
+    under the chosen rule, so it is reported and there is no fallback to another rule.
+    """
+    if bonds == "asset":
+        return {(b.i, b.j) for b in asset.bonds}, None
+    try:
+        return {(b.i, b.j) for b in infer_bonds(asset, scale, rule=rule)}, None
+    except ChemKitError as err:
+        return None, err.payload
+
+
+def _haptic_sites(edges: set[tuple[int, int]], metal: int, metals: frozenset[int]) -> int:
+    """The number of sites of ``metal``: one per metal neighbour, plus one per connected set of
+    contact atoms (non-metal neighbours joined by graph edges that avoid every metal)."""
+    contacts: set[int] = set()
+    partners = 0
+    for i, j in edges:
+        if metal not in (i, j):
+            continue
+        other = j if i == metal else i
+        if other in metals:
+            partners += 1
+        else:
+            contacts.add(other)
+    parent = {c: c for c in contacts}
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, j in edges:
+        if i in contacts and j in contacts:
+            parent[find(i)] = find(j)
+    return partners + len({find(c) for c in contacts})
+
+
+def _tier_2(
+    asset: ChemicalAsset,
+    profile: str,
+    active: tuple[tuple[int, int], ...],
+    bonds: str,
+    rule: str,
+    scale: float | None,
+    active_bond_range: tuple[float, float],
+) -> tuple[list[ErrorPayload], list[ErrorPayload], str]:
+    """Tier 2: the graph, then the structure checks in the fixed order (mission 5.4).
+
+    Returns the payloads, the ``REPORT_TRUNCATED`` payloads for the caller to append last, and
+    the bond source. Slice 03 adds valence and slice 08 the vdW clash at their places in the order.
+    """
+    source = "asset" if bonds == "asset" else rule
+    edges, failure = _graph(asset, bonds, rule, scale)
+    if edges is None:
+        return [failure], [], source  # the graph failed: Tier 2 stops
+    payloads: list[ErrorPayload] = []
+    truncated: list[ErrorPayload] = []
+    zs = asset.atomic_numbers
+    metals = frozenset(i for i, z in enumerate(zs) if z in METAL_Z)
+
+    if profile == "organic" and metals:
+        listed = sorted(metals)
+        payloads.append(
+            ErrorPayload(
+                error_code=ErrorCode.METAL_IN_ORGANIC_PROFILE,
+                severity="WARNING",
+                message=f"metal atoms {listed} are present under the organic profile",
+                offending_atom_indices=tuple(listed),
+                suggested_fix="use profile 'organometallic'",
+            )
+        )
+
+    if profile == "ts_guess":
+        lo, hi = active_bond_range
+        pairs = sorted({(min(i, j), max(i, j)) for i, j in active})
+        xyz = asset.coords_array()
+        bad = []
+        for i, j in pairs:
+            d = float(np.linalg.norm(xyz[i] - xyz[j]))
+            if not lo <= d <= hi:
+                bad.append((i, j, d))
+        for i, j, d in bad[:_MAX_PER_CODE]:
+            payloads.append(
+                ErrorPayload(
+                    error_code=ErrorCode.ACTIVE_BOND_OUT_OF_RANGE,
+                    message=f"active pair ({i}, {j}) is {d:.3f} A apart, outside [{lo}, {hi}] A",
+                    offending_atom_indices=(i, j),
+                    measured_value=d,
+                    expected_range=f"[{lo}, {hi}] A",
+                    suggested_fix="move the atoms or pass a wider active_bond_range",
+                )
+            )
+        if len(bad) > _MAX_PER_CODE:
+            truncated.append(_truncation(ErrorCode.ACTIVE_BOND_OUT_OF_RANGE, len(bad)))
+        edges -= set(pairs)  # an active pair is never a bond for the later checks
+
+    # slice 03 (VALENCE_EXCEEDED) belongs here, before COORDINATION_IMPLAUSIBLE
+
+    crowded = []
+    for m in sorted(metals):
+        sites = _haptic_sites(edges, m, metals)
+        if sites > _MAX_SITES:
+            crowded.append((m, sites))
+    for m, sites in crowded[:_MAX_PER_CODE]:
+        payloads.append(
+            ErrorPayload(
+                error_code=ErrorCode.COORDINATION_IMPLAUSIBLE,
+                severity="WARNING",
+                message=f"metal atom {m} has {sites} coordination sites",
+                offending_atom_indices=(m,),
+                measured_value=float(sites),
+                expected_range=f"<= {_MAX_SITES} sites",
+                suggested_fix="check the bond source; a haptic ligand counts as one site",
+            )
+        )
+    if len(crowded) > _MAX_PER_CODE:
+        truncated.append(_truncation(ErrorCode.COORDINATION_IMPLAUSIBLE, len(crowded)))
+    return payloads, truncated, source
 
 
 def _report(
@@ -240,7 +366,7 @@ def preflight(
     types) and ``INVALID_ATOM_INDEX`` for an ``active_bonds`` index outside the asset. A mapping
     that fails the asset's own checks is reported as the only error, with Tier 2 not run.
     """
-    _check_arguments(asset, profile, active_bonds, active_bond_range, bonds, rule, scale)
+    active = _check_arguments(asset, profile, active_bonds, active_bond_range, bonds, rule, scale)
 
     if isinstance(asset, ChemicalAsset):
         built = asset
@@ -264,6 +390,9 @@ def preflight(
             expected_range=f"0 <= index < {n}",
         )
 
+    if bonds == "asset" and n > 1 and not built.bonds:  # R8, a step 3 check
+        raise _invalid("asset carries no bonds; use bonds='infer'")
+
     payloads: list[ErrorPayload] = []
     truncated: list[ErrorPayload] = []
 
@@ -279,8 +408,11 @@ def preflight(
     tiers_run: tuple[int, ...] = (1,)
     bond_source: str | None = None
     if clash_total == 0:  # R7 step 5: a clash stops Tier 2; a parity failure does not
-        tier_2, bond_source = _tier_2(built, bonds, rule)
+        tier_2, tier_2_truncated, bond_source = _tier_2(
+            built, profile, active, bonds, rule, scale, active_bond_range
+        )
         payloads.extend(tier_2)
+        truncated.extend(tier_2_truncated)
         tiers_run = (1, 2)
 
     payloads.extend(truncated)  # REPORT_TRUNCATED closes the fixed check order

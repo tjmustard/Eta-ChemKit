@@ -10,7 +10,7 @@ intent: "Give preflight's Tier 2 its graph (bonds, rule, scale, with R8's empty-
 depends_on: [OPR.0.4.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/preflight.py, tests/test_preflight_validator.py, tests/_validator_fixtures.py]
@@ -46,10 +46,10 @@ US5, US6, US7, US14
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Fixtures and failing tests (items 6-7) through the lane; record which fail.
-- [ ] The graph helper and R8 (item 1).
-- [ ] The metal warning, haptic sites, and the `ts_guess` window (items 2-4), in §5.4 order (item 5).
-- [ ] The whole suite and the licence gate through the lane; update the ledger (`validators`) and run `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Fixtures and failing tests (items 6-7) through the lane; record which fail.
+- [x] The graph helper and R8 (item 1).
+- [x] The metal warning, haptic sites, and the `ts_guess` window (items 2-4), in §5.4 order (item 5).
+- [x] The whole suite and the licence gate through the lane; update the ledger (`validators`) and run `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test through the host heavy-job lane (`hacf-host.py job run`). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 
