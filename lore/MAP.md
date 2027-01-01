@@ -112,6 +112,8 @@ full list: `hyper_lore.py list --status REJECTED`
 
 - [STORY-0001](STORIES/STORY-0001-release-0-3-0-slice-04-replanned-fewest-cut-ring-scans-and-u.md) Release 0.3.0 slice 04 replanned: fewest-cut ring scans and unjittered large-n ring
 - [STORY-0002](STORIES/STORY-0002-release-0-3-0-slice-06-replanned-builders-cut-bonds-are-the.md) Release 0.3.0 slice 06 replanned: builders' cut_bonds are the bonds no row holds
+- [STORY-0003](STORIES/STORY-0003-release-0-7-0-replanned-ruff-slices-moved-after-the-skill-r2.md) Release 0.7.0 replanned: ruff slices moved after the skill (R22)
+- [STORY-0004](STORIES/STORY-0004-release-0-7-0-replanned-slice-11-swaps-the-cli-to-typer-r23.md) Release 0.7.0 replanned: slice 11 swaps the CLI to Typer (R23)
 
 ## Where things live
 

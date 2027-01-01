@@ -14,6 +14,7 @@
 
 ## Planned
 
+- v0.7.1: Point release: fix the pydantic-floor bool round trip in `settings` (the v0.7.0 known issue)
 - v0.8.0: Runner update (PySCF `opt` through geomeTRIC, MACE and UMA through ASE, the van der Waals clash check with Alvarez 2013 radii)
 - v0.9.0: Verification Harness & Ecosystem Integration Plan
 - v0.9.1: Eta-RxnCat Audit & Migration

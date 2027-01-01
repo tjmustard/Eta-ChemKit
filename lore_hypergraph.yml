@@ -1,7 +1,7 @@
 schema: hacf.lore/v1
 id_counters:
   ADR: 48
-  STORY: 2
+  STORY: 4
   CANON: 0
 nodes:
 - id: ADR-0001
@@ -838,13 +838,13 @@ nodes:
     files:
     - src/eta_chemkit/geom/mapping.py
     - src/eta_chemkit/geom/__init__.py
-    symbols: []
-  planned:
-    components: []
-    files:
     - tests/test_bond_rules.py
     - tests/oracles/chemkit_v030_infer_bonds.py
     - tests/oracles/tsopt_covalent_graph.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0011
   - ADR-0002
@@ -883,13 +883,13 @@ nodes:
     files:
     - tools/licence_gate.py
     - pyproject.toml
-    symbols: []
-  planned:
-    components: []
-    files:
     - tools/rdkit_check/requirements.txt
     - tests/rdkit_check/test_rdkit_equivalence.py
     - tests/oracles/rxncat_perceive_bonds.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0004
   - ADR-0016
@@ -927,11 +927,11 @@ nodes:
     - mapping
     files:
     - src/eta_chemkit/geom/mapping.py
+    - src/eta_chemkit/geom/_rdkit_rule.py
     symbols: []
   planned:
     components: []
-    files:
-    - src/eta_chemkit/geom/_rdkit_rule.py
+    files: []
   relates_to:
   - ADR-0011
   supersedes: []
@@ -970,11 +970,11 @@ nodes:
     files:
     - src/eta_chemkit/core/elements.py
     - src/eta_chemkit/core/data/element_data.csv
+    - tests/oracles/tsopt_radii.py
     symbols: []
   planned:
     components: []
-    files:
-    - tests/oracles/tsopt_radii.py
+    files: []
   relates_to:
   - ADR-0008
   - ADR-0010
@@ -1052,15 +1052,15 @@ nodes:
     - errors
     - asset
     - mapping
+    - validators
     files:
     - src/eta_chemkit/core/errors.py
     - src/eta_chemkit/core/asset.py
+    - src/eta_chemkit/validators/preflight.py
     symbols: []
   planned:
-    components:
-    - validators
-    files:
-    - src/eta_chemkit/validators/preflight.py
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1095,15 +1095,15 @@ nodes:
     components:
     - graph
     - permutations
+    - validators
     files:
     - src/eta_chemkit/geom/_graph.py
     - src/eta_chemkit/core/permutations.py
+    - src/eta_chemkit/validators/topology_diff.py
     symbols: []
   planned:
-    components:
-    - validators
-    files:
-    - src/eta_chemkit/validators/topology_diff.py
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1137,15 +1137,15 @@ nodes:
   anchors:
     components:
     - graph
-    files:
-    - src/eta_chemkit/geom/_graph.py
-    symbols: []
-  planned:
-    components:
     - validators
     files:
+    - src/eta_chemkit/geom/_graph.py
     - src/eta_chemkit/validators/_isomorphism.py
     - src/eta_chemkit/validators/graph_key.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1179,14 +1179,14 @@ nodes:
   anchors:
     components:
     - graph
-    files:
-    - src/eta_chemkit/geom/_graph.py
-    symbols: []
-  planned:
-    components:
     - validators
     files:
+    - src/eta_chemkit/geom/_graph.py
     - src/eta_chemkit/validators/_valence.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1220,14 +1220,14 @@ nodes:
   anchors:
     components:
     - graph
-    files:
-    - src/eta_chemkit/geom/_graph.py
-    symbols: []
-  planned:
-    components:
     - validators
     files:
+    - src/eta_chemkit/geom/_graph.py
     - src/eta_chemkit/validators/topology_diff.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1300,16 +1300,16 @@ nodes:
   anchors:
     components:
     - errors
-    files:
-    - src/eta_chemkit/core/errors.py
-    symbols: []
-  planned:
-    components:
     - logging
     - runners
     files:
+    - src/eta_chemkit/core/errors.py
     - src/eta_chemkit/logging/records.py
     - src/eta_chemkit/runners/contract.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1341,14 +1341,14 @@ nodes:
     path: lore/ADRs/ADR-0031-engines-run-in-their-own-process-group-killed-on-every-exit.md
   content_sha256: d503b9faf2d314453b38ae15ba56fbb2edf39c15eaa6bf74c7674b6cf5a5181d
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - runners
     files:
     - src/eta_chemkit/runners/contract.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1380,12 +1380,12 @@ nodes:
     path: lore/ADRs/ADR-0032-chemkit-downloads-nothing-mace-and-uma-take-a-local-model-fi.md
   content_sha256: 958390ddf9a40c98796b3aa15a1b04408c571f03918efccad9b276e0198b77e7
   anchors:
-    components: []
+    components:
+    - runners
     files: []
     symbols: []
   planned:
-    components:
-    - runners
+    components: []
     files:
     - src/eta_chemkit/runners/mace_runner.py
     - src/eta_chemkit/runners/uma_runner.py
@@ -1420,16 +1420,16 @@ nodes:
     path: lore/ADRs/ADR-0033-engine-location-by-argument-then-environment-variable-then-p.md
   content_sha256: 51b940342431e1c64e4b528e4f7543e8ec4f91c4ab2924bdbfcb6af3d85a28d6
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - runners
     files:
     - src/eta_chemkit/runners/contract.py
     - src/eta_chemkit/runners/_script_runner.py
     - src/eta_chemkit/runners/xtb_runner.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1463,16 +1463,16 @@ nodes:
   anchors:
     components:
     - validators
-    files:
-    - src/eta_chemkit/validators/preflight.py
-    symbols: []
-  planned:
-    components:
     - runners
     - logging
     files:
+    - src/eta_chemkit/validators/preflight.py
     - src/eta_chemkit/runners/contract.py
     - src/eta_chemkit/logging/records.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0024
   supersedes: []
@@ -1505,16 +1505,16 @@ nodes:
     path: lore/ADRs/ADR-0035-calculation-records-are-versioned-strict-jsonl-appended-atom.md
   content_sha256: 7dc0e5c3add5671a3c6c3bc6e60232fd938ea5c675f4946e1f86b137de6b9a80
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - logging
     - runners
     files:
     - src/eta_chemkit/logging/records.py
     - src/eta_chemkit/runners/contract.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1552,11 +1552,11 @@ nodes:
     files:
     - src/eta_chemkit/core/asset.py
     - src/eta_chemkit/core/permutations.py
+    - tests/test_formal_charges.py
     symbols: []
   planned:
     components: []
-    files:
-    - tests/test_formal_charges.py
+    files: []
   relates_to:
   - ADR-0001
   - ADR-0026
@@ -1594,11 +1594,11 @@ nodes:
     - logging
     files:
     - src/eta_chemkit/logging/records.py
+    - tests/test_formal_charges.py
     symbols: []
   planned:
     components: []
-    files:
-    - tests/test_formal_charges.py
+    files: []
   relates_to:
   - ADR-0035
   supersedes: []
@@ -1631,15 +1631,15 @@ nodes:
     path: lore/ADRs/ADR-0038-the-rdkit-adapter-checks-only-specified-stereo-and-refuses-s.md
   content_sha256: f5f409e08d6a7804898bd761c053d82cde9d2417e87f980619bbbea2d55cbeb7
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - adapters
     files:
     - src/eta_chemkit/adapters/rdkit_adapter.py
     - tests/rdkit_check/test_rdkit_adapter.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0030
   supersedes: []
@@ -1671,14 +1671,14 @@ nodes:
     path: lore/ADRs/ADR-0039-the-rdkit-adapter-keeps-the-asset-s-kekule-bonds-and-refuses.md
   content_sha256: 4b1cfeb18bca15c94650274a94c66fb293acf4bb4ab2ed9a29d0f51e1a6e6659
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - adapters
     files:
     - src/eta_chemkit/adapters/rdkit_adapter.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0026
   supersedes: []
@@ -1712,16 +1712,16 @@ nodes:
   anchors:
     components:
     - eta_chemkit
+    - adapters
     files:
     - src/eta_chemkit/__init__.py
     - pyproject.toml
-    symbols: []
-  planned:
-    components:
-    - adapters
-    files:
     - src/eta_chemkit/adapters/__init__.py
     - src/eta_chemkit/adapters/_backend.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0020
   supersedes: []
@@ -1756,14 +1756,14 @@ nodes:
   anchors:
     components:
     - io_xyz
-    files:
-    - src/eta_chemkit/core/io_xyz.py
-    symbols: []
-  planned:
-    components:
     - cli
     files:
+    - src/eta_chemkit/core/io_xyz.py
     - src/eta_chemkit/cli/_io.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1797,14 +1797,14 @@ nodes:
   anchors:
     components:
     - runners
-    files:
-    - src/eta_chemkit/runners/contract.py
-    symbols: []
-  planned:
-    components:
     - cli
     files:
+    - src/eta_chemkit/runners/contract.py
     - src/eta_chemkit/cli/main.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1838,15 +1838,15 @@ nodes:
   anchors:
     components:
     - errors
-    files:
-    - src/eta_chemkit/core/errors.py
-    symbols: []
-  planned:
-    components:
     - cli
     files:
+    - src/eta_chemkit/core/errors.py
     - src/eta_chemkit/cli/main.py
     - src/eta_chemkit/cli/_io.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1882,11 +1882,11 @@ nodes:
     - eta_chemkit
     files:
     - pyproject.toml
+    - .git-blame-ignore-revs
     symbols: []
   planned:
     components: []
-    files:
-    - .git-blame-ignore-revs
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -1999,17 +1999,17 @@ nodes:
   anchors:
     components:
     - eta_chemkit
-    files:
-    - pyproject.toml
-    symbols: []
-  planned:
-    components:
     - agent_skill
     - cli
     files:
+    - pyproject.toml
     - tools/gen_api_reference.py
     - skills/eta-chemkit/API_REFERENCE.md
     - src/eta_chemkit/cli/main.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -2043,14 +2043,14 @@ nodes:
   anchors:
     components:
     - ring_scan
-    files:
-    - src/eta_chemkit/geom/ring_scan.py
-    symbols: []
-  planned:
-    components:
     - cli
     files:
+    - src/eta_chemkit/geom/ring_scan.py
     - src/eta_chemkit/cli/_commands.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -2066,6 +2066,78 @@ nodes:
   approval: null
   history:
   - at: '2027-01-01T10:16:53+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: STORY-0003
+  type: story
+  title: 'Release 0.7.0 replanned: ruff slices moved after the skill (R22)'
+  status: PROPOSED
+  origin: agent
+  context: release-0.7.0
+  pointer:
+    path: lore/STORIES/STORY-0003-release-0-7-0-replanned-ruff-slices-moved-after-the-skill-r2.md
+  content_sha256: 2eb886694baa058300ba52b5d3c6492a77ef54dd5fe957280dff6feb079f6b9c
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T13:37:12+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T13:37:12+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.7.0
+- id: STORY-0004
+  type: story
+  title: 'Release 0.7.0 replanned: slice 11 swaps the CLI to Typer (R23)'
+  status: PROPOSED
+  origin: agent
+  context: release-0.7.0
+  pointer:
+    path: lore/STORIES/STORY-0004-release-0-7-0-replanned-slice-11-swaps-the-cli-to-typer-r23.md
+  content_sha256: e1c9d4e5c3f22c299c10a6a1713d87751d408568be70ae898d3157d0468de9b3
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T13:37:13+00:00'
+    source: OPR.0.7.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T13:37:13+00:00'
     from: null
     to: PROPOSED
     by: agent
