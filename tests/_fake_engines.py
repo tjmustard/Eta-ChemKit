@@ -195,3 +195,46 @@ def xtb_fake(
         out["NOT_CONVERGED"] = ""
     out.update(files or {})
     return fake_body(None, stdout=text, files=out, exit_code=exit_code, probe=XTB_BANNER)
+
+
+# ---- pyscf fakes (slice 04) --------------------------------------------------------------
+# The fake "python" answers the probe (``-c``) and, for the run, writes a canned ``result.json``.
+# It never imports pyscf and never runs the copied template.
+
+PYSCF_PROBE_OK = '{"pyscf": "2.15.1"}'
+PYSCF_PROBE_MISSING = '{"pyscf": null}'
+
+
+def pyscf_result(
+    asset: ChemicalAsset, task: str = "energy", **over: Any
+) -> dict[str, Any]:
+    """A canned ``result.json`` for a converged run."""
+    base: dict[str, Any] = {"scf_converged": True, "energy_hartree": -76.0}
+    if task == "gradient":
+        base["gradient"] = [[0.0, 0.0, 0.01 * (i + 1)] for i in range(asset.n_atoms)]
+    base.update(over)
+    return {k: v for k, v in base.items() if v is not None}
+
+
+def pyscf_fake(
+    result: Mapping[str, Any] | None,
+    *,
+    exit_code: int = 0,
+    probe: str = PYSCF_PROBE_OK,
+    probe_exit: int = 0,
+    pre: str = "",
+) -> str:
+    """Body of a fake python: ``-c`` prints ``probe``; otherwise writes ``result`` to result.json."""
+    return "\n".join(
+        [
+            "import json, sys, time",
+            "if '-c' in sys.argv:",
+            f"    print({probe!r}); sys.exit({probe_exit})",
+            pre,
+            f"_result = json.loads({json.dumps(result)!r})",
+            "if _result is not None:",
+            "    open('result.json', 'w').write(json.dumps(_result))",
+            f"sys.exit({exit_code})",
+            "",
+        ]
+    )

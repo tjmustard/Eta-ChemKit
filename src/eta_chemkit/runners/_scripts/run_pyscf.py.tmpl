@@ -1,0 +1,51 @@
+# Eta-ChemKit PySCF job script (MIT). Shipped as fixed package data and copied byte for byte into a
+# scratch directory; no caller value is ever written into this file. It reads only job.json, and
+# writes only result.json. Run as: <python> -I run_pyscf.py
+# Written from PySCF's public documentation (https://pyscf.org/user/gto.html, scf.html, dft.html).
+import json
+import sys
+
+
+def main():
+    result = {}
+    code = 0
+    try:
+        with open("job.json", encoding="utf-8") as handle:
+            job = json.load(handle)
+        from pyscf import dft, gto, scf
+
+        atoms = [[symbol, tuple(xyz)] for symbol, xyz in zip(job["symbols"], job["coords_angstrom"])]
+        mol = gto.M(
+            atom=atoms,
+            unit="Angstrom",  # gto.html: the default unit of Mole.atom is Angstrom
+            basis=job["basis"],
+            charge=job["charge"],
+            spin=job["multiplicity"] - 1,  # gto.html: Mole.spin is 2S = n_alpha - n_beta
+            max_memory=job["max_memory_mb"],  # gto.html: "mol.max_memory = 1000 # MB"
+            verbose=0,
+        )
+        restricted = mol.spin == 0
+        if job["method"] == "HF":
+            mf = scf.RHF(mol) if restricted else scf.UHF(mol)
+        else:
+            mf = dft.RKS(mol) if restricted else dft.UKS(mol)
+            mf.xc = job["xc"]  # dft.html: the functional is assigned via the attribute DFT.xc
+            mf.grids.level = job["grid_level"]  # dft.html: 0 (sparse) to 9 (dense), default 3
+        mf.conv_tol = job["conv_tol"]
+        mf.max_cycle = job["max_cycle"]
+        mf.kernel()
+        # scf.html API: mf.converged is "Whether the SCF iteration converged"; the flag is explicit.
+        result["scf_converged"] = bool(mf.converged)
+        result["energy_hartree"] = float(mf.e_tot)
+        if job["task"] == "gradient" and result["scf_converged"]:
+            grad = mf.Gradients().kernel()  # scf.html, "Property calculations"
+            result["gradient"] = [[float(x) for x in row] for row in grad]
+    except Exception as exc:  # every failure becomes a record; nothing is printed
+        result = {"error": {"type": type(exc).__name__, "message": str(exc)[:500]}}
+        code = 2
+    with open("result.json", "w", encoding="utf-8") as handle:
+        json.dump(result, handle, sort_keys=True)
+    sys.exit(code)
+
+
+main()

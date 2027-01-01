@@ -961,7 +961,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: runners
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -970,30 +970,29 @@ nodes:
   - tests/test_runner_contract.py
   - src/eta_chemkit/runners/xtb_runner.py
   - tests/test_runners.py
+  - src/eta_chemkit/runners/_script_runner.py
+  - src/eta_chemkit/runners/pyscf_runner.py
+  - src/eta_chemkit/runners/_scripts/run_pyscf.py.tmpl
   description: >-
-    The external-engine run procedure (OPR.0.5.0.2) and the xtb runner (OPR.0.5.0.3);
-    mission release-0.5.0 R3, R4, R6-R8, R10, R11, R14, R15, R19-R21, 5.5. runners/__init__.py
-    re-exports __all__ = [RunnerContract, TASKS, XtbRunner]. contract.py: TASKS, the
-    frozen Outcome dataclass (success, failure None/SCF/MAX_STEPS/IMPORT, energy_hartree,
-    gradient, frequencies_cm1, output_xyz, missing) and RunnerContract, whose subclass
-    supplies _engine, _supported_tasks, _locate, _probe_argv, _read_probe, _write_job,
-    _argv, _parse (optional _probe_gap, _settings, _extra_env). run(asset, task, run_id=None):
-    R15 checks raise INVALID_RUNNER_INPUT; preflight gate (R11); location (R6, R7);
-    probe in its own mkdtemp dir (30 s, R8 env); engine via Popen(shell=False, start_new_session=True)
-    with the process group killed in a finally on every exit path, scratch removed
-    only after the group is gone. Fail-closed R3 rows 4-10: only success True counts;
-    opt geometry read with the input's element order checked (R19); diff_topology
-    (R21); scratch paths scrubbed (R10); 16,000-byte tail window cut to 4,000 characters
-    (R14). _units.py: CODATA 2022 conversions. xtb_runner.py: XtbRunner(executable,
-    gfn 0/1/2, opt_level from OPT_LEVELS crude..extreme with verytight) runs opt only;
-    energy, gradient and hess raise INVALID_RUNNER_INPUT because xtb's docs give no
-    success signal for them. argv [exe, input.xyz, --gfn, --chrg, --uhf (multiplicity-1),
-    --opt level]; ETA_CHEMKIT_XTB or PATH; version from the --version banner. CONVERGED
-    needs the documented GEOMETRY OPTIMIZATION CONVERGED line, no NOT_CONVERGED file,
-    xtbopt.xyz and a parseable last TOTAL ENERGY line; the FAILED line or NOT_CONVERGED
-    gives MAX_STEPS with no geometry; no SCF_FAILED. Charge and multiplicity are per-instance
-    state (not thread-safe). Tests run no engine: tests/_fake_engines.py (FakeEngine,
-    xtb fakes), tests/test_runner_contract.py, tests/test_runners.py.
+    External-engine runners (OPR.0.5.0.2-4); mission release-0.5.0 R3-R4, R6-R12,
+    R14-R16, R19-R21. runners/__init__.py re-exports __all__ = [PyscfRunner, RunnerContract,
+    TASKS, XtbRunner]. contract.py: TASKS, frozen Outcome, RunnerContract; run() applies
+    R15 checks (INVALID_RUNNER_INPUT), the preflight gate, location, an isolated probe,
+    a process group killed on every exit path, scratch removed after the group is
+    gone, fail-closed R3 classification (only a real success True counts), opt geometry
+    read with element order checked, diff_topology, path scrubbing and bounded tails.
+    _units.py: CODATA 2022. xtb_runner.py: XtbRunner runs opt only (documented CONVERGED
+    line, no NOT_CONVERGED file, xtbopt.xyz, last TOTAL ENERGY line); energy, gradient
+    and hess raise INVALID_RUNNER_INPUT; charge and multiplicity are per-instance
+    state. _script_runner.py: ScriptRunner, the Python-engine base slice 05 reuses:
+    python= or ETA_CHEMKIT_*_PYTHON (never PATH or sys.executable); copies _scripts/run_<engine>.py.tmpl
+    byte for byte (no __init__.py there, R16), writes sorted job.json, runs [python,
+    -I, run_<engine>.py], reads result.json; engine ImportError is MISSING_OPTIONAL_BACKEND,
+    scf_converged false is SCF_FAILED, a missing or non-bool flag is unparseable;
+    sets script_sha256. pyscf_runner.py: PyscfRunner runs energy and gradient only;
+    opt (geomeTRIC licence pending TJ) and hess (no documented signal) raise INVALID_RUNNER_INPUT;
+    the template imports only pyscf. Tests use fakes only: tests/_fake_engines.py,
+    test_runner_contract.py, test_runners.py.
   inputs:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload, FrozenMap and read_xyz
       from core
@@ -1027,7 +1026,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.3
+    last_slice: OPR.0.5.0.4
   review:
     reviewed_at: '2027-01-01T07:25:44+00:00'
     reviewed_by: audit:OPR.0.5.0.3

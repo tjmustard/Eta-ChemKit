@@ -10,7 +10,7 @@ intent: "Build the shared script-runner helper, the fixed non-importable run_pys
 depends_on: [OPR.0.5.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: runners
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/runners/pyscf_runner.py, src/eta_chemkit/runners/_script_runner.py, src/eta_chemkit/runners/_scripts/run_pyscf.py.tmpl, src/eta_chemkit/runners/__init__.py, pyproject.toml, tests/_fake_engines.py, tests/test_runners.py]
@@ -46,11 +46,11 @@ US5, US9
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Licence reads, then the docs; the per-task table (template call, flag, file, unit, field) with citations into the proof first.
-- [ ] Fakes and failing tests; record which fail through the lane.
-- [ ] `_script_runner.py` (item 2), then the template (item 3).
-- [ ] `PyscfRunner` and its probe (items 4-5).
-- [ ] Parts 1-3 and the licence gate through the lane; the wheel check; ledger via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
+- [x] Licence reads, then the docs; the per-task table (template call, flag, file, unit, field) with citations into the proof first.
+- [x] Fakes and failing tests; record which fail through the lane.
+- [x] `_script_runner.py` (item 2), then the template (item 3).
+- [x] `PyscfRunner` and its probe (items 4-5).
+- [x] Parts 1-3 and the licence gate through the lane; the wheel check; ledger via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
 
 **Operating notes.** Every test and the wheel build through the host lane. Proof items through `hyper_spec.py proof`. Explicit paths only.
 

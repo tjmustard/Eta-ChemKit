@@ -137,7 +137,7 @@ def test_the_contract_is_exported_from_the_runners_package():
     import eta_chemkit.runners as runners
 
     assert runners.RunnerContract is RunnerContract
-    assert runners.__all__ == ["RunnerContract", "TASKS", "XtbRunner"]  # slice 03 adds XtbRunner
+    assert runners.__all__ == ["PyscfRunner", "RunnerContract", "TASKS", "XtbRunner"]  # slices 03, 04 add runners
 
 
 # ---- R15: caller faults raise INVALID_RUNNER_INPUT -------------------------------------------

@@ -6,11 +6,15 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: compiled
+- hacf_status: executed
 - status: active
-- last event: 2027-01-01T06:28:13+00:00 compiled
+- last event: 2027-01-01T07:34:09+00:00 executed
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
 
 - 2027-01-01T06:28:13+00:00 compiled - created by hyper_scope.py slice create
+- 2027-01-01T07:28:18+00:00 executing - escape_tracking: v1 start cb7907f
+- 2027-01-01T07:28:18+00:00 blocked - OPR.0.5.0.4 halted at mini-requirement 1: geomeTRIC's LICENSE is a BSD-3-Clause variant with an added non-AI-training clause (not on the safe list); docs gaps for opt/hess; escalated to lead
+- 2027-01-01T07:34:09+00:00 executing - escape_tracking: v1 resumed after lead ruling; pyscf energy+gradient only
+- 2027-01-01T07:34:09+00:00 executed
