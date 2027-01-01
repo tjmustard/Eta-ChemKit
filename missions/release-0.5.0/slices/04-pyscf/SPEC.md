@@ -2,7 +2,7 @@
 id: OPR.0.5.0.4
 slice: 04-pyscf
 mission: release-0.5.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Build the shared script-runner helper, the fixed non-importable run_pys
 depends_on: [OPR.0.5.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: runners
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/runners/pyscf_runner.py, src/eta_chemkit/runners/_script_runner.py, src/eta_chemkit/runners/_scripts/run_pyscf.py.tmpl, src/eta_chemkit/runners/__init__.py, pyproject.toml, tests/_fake_engines.py, tests/test_runners.py]

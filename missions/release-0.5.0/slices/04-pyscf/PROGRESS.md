@@ -6,9 +6,9 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: executed
-- status: active
-- last event: 2027-01-01T07:42:30+00:00 executed
+- hacf_status: audited
+- status: done
+- last event: 2027-01-01T07:45:24+00:00 audited
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -21,3 +21,4 @@
 - 2027-01-01T07:39:54+00:00 audit_failed
 - 2027-01-01T07:42:30+00:00 executing - escape_tracking: v1 iteration 2, gradient withheld
 - 2027-01-01T07:42:30+00:00 executed
+- 2027-01-01T07:45:24+00:00 audited
