@@ -2831,7 +2831,6 @@ def test_typer_app_equals_the_command_spec():
         assert [p.name for p in positionals] == [a.name for a in spec.args], spec.path
         for arg, param in zip(spec.args, positionals, strict=True):
             assert param.required is True
-            assert param.type_descriptor.choices == (tuple(arg.choices) if arg.choices else None)
             assert param.metavar == arg.metavar
         for opt in spec.options:
             param = options[opt.flag]
@@ -2841,13 +2840,111 @@ def test_typer_app_equals_the_command_spec():
             assert param.multiple is (opt.kind == "append"), opt.flag
             assert param.required is opt.required, opt.flag
             assert param.default == opt.default or (param.default is None and opt.default is None)
-            assert param.type_descriptor.choices == (
-                tuple(opt.choices) if opt.choices else None
-            ), opt.flag
             assert param.metavar == opt.metavar, opt.flag
-            if opt.type in ("int", "float"):
-                assert param.type_descriptor.item_type is {"int": int, "float": float}[opt.type]
         assert set(options) - {"--help"} == {o.flag for o in spec.options}, spec.path
+
+
+_DUMMY = {"str": "x", "int": "1", "float": "1", "int_pair": "0,1", "int_quad": "0,1,2,3"}
+
+
+def _valid_argv(spec, skip=None):
+    """A parseable argv for ``spec``: every argument and required option with a dummy value."""
+    argv = list(spec.path)
+    for arg in spec.args:
+        argv.append(arg.choices[0] if arg.choices else _DUMMY[arg.type])
+    for opt in spec.options:
+        if opt.required and opt.flag != skip:
+            argv += [opt.flag, _DUMMY[opt.type]]
+    return argv
+
+
+def _parse_only(argv):
+    """Parse ``argv`` through the Typer app's public ``main`` without dispatching anything."""
+    import typer.main
+
+    from eta_chemkit.cli import main as cli_main
+
+    sink = {}
+    command = typer.main.get_command(cli_main.build_app(sink))
+    command.main(args=argv, prog_name="eta-chem", standalone_mode=False)
+    return sink
+
+
+def test_every_declared_choice_parses_and_a_non_choice_is_a_usage_error(capsys):
+    from eta_chemkit.cli import main as cli_main
+
+    seen = 0
+    for spec in cli_main.COMMANDS:
+        for position, arg in enumerate(spec.args):
+            if not arg.choices:
+                continue
+            for choice in arg.choices:
+                argv = _valid_argv(spec)
+                argv[len(spec.path) + position] = choice
+                assert _parse_only(argv)["values"][arg.name] == choice
+                seen += 1
+            argv = _valid_argv(spec)
+            argv[len(spec.path) + position] = "zz-not-a-choice"
+            assert _main()(argv) == 2
+            captured = capsys.readouterr()
+            assert captured.out == "" and "usage" in captured.err.lower()
+        for opt in spec.options:
+            if not opt.choices:
+                continue
+            for choice in opt.choices:
+                argv = [*_valid_argv(spec, skip=opt.flag), opt.flag, choice]
+                assert _parse_only(argv)["values"][opt.dest] == choice
+                seen += 1
+            argv = [*_valid_argv(spec, skip=opt.flag), opt.flag, "zz-not-a-choice"]
+            assert _main()(argv) == 2
+            captured = capsys.readouterr()
+            assert captured.out == "" and "usage" in captured.err.lower()
+    assert seen == 12  # 4 engines, 3 + 3 profiles, 2 modes
+
+
+HELP_REJECTED = [
+    ["bogus", "--help"],
+    ["bogus", "--help", "--json"],
+    ["scan", "bogus", "--help"],
+    ["zmat", "nope", "--help"],
+    ["validate", "--profile", "--help"],
+    ["run", "--task", "--help"],
+    ["validate", "--bogus", "--help"],
+    ["--bogus", "--help"],
+]
+
+
+@pytest.mark.parametrize("json_flag", [[], ["--json"]], ids=["plain", "json"])
+@pytest.mark.parametrize("argv", HELP_REJECTED, ids=" ".join)
+def test_help_after_an_unknown_command_or_a_dangling_option_is_a_usage_error(
+    capsys, argv, json_flag
+):
+    assert _main()([*argv, *json_flag]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "usage" in captured.err.lower()
+
+
+HELP_ACCEPTED = [
+    ["--help"],
+    ["scan", "--help"],
+    ["scan", "dihedral", "--help"],
+    ["zmat", "convert", "--help"],
+    ["validate", "--profile", "organic", "--help"],
+    ["validate", "--profile=organic", "--help"],
+    ["validate", "--json", "--help"],
+    ["run", "xtb", "--timeout", "-5", "--help"],
+    ["scan", "dihedral", "--start", "-inf", "--help"],
+    ["run", "--help", "--bogus"],
+]
+
+
+@pytest.mark.parametrize("argv", HELP_ACCEPTED, ids=" ".join)
+def test_a_well_formed_help_request_is_help_exit_0_and_loads_no_pydantic(tmp_path, argv):
+    done, modules = _modules_of(tmp_path, ["main", *argv])
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.lower().startswith("usage")
+    assert _forbidden_in(modules) == []
 
 
 def test_the_cli_extra_pins_typer_and_the_base_install_does_not():

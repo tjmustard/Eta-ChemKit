@@ -574,25 +574,60 @@ class _GuardedStdout:
 
 
 def _help_text(command: Any, argv: list[str]) -> str | None:
-    """The framework's help for the command ``argv`` names, when ``argv`` asks for ``--help``.
+    """The framework's help for the command ``argv`` names, when ``argv`` asks for ``--help`` and
+    everything before it is valid so far; otherwise ``None`` and the framework parses ``argv``.
 
     Typer 0.35 imports pydantic the first time it processes any command parameter (its coercion
     layer), which would put pydantic in the process for ``<command> --help`` (R10). Reading the
     help from the command object processes none, so the import budget holds. The first ``--help``
-    wins, as it did under argparse; ``--version`` given before it is left to the framework.
+    wins, as it did under argparse, but only after a walk of the tokens before it: each must be a
+    known command of the node reached so far, or an option of that node with its value (a dangling
+    option, an unknown option or an unknown command falls through, so it is a usage error, exit 2).
+    ``--version`` given before ``--help`` is left to the framework.
     """
     import typer
 
     tokens = argv[: argv.index("--")] if "--" in argv else argv
-    if "--help" not in tokens or "--version" in tokens[: tokens.index("--help")]:
+    if "--help" not in tokens:
         return None
+    end = tokens.index("--help")
     ctx = typer.Context(command, info_name=PROG)
     node = command
-    for token in tokens[: tokens.index("--help")]:
-        child = getattr(node, "commands", {}).get(token)
-        if child is not None:
-            node = child
-            ctx = typer.Context(node, info_name=token, parent=ctx)
+    k = 0
+    while k < end:
+        token = tokens[k]
+        k += 1
+        if token.startswith("-") and token != "-":
+            flag, joined, value = token.partition("=")
+            param = next(
+                (
+                    p
+                    for p in getattr(node, "params", ())
+                    if getattr(p, "param_type_name", "") == "option"
+                    and flag in (*p.opts, *p.secondary_opts)
+                    and flag != "--help"
+                ),
+                None,
+            )
+            if param is None:  # unknown here (this includes --version)
+                return None
+            if getattr(param, "is_flag", False):
+                if joined:
+                    return None
+                continue
+            if not joined:  # the value is the next token, and it must come before --help
+                if k >= end:
+                    return None
+                k += 1
+            continue
+        children = getattr(node, "commands", None)
+        if children is None:  # a leaf: a positional value
+            continue
+        child = children.get(token)
+        if child is None:
+            return None
+        node = child
+        ctx = typer.Context(node, info_name=token, parent=ctx)
     return node.get_help(ctx) + "\n"
 
 
