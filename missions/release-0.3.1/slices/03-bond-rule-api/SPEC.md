@@ -2,7 +2,7 @@
 id: OPR.0.3.1.3
 slice: 03-bond-rule-api
 mission: release-0.3.1
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Add BondRule, the read-only BOND_RULES registry and infer_bonds(asset, 
 depends_on: [OPR.0.3.1.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: mapping
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/__init__.py, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/_bond_sets.py, tests/oracles/chemkit_v030_infer_bonds.py, tests/oracles/tsopt_covalent_graph.py, tests/test_geom_transforms.py]

@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/03-qa.md - qa PASS: cordero_scaled = v0.3.0 oracle (0 diffs, 549 structures, all scales); pyykko_scaled = Eta-TSOpt covalent_graph (0 diffs, + 3 ADR-0016 structures); full suite 1272 passed rc=0
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
