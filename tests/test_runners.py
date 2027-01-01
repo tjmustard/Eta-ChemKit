@@ -399,7 +399,7 @@ def test_wheel_carries_the_template(tmp_path):
         pytest.skip("uv or the source tree is not available")
     out = tmp_path / "dist"
     done = subprocess.run(
-        [uv, "build", "--wheel", "--out-dir", str(out), str(root)],
+        [uv, "build", "--wheel", "--offline", "--out-dir", str(out), str(root)],
         capture_output=True,
         timeout=100,
     )

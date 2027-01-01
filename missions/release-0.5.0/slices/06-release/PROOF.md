@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: parts 1,2,3 and handoff cmd exit 0 (604/999/249/76 passed), licence gate 0, no dependency change, lazy exports proven
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

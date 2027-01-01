@@ -63,3 +63,40 @@ def test_first_access_imports_validators():
         [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=False
     )
     assert done.returncode == 0, done.stderr
+
+
+NEW_NAMES = {
+    "CalculationRecord": "eta_chemkit.logging",
+    "append_jsonl": "eta_chemkit.logging",
+    "read_jsonl": "eta_chemkit.logging",
+    "XtbRunner": "eta_chemkit.runners",
+    "PyscfRunner": "eta_chemkit.runners",
+}
+
+
+def test_v050_names_are_lazy_and_resolve_to_their_module():
+    """OPR.0.5.0.6 (R23): the new names load their package on first access only."""
+    code = (
+        "import importlib, sys, eta_chemkit\n"
+        "assert eta_chemkit.__version__ == '0.5.0', eta_chemkit.__version__\n"
+        "for m in ('runners', 'logging', 'validators', 'geom'):\n"
+        "    assert 'eta_chemkit.' + m not in sys.modules, m\n"
+        f"names = {NEW_NAMES!r}\n"
+        "for name, mod in names.items():\n"
+        "    assert name in eta_chemkit.__all__, name\n"
+        "    assert getattr(eta_chemkit, name) is getattr(importlib.import_module(mod), name), name\n"
+        "for name in ('MaceRunner', 'UmaRunner'):\n"
+        "    assert name not in eta_chemkit.__all__, name\n"
+        "assert 'logging' not in eta_chemkit.__all__\n"
+        "assert 'runners' not in eta_chemkit.__all__\n"
+        "import logging\n"
+        "assert eta_chemkit.logging is not logging\n"
+        "assert eta_chemkit.logging.__name__ == 'eta_chemkit.logging'\n"
+        "assert dir(eta_chemkit) == sorted(eta_chemkit.__all__)\n"
+        "print('ok')\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=False
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "ok"

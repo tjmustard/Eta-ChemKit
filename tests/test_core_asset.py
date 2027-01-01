@@ -1738,13 +1738,20 @@ def test_public_exports_match_on_both_levels():
         "graph_key",
     }
     assert set(core.__all__) == names
-    assert set(eta_chemkit.__all__) == names | validators_names
+    v050_names = {
+        "CalculationRecord",
+        "append_jsonl",
+        "read_jsonl",
+        "XtbRunner",
+        "PyscfRunner",
+    }
+    assert set(eta_chemkit.__all__) == names | validators_names | v050_names
     for module in (eta_chemkit, core):
         assert all(hasattr(module, n) for n in names)
     assert eta_chemkit.ChemicalAsset is ChemicalAsset is core.ChemicalAsset
     assert eta_chemkit.read_xyz is read_xyz
     assert eta_chemkit.ERROR_CODES is ERROR_CODES
-    assert eta_chemkit.__version__ == "0.4.0"
+    assert eta_chemkit.__version__ == "0.5.0"
 
 
 def test_version_equals_the_installed_metadata_version():

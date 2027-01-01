@@ -10,7 +10,7 @@ intent: "Release v0.5.0: lazy top-level export of the new names through a name-t
 depends_on: [OPR.0.5.0.1, OPR.0.5.0.2, OPR.0.5.0.3, OPR.0.5.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_lazy_exports.py, README.md, CHANGELOG.md, docs/Living_Master_Plan.md, docs/ROADMAP.md, pyproject.toml, uv.lock, missions/release-0.5.0/NOTES.md]
@@ -46,10 +46,10 @@ US11, US12
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] The new lazy-export test, failing first (recorded).
-- [ ] `_LAZY` map, `__all__`, `__version__` (item 1).
-- [ ] README, CHANGELOG and the Living Master Plan working copy (items 3-5).
-- [ ] Parts 1-3, the handoff's command and the licence gate through the lane; the dependency diff; ledger (`eta_chemkit`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
+- [x] The new lazy-export test, failing first (recorded).
+- [x] `_LAZY` map, `__all__`, `__version__` (item 1).
+- [x] README, CHANGELOG and the Living Master Plan working copy (items 3-5).
+- [x] Parts 1-3, the handoff's command and the licence gate through the lane; the dependency diff; ledger (`eta_chemkit`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
 
 **Operating notes.** Every test through the host lane. Proof items through `hyper_spec.py proof`. Explicit paths only.
 

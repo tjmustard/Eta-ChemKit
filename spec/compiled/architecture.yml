@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -19,6 +19,7 @@ nodes:
   - tests/test_lazy_exports.py
   - docs/ROADMAP.md
   - missions/release-0.4.0/NOTES.md
+  - missions/release-0.5.0/NOTES.md
   description: >-
     Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
     sets __version__ = "0.4.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
@@ -68,14 +69,14 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.4.0.9
+    last_slice: OPR.0.5.0.6
   review:
     reviewed_at: '2027-01-01T06:01:06+00:00'
     reviewed_by: audit:OPR.0.4.0.9
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -124,7 +125,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.2
+    last_slice: OPR.0.5.0.6
   review:
     reviewed_at: '2027-01-01T07:06:18+00:00'
     reviewed_by: audit:OPR.0.5.0.2
@@ -826,7 +827,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -899,14 +900,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.2
+    last_slice: OPR.0.5.0.6
   review:
     reviewed_at: '2027-01-01T07:06:18+00:00'
     reviewed_by: audit:OPR.0.5.0.2
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
@@ -954,14 +955,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.2
+    last_slice: OPR.0.5.0.6
   review:
     reviewed_at: '2027-01-01T07:06:18+00:00'
     reviewed_by: audit:OPR.0.5.0.2
     summary: reviewed; nothing patched
 - id: runners
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1026,7 +1027,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.4
+    last_slice: OPR.0.5.0.6
   review:
     reviewed_at: '2027-01-01T07:44:54+00:00'
     reviewed_by: audit:OPR.0.5.0.4

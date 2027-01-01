@@ -5,6 +5,89 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-01
+
+### Added
+- **`eta_chemkit.logging`**: `CalculationRecord`, a frozen model of one engine run (`record_schema`
+  `ck-record/1`), `STATUSES`, and the strict JSONL log `append_jsonl(record, path)` and
+  `read_jsonl(path)`. The seven statuses are `CONVERGED`, `SCF_FAILED`, `MAX_STEPS`, `TIMEOUT`,
+  `MISSING_OPTIONAL_BACKEND`, `RUNTIME_ERROR` and `PREFLIGHT_FAILED`; a status-to-error-codes table
+  is enforced by the model.
+- **`eta_chemkit.runners`**: `RunnerContract`, `TASKS`, `XtbRunner` and `PyscfRunner`. The contract
+  runs pre-flight, locates and probes the engine, manages scratch, the process group and the
+  wall-clock limit, classifies fail-closed, and runs the topology diff after an optimisation.
+  - **`XtbRunner` ships `opt` only.** `energy`, `gradient` and `hess` raise `INVALID_RUNNER_INPUT`:
+    xtb's documentation gives a success signal only for `--opt`.
+  - **`PyscfRunner` ships `energy` only.** `gradient` and `hess` raise `INVALID_RUNNER_INPUT`
+    (no documented gradient or Hessian unit, and no documented `harmonic_analysis` keys); `opt`
+    raises it too, awaiting TJ's licence decision on geomeTRIC.
+  - **`MaceRunner` and `UmaRunner` are not in this release.** They are deferred pending TJ's
+    decision on ASE (Q-1); the handoff's MACE and UMA clause is unmet, and user story US10 is
+    deferred with them. The decision becomes a v0.5.1 mission.
+- **Five new `ErrorCode` members** (52 in all): `MAX_STEPS`, `RUNTIME_ERROR`,
+  `ENGINE_OUTPUT_UNPARSEABLE`, `INVALID_RUNNER_INPUT` and `INVALID_RECORD`. The reserved
+  `MISSING_OPTIONAL_BACKEND`, `SCF_FAILED` and `TIMEOUT` are now used.
+- **`PREFLIGHT_FAILED`**, a status with no code of its own: it carries `preflight`'s codes
+  verbatim, and the engine is never started (not even its version probe) on a failed report.
+- Five top-level names, loaded lazily through a name-to-module map: `CalculationRecord`,
+  `append_jsonl`, `read_jsonl`, `XtbRunner` and `PyscfRunner`. `import eta_chemkit` loads none of
+  `runners`, `logging`, `validators` or `geom`.
+
+### Changed
+- The four `len(ErrorCode) == 47` pins became `52`, and the five new names were appended to
+  `_EXPECTED_CODES` in `tests/test_core_asset.py`. Additions only: no existing test changed
+  meaning.
+- `__version__` is `"0.5.0"`. `eta_chemkit.__all__` gains the five names above; `"logging"` and
+  `"runners"` are not in it, so a star import never shadows the standard `logging`.
+- `test_wheel_carries_the_template` builds with `uv build --offline`.
+
+### Fixed
+- **A v0.4.0 defect: a `TopologyDiffResult` with a `permutation_map` did not survive
+  `model_validate_json`.** `FrozenMap[int, int]` rejected JSON's string keys, so a
+  `CalculationRecord` carrying a relabelled diff could not round-trip through JSONL. `FrozenMap`
+  integer keys now accept canonical decimal strings on JSON validation (`"1"`, not `"01"`,
+  `"+1"`, `" 1"` or a non-integer); serialisation is unchanged. New tests only.
+
+### Notes
+- **`Popen` and a process group, not the handoff's `subprocess.run`.** `run`'s timeout kills only
+  the direct child; the engine is started in its own session and its whole group is killed on a
+  timeout, an interrupt, an exception and after a normal exit, with scratch removed only once the
+  group is gone. POSIX only.
+- **Fail closed (a condition of Q-3 A).** `CONVERGED` needs the engine's positive, documented
+  success signal per engine and task; a missing signal or required value is `RUNTIME_ERROR` with
+  `ENGINE_OUTPUT_UNPARSEABLE`. A task with no documented signal is refused, not guessed.
+- **Documented, not measured (Q-3 A).** No real engine was run. Every output format is from the
+  engine's public documentation, and every test uses fake executables. A throwaway real-engine
+  check (Q-3 B) is TJ's to take.
+- **Q-1 (ASE in the user's MACE or UMA environment) is unanswered**, so slice 05 is out of this
+  release. Nothing ships for MACE or UMA, and no model-file rule is exercised. R5 is
+  recorded for when it does.
+- **R5, no downloads.** ChemKit downloads nothing. When MACE and UMA ship, the model is a local
+  file path, the child runs offline, and engine-side caches are the user's. RT-05's override is
+  TJ's.
+- **Engine locations.** The argument, then `ETA_CHEMKIT_XTB` or `ETA_CHEMKIT_PYSCF_PYTHON`, then
+  `xtb` on `PATH` (xtb only); a Python runner never searches `PATH` or uses `sys.executable`.
+- **CPU only**; every child runs with `CUDA_VISIBLE_DEVICES=""`.
+- **Records are local logs.** `executable_path`, `scratch_dir` (only with `keep_scratch=True`), the
+  stdout and stderr tails (the scratch path is replaced by `<scratch>`) and
+  `input_asset.provenance` can carry local paths, and a record embeds both assets. No
+  environment-variable value is written. The engine's `stdout.txt` and `stderr.txt` in scratch are
+  unbounded.
+- **The diff runs outside the timeout**, with inferred bonds on both sides, so an input's explicit
+  bonds are ignored.
+- **No dependency change and no new package**, so no new bundled SBOM exists to read; the licence
+  gate reading bundled SBOMs stays with v0.9.0. `pyproject.toml` and `uv.lock` are unchanged.
+
+### Known limitations
+- **A long real xtb `opt` may read as `RUNTIME_ERROR`.** The stdout tail is the last 16 kB, which
+  may drop xtb's `CONVERGED` line; that fails closed. The real-engine check (Q-3 B) settles it.
+- A same-element swap in `xtbopt.xyz` passes the element-order check; `topology_diff` is the guard.
+  A truncated `xtbopt.xyz` ending on a number boundary cannot be detected.
+- **PySCF's `gto.M` keywords are inferred from the documentation.** `unit` and `max_memory` are
+  passed to `gto.M` as keywords on the strength of "pass all arguments to `build()`"; a real PySCF
+  that rejects them gives `RUNTIME_ERROR`, never `CONVERGED`.
+- Only `xtb` `opt` and `pyscf` `energy` ship; see Added.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added
