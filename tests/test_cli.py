@@ -2674,7 +2674,7 @@ def test_signal_mid_run_exits_128_plus_n_and_leaves_no_engine_or_scratch(tmp_pat
     child = _start_run_child(tmp_path, marker, scratch)
     pgid = None
     try:
-        text = _wait_for(lambda: marker.read_text().strip() if marker.exists() else "", 20)
+        text = _wait_for(lambda: marker.read_text().strip() if marker.exists() else "", 5)
         assert text, child.poll()
         pgid = int(text)
         assert os.killpg(pgid, 0) is None  # the engine's group is alive before the signal
@@ -2738,3 +2738,126 @@ def test_main_restores_the_handlers_after_a_usage_error_and_after_a_signal(monke
     captured = capsys.readouterr()
     assert captured.out == "" and len(captured.err.strip().splitlines()) == 1
     assert {s: signal.getsignal(s) for s in before} == before
+
+
+# --------------------------------------------------------------------------------------
+# OPR.0.7.0.11: the Typer front end (TJ Q-1 A): the missing extra (US16, R23) and the spec
+# --------------------------------------------------------------------------------------
+
+MISSING_CHILD = textwrap.dedent(
+    """
+    import importlib.metadata, runpy, sys
+    how, stub, path, *argv = sys.argv[1:]
+    if how == "absent":
+        sys.modules["typer"] = None
+    else:  # a typer that raises something that is not an ImportError
+        sys.path.insert(0, stub)
+    sys.argv = ["eta-chem", *argv]
+    code = 0
+    try:
+        if path == "main":
+            from eta_chemkit.cli.main import main
+            code = main(argv)
+        elif path == "runpy":
+            runpy.run_module("eta_chemkit.cli", run_name="__main__")
+        elif path == "console":
+            (ep,) = importlib.metadata.entry_points(group="console_scripts", name="eta-chem")
+            code = ep.load()()
+    except SystemExit as exc:
+        code = exc.code if exc.code is not None else 0
+    raise SystemExit(code)
+    """
+)
+
+_MISSING_ARGVS = (["--help"], ["--version"], ["diff", "a.xyz", "b.xyz"], ["run", "xtb", "a.xyz"])
+
+
+def _missing_run(tmp_path, how, path, argv):
+    stub = tmp_path / "stub"
+    (stub / "typer").mkdir(parents=True, exist_ok=True)
+    (stub / "typer" / "__init__.py").write_text(
+        "raise RuntimeError('boom SECRET-TEXT /home/nobody')\n", encoding="utf-8"
+    )
+    return subprocess.run(
+        [sys.executable, "-I", "-c", MISSING_CHILD, how, str(stub), path, *argv],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize("how", ["absent", "raises"])
+@pytest.mark.parametrize("path", ["main", "runpy", "console"])
+@pytest.mark.parametrize("argv", _MISSING_ARGVS, ids=" ".join)
+def test_missing_extra_is_one_clear_error_exit_3(tmp_path, how, path, argv):
+    plain = _missing_run(tmp_path, how, path, argv)
+    assert plain.returncode == 3, plain.stderr
+    assert plain.stdout == ""
+    lines = plain.stderr.strip().splitlines()
+    assert lines and lines[0].startswith("[MISSING_OPTIONAL_BACKEND] ")
+    assert "SECRET-TEXT" not in plain.stderr and "/home/nobody" not in plain.stderr
+    assert "eta-chemkit[cli]" in plain.stderr
+
+    as_json = _missing_run(tmp_path, how, path, [*argv, "--json"])
+    assert as_json.returncode == 3, as_json.stderr
+    assert as_json.stderr == ""
+    payload = json.loads(as_json.stdout)
+    assert payload["error_code"] == "MISSING_OPTIONAL_BACKEND"
+    assert payload["suggested_fix"] == "pip install 'eta-chemkit[cli]'"
+    assert "SECRET-TEXT" not in as_json.stdout and "/home/nobody" not in as_json.stdout
+    if how == "raises":
+        assert "RuntimeError" in payload["message"]
+
+
+def test_typer_app_equals_the_command_spec():
+    """The Typer app, read through Typer's public API, carries exactly what COMMANDS says."""
+    import typer.main
+
+    from eta_chemkit.cli import main as cli_main
+
+    root = typer.main.get_command(cli_main.build_app())
+    for spec in cli_main.COMMANDS:
+        node = root
+        for part in spec.path:
+            node = node.commands[part]
+        positionals = [p for p in node.params if p.param_type_name == "argument"]
+        options = {
+            flag: p
+            for p in node.params
+            if p.param_type_name == "option"
+            for flag in p.opts
+            if flag.startswith("--")
+        }
+        assert [p.name for p in positionals] == [a.name for a in spec.args], spec.path
+        for arg, param in zip(spec.args, positionals, strict=True):
+            assert param.required is True
+            assert param.type_descriptor.choices == (tuple(arg.choices) if arg.choices else None)
+            assert param.metavar == arg.metavar
+        for opt in spec.options:
+            param = options[opt.flag]
+            if opt.kind == "flag":
+                assert param.is_flag is True
+                continue
+            assert param.multiple is (opt.kind == "append"), opt.flag
+            assert param.required is opt.required, opt.flag
+            assert param.default == opt.default or (param.default is None and opt.default is None)
+            assert param.type_descriptor.choices == (
+                tuple(opt.choices) if opt.choices else None
+            ), opt.flag
+            assert param.metavar == opt.metavar, opt.flag
+            if opt.type in ("int", "float"):
+                assert param.type_descriptor.item_type is {"int": int, "float": float}[opt.type]
+        assert set(options) - {"--help"} == {o.flag for o in spec.options}, spec.path
+
+
+def test_the_cli_extra_pins_typer_and_the_base_install_does_not():
+    import tomllib
+
+    root = Path(__file__).resolve().parent.parent
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    extra = project["project"]["optional-dependencies"]["cli"]
+    assert extra == ["typer>=0.35.0"]
+    base = " ".join(project["project"]["dependencies"]).lower()
+    assert "typer" not in base and "shellingham" not in base
+    dev = project["dependency-groups"]["dev"]
+    assert "eta-chemkit[cli]" in dev or "typer>=0.35.0" in dev

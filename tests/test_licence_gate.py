@@ -265,3 +265,46 @@ def test_project_entry_without_version_is_skipped(tmp_path):
         encoding="utf-8",
     )
     assert gate.locked(lock) == [("alpha", "1.0")]
+
+
+PROJECT_PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
+
+
+def test_shellingham_isc_is_admitted_for_that_package_only():
+    """TJ Q-1 A (qitem-20270101111639-f7bb527ec8509637): ISC, for shellingham, by either metadata form."""
+    config = gate.load_config(PROJECT_PYPROJECT)
+    by_field = meta(licence="ISC License")
+    by_classifier = meta(
+        licence="ISC License", classifiers=["License :: OSI Approved :: ISC License (ISCL)"]
+    )
+    for message in (by_field, by_classifier):
+        assert verdict(message, name="shellingham", config=config).allowed
+        assert not verdict(message, name="some-other-isc-package", config=config).allowed
+    assert "ISC" not in config.allowed
+
+
+def test_the_base_install_export_holds_neither_typer_nor_shellingham():
+    import shutil
+    import subprocess
+
+    uv = shutil.which("uv")
+    if uv is None:
+        pytest.skip("uv is not installed")
+    root = PROJECT_PYPROJECT.parent
+    done = subprocess.run(
+        [uv, "export", "--frozen", "--no-dev", "--no-emit-project", "--format", "requirements-txt"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    text = done.stdout.lower()
+    assert "typer" not in text and "shellingham" not in text
+    with_extra = subprocess.run(
+        [uv, "export", "--frozen", "--no-dev", "--no-emit-project", "--extra", "cli",
+         "--format", "requirements-txt"],
+        cwd=root, capture_output=True, text=True, check=False,
+    )
+    assert with_extra.returncode == 0, with_extra.stderr
+    assert "typer==" in with_extra.stdout.lower() and "shellingham==" in with_extra.stdout.lower()

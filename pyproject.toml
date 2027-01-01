@@ -19,12 +19,12 @@ dependencies = [
 eta-chem = "eta_chemkit.cli.main:main"
 
 [project.optional-dependencies]
-cli = []
+cli = ["typer>=0.35.0"]
 oin = []
 rdkit = []
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pytest", "eta-chemkit[cli]"]
 
 [tool.hatch.version]
 path = "src/eta_chemkit/__init__.py"
@@ -43,16 +43,23 @@ deny = ["ase"]
 # it does not say which BSD variant, so a package that states only that classifier fails.
 "MIT License" = "MIT"
 "Apache Software License" = "Apache-2.0"
+"ISC License (ISCL)" = "ISC"
 
 [tool.eta-chemkit.licence-gate.names]
 # Exact (case-insensitive) short License-field strings -> SPDX id.
 "MIT" = "MIT"
+"ISC License" = "ISC"
 
 # Package-scoped admissions: TJ's exceptions, each for the named package only.
 [[tool.eta-chemkit.licence-gate.admit]]
 package = "typing-extensions"
 ids = ["PSF-2.0"]
 decision = "TJ ChemKit Q5 A (qitem-20261227201309-16b512c5b982e050)"
+
+[[tool.eta-chemkit.licence-gate.admit]]
+package = "shellingham"
+ids = ["ISC"]
+decision = "TJ Q-1 A (qitem-20270101111639-f7bb527ec8509637)"
 
 [[tool.eta-chemkit.licence-gate.admit]]
 package = "numpy"

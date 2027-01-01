@@ -1,12 +1,15 @@
-"""The ``eta-chem`` parser, its framework-neutral command spec and the exit mapping.
+"""The ``eta-chem`` front end, its framework-neutral command spec and the exit mapping.
 
-``COMMANDS`` says what each command takes, in plain frozen dataclasses with no argparse in them
-(mission release-0.7.0 R14): ``build_parser`` reads it, and so will the API-reference generator.
-Swapping the front end for another framework means replacing ``build_parser`` only.
+``COMMANDS`` says what each command takes, in plain frozen dataclasses with no framework in them
+(mission release-0.7.0 R14): ``build_app`` reads it to build the Typer app, and so will the
+API-reference generator. The front end is Typer, behind the optional ``[cli]`` extra (TJ Q-1 A,
+R23); without it ``main`` reports ``MISSING_OPTIONAL_BACKEND`` (exit 3). Typer runs in
+non-standalone mode and only parses: ``main`` owns every exit.
 
-This module imports the standard library and ``eta_chemkit.cli._io`` at module level, nothing else:
-``--help`` and ``--version`` load no numpy, pydantic or ``eta_chemkit`` subpackage (R10). The
-commands load lazily from ``eta_chemkit.cli._commands`` once the arguments have parsed.
+This module imports the standard library and ``eta_chemkit.cli._io`` at module level, nothing else
+(typer is imported inside ``main``): ``--help`` and ``--version`` load no numpy, pydantic or
+``eta_chemkit`` subpackage (R10). The commands load lazily from ``eta_chemkit.cli._commands``
+once the arguments have parsed.
 
 Exit codes (section 5.3): 0 and 1 carry the command's model; 2 is a usage error (argv shape
 only, R6); 3 a ``ChemKitError`` or an input or environment fault (R3); 4 a requested write failed
@@ -16,12 +19,13 @@ SIGTERM (R2); 141 stdout closed.
 
 from __future__ import annotations
 
-import argparse
 import importlib
 import signal
 import sys
 import traceback
 from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Annotated, Any, Literal
 
 from eta_chemkit import __version__
 from eta_chemkit.cli import _io
@@ -258,7 +262,7 @@ def _int_pair(text: str) -> tuple[int, int]:
             return int(parts[0]), int(parts[1])
     except ValueError:
         pass
-    raise argparse.ArgumentTypeError(f"expected two integers I,J, got {text!r}")
+    raise ValueError(f"expected two integers I,J, got {text!r}")
 
 
 def _int_quad(text: str) -> tuple[int, int, int, int]:
@@ -268,143 +272,159 @@ def _int_quad(text: str) -> tuple[int, int, int, int]:
             return int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
     except ValueError:
         pass
-    raise argparse.ArgumentTypeError(f"expected four integers I,J,K,L, got {text!r}")
+    raise ValueError(f"expected four integers I,J,K,L, got {text!r}")
 
 
-_CONVERTERS = {
-    "str": str,
-    "int": int,
-    "float": float,
-    "int_pair": _int_pair,
-    "int_quad": _int_quad,
+# type name -> (annotation, parser); a parser is used only where Typer has no type of its own
+_TYPES: dict[str, tuple[Any, Any]] = {
+    "str": (str, None),
+    "int": (int, None),
+    "float": (float, None),
+    "int_pair": (str, _int_pair),
+    "int_quad": (str, _int_quad),
 }
 
 
-def _join_negative_numbers(argv: list[str]) -> list[str]:
-    """Write ``--start -1e1`` as ``--start=-1e1``, for the options that take numbers.
+def _annotation(type_name: str, choices: tuple[str, ...] | None) -> tuple[Any, Any]:
+    if choices:
+        return Literal[choices], None  # type: ignore[valid-type]
+    return _TYPES[type_name]
 
-    argparse reads ``-1e1``, ``-inf`` and ``-1,0,1,3`` as options (only plain ``-5`` or ``-.5``
-    count as a number to it), so a negative value given as a separate argument would be a usage
-    error instead of the API's own code (R6). A float option takes one number, a pair or quad
-    option a comma list of integers; anything else is left for argparse to refuse. Joining the
-    two uses argparse's own documented ``--flag=value`` form; a value that is not a number, and
-    everything after ``--``, is left as it is.
+
+def _version_callback(value: bool) -> None:
+    import typer
+
+    if value:
+        typer.echo(__version__)
+        raise typer.Exit()
+
+
+def build_app(sink: dict[str, Any] | None = None) -> Any:
+    """The Typer app for ``COMMANDS`` (Typer's public API only; ``typer`` imported here).
+
+    Running a command's function only records ``path`` and ``values`` in ``sink`` after the shape
+    rules (R6) pass; ``main`` dispatches once Typer has returned, so the command never runs inside
+    the framework and no framework exit or interrupt handling touches it.
     """
-    flags = {
-        opt.flag
-        for spec in COMMANDS
-        for opt in spec.options
-        if opt.type in ("float", "int_pair", "int_quad")
+    import inspect
+
+    import typer
+
+    if sink is None:
+        sink = {}
+    app = typer.Typer(
+        name=PROG,
+        add_completion=False,
+        rich_markup_mode=None,
+        pretty_exceptions_enable=False,
+        no_args_is_help=False,
+        help="Deterministic ChemKit commands over XYZ files.",
+    )
+
+    def _root(version: bool = False) -> None:
+        return None
+
+    # Real annotation objects, not the strings ``from __future__ import annotations`` leaves.
+    _root.__annotations__ = {
+        "version": Annotated[
+            bool,
+            typer.Option(
+                "--version",
+                callback=_version_callback,
+                is_eager=True,
+                help="Show the version and exit.",
+            ),
+        ],
+        "return": None,
     }
-    floats = {opt.flag for spec in COMMANDS for opt in spec.options if opt.type == "float"}
-    joined: list[str] = []
-    k = 0
-    while k < len(argv):
-        token = argv[k]
-        if token == "--":
-            joined.extend(argv[k:])
-            break
-        nxt = argv[k + 1] if k + 1 < len(argv) else None
-        if token in flags and nxt is not None and nxt.startswith("-") and nxt != "--":
-            try:
-                for part in nxt.split(","):  # a number, or a comma list of integers (I,J or I,J,K,L)
-                    (float if token in floats else int)(part)
-            except ValueError:
-                pass
-            else:
-                joined.append(f"{token}={nxt}")
-                k += 2
-                continue
-        joined.append(token)
-        k += 1
-    return joined
+    app.callback()(_root)
 
-
-def _new_parser(*args: object, **kwargs: object) -> argparse.ArgumentParser:
-    return argparse.ArgumentParser(*args, allow_abbrev=False, **kwargs)  # type: ignore[arg-type]
-
-
-def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, ...], argparse.ArgumentParser]]:
-    """The argparse parser for ``COMMANDS``, and each command's own parser by path."""
-    parser = _new_parser(prog=PROG, description="Deterministic ChemKit commands over XYZ files.")
-    parser.add_argument("--version", action="version", version=__version__)
-    top = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    groups: dict[str, argparse._SubParsersAction] = {}
-    leaves: dict[tuple[str, ...], argparse.ArgumentParser] = {}
+    groups: dict[str, Any] = {}
     for spec in COMMANDS:
-        host = top
+        host = app
         if len(spec.path) == 2:
             group = spec.path[0]
             if group not in groups:
-                holder = top.add_parser(
-                    group,
-                    help=GROUP_HELP[group],
-                    description=GROUP_HELP[group],
-                    allow_abbrev=False,
+                groups[group] = typer.Typer(
+                    name=group, add_completion=False, rich_markup_mode=None,
+                    pretty_exceptions_enable=False, no_args_is_help=False, help=GROUP_HELP[group],
                 )
-                groups[group] = holder.add_subparsers(
-                    dest=f"{group}_command", required=True, metavar="COMMAND"
-                )
+                app.add_typer(groups[group], name=group, help=GROUP_HELP[group])
             host = groups[group]
-        leaf = host.add_parser(
-            spec.path[-1], help=spec.summary, description=spec.summary, allow_abbrev=False
+        host.command(name=spec.path[-1], help=spec.summary)(_leaf(spec, sink, inspect, typer))
+    return app
+
+
+def _leaf(spec: Command, sink: dict[str, Any], inspect: Any, typer: Any) -> Any:
+    """One command's function, its signature and annotations built from ``spec``."""
+    params = [
+        inspect.Parameter(
+            "ctx", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=typer.Context
         )
-        leaf.set_defaults(_path=spec.path)
-        for arg in spec.args:
-            leaf.add_argument(
+    ]
+    for arg in spec.args:
+        kind, parser = _annotation(arg.type, arg.choices)
+        params.append(
+            inspect.Parameter(
                 arg.name,
-                metavar=arg.metavar,
-                help=arg.help,
-                type=_CONVERTERS[arg.type],
-                choices=arg.choices,
+                inspect.Parameter.KEYWORD_ONLY,
+                annotation=Annotated[
+                    kind, typer.Argument(metavar=arg.metavar, help=arg.help, parser=parser)
+                ],
             )
+        )
+    for opt in spec.options:
+        if opt.kind == "flag":
+            annotation: Any = Annotated[bool, typer.Option(opt.flag, help=opt.help)]
+            default: Any = False
+        else:
+            kind, parser = _annotation(opt.type, opt.choices)
+            if opt.kind == "append":
+                kind = list[kind]  # type: ignore[valid-type]
+            annotation = Annotated[
+                kind,
+                typer.Option(opt.flag, metavar=opt.metavar, help=opt.help, parser=parser),
+            ]
+            default = inspect.Parameter.empty if opt.required else opt.default
+        params.append(
+            inspect.Parameter(
+                opt.dest, inspect.Parameter.KEYWORD_ONLY, default=default, annotation=annotation
+            )
+        )
+
+    def leaf(ctx: Any, **values: Any) -> None:  # annotations replaced below
         for opt in spec.options:
-            if opt.kind == "flag":
-                leaf.add_argument(opt.flag, action="store_true", help=opt.help)
-                continue
-            leaf.add_argument(
-                opt.flag,
-                dest=opt.dest,
-                action="append" if opt.kind == "append" else "store",
-                type=_CONVERTERS[opt.type],
-                default=opt.default,
-                choices=opt.choices,
-                required=opt.required,
-                metavar=opt.metavar,
-                help=opt.help,
-            )
-        leaves[spec.path] = leaf
-    return parser, leaves
+            if opt.kind == "append":
+                values[opt.dest] = list(values[opt.dest]) if values[opt.dest] else None
+        _check_shape(spec, ctx, values)
+        sink["path"] = spec.path
+        sink["values"] = values
+
+    leaf.__signature__ = inspect.Signature(params)  # type: ignore[attr-defined]
+    leaf.__annotations__ = {p.name: p.annotation for p in params}
+    leaf.__name__ = "_".join(spec.path)
+    return leaf
 
 
-def _given(opt: Opt, ns: argparse.Namespace) -> bool:
-    value = getattr(ns, opt.dest)
+def _given(opt: Opt, values: dict[str, Any]) -> bool:
+    value = values[opt.dest]
     return bool(value) if opt.kind == "flag" else value is not None
 
 
-def _check_shape(spec: Command, leaf: argparse.ArgumentParser, ns: argparse.Namespace) -> None:
-    """The argv-shape rules argparse cannot state: exclusive groups and engine-only options (R6)."""
+def _check_shape(spec: Command, ctx: Any, values: dict[str, Any]) -> None:
+    """The argv-shape rules a framework cannot state: exclusive groups and engine-only options (R6)."""
     groups: dict[str, list[Opt]] = {}
     for opt in spec.options:
         for name in opt.exclusive:
             groups.setdefault(name, []).append(opt)
     for members in groups.values():
-        given = [opt for opt in members if _given(opt, ns)]
+        given = [opt for opt in members if _given(opt, values)]
         if len(given) > 1:
-            leaf.error(f"argument {given[1].flag}: not allowed with argument {given[0].flag}")
-    engine = getattr(ns, "engine", None)
+            ctx.fail(f"argument {given[1].flag}: not allowed with argument {given[0].flag}")
+    engine = values.get("engine")
     for opt in spec.options:
-        if opt.engines and _given(opt, ns) and engine not in opt.engines:
-            leaf.error(f"argument {opt.flag}: only for {' or '.join(opt.engines)}, not {engine}")
-
-
-def _exit_status(code: object) -> int:
-    if code is None:
-        return EXIT_OK
-    if isinstance(code, int):
-        return code
-    print(code, file=sys.stderr)
-    return EXIT_NO
+        if opt.engines and _given(opt, values) and engine not in opt.engines:
+            ctx.fail(f"argument {opt.flag}: only for {' or '.join(opt.engines)}, not {engine}")
 
 
 def _report_error(err: BaseException, as_json: bool) -> int:
@@ -460,11 +480,11 @@ def _finish(result: _io.CommandResult, as_json: bool) -> int:
     return EXIT_WRITE if failed else result.exit_code
 
 
-def _dispatch(spec: Command, ns: argparse.Namespace) -> int:
-    as_json = bool(getattr(ns, "json", False))
+def _dispatch(spec: Command, values: dict[str, Any]) -> int:
+    as_json = bool(values.get("json", False))
     try:
         commands = importlib.import_module("eta_chemkit.cli._commands")
-        result = getattr(commands, spec.handler)(ns)
+        result = getattr(commands, spec.handler)(SimpleNamespace(**values))
         return _finish(result, as_json)
     except MemoryError:
         return _report_error(_io.chemkit_error("RUNTIME_ERROR", "out of memory"), as_json)
@@ -477,8 +497,8 @@ def _dispatch(spec: Command, ns: argparse.Namespace) -> int:
 
 
 def _flushed(status: int) -> int:
-    """Flush what argparse wrote through ``sys.stdout`` (help, version) while a closed pipe can still
-    be reported: left to interpreter shutdown it would exit 120 (R3 (7))."""
+    """Flush what the framework wrote through ``sys.stdout`` (help, version) while a closed pipe can
+    still be reported: left to interpreter shutdown it would exit 120 (R3 (7))."""
     try:
         sys.stdout.flush()
     except BrokenPipeError:
@@ -512,16 +532,116 @@ def main(argv: list[str] | None = None) -> int:
             signal.signal(signum, handler)  # type: ignore[arg-type]
 
 
-def _main(argv: list[str] | None) -> int:
-    try:
-        parser, leaves = build_parser()
+def _missing_backend(exc: Exception, argv: list[str]) -> int:
+    """No Typer (absent, or its import raised anything): one error, exit 3 (R23, US16).
+
+    The message names the exception type only, never its text or a path.
+    """
+    err = _io.chemkit_error(
+        "MISSING_OPTIONAL_BACKEND",
+        f"typer is not available ({type(exc).__name__}): install the optional extra, "
+        "pip install 'eta-chemkit[cli]'",
+        suggested_fix="pip install 'eta-chemkit[cli]'",
+    )
+    return _report_error(err, "--json" in argv)
+
+
+class _PipeClosed(BaseException):
+    """The reader of stdout went away while the framework was writing (help, version)."""
+
+
+class _GuardedStdout:
+    """A stand-in for ``sys.stdout`` while the framework runs: a closed pipe surfaces as
+    ``_PipeClosed``, which the framework's own ``OSError`` handling (it would exit 1) cannot catch."""
+
+    def __init__(self, real: Any) -> None:
+        self._real = real
+
+    def write(self, text: str) -> int:
         try:
-            ns = parser.parse_args(_join_negative_numbers(list(sys.argv[1:] if argv is None else argv)))
-            spec = next(c for c in COMMANDS if c.path == ns._path)
-            _check_shape(spec, leaves[spec.path], ns)
-        except SystemExit as exc:
-            return _flushed(_exit_status(exc.code))
-        return _flushed(_dispatch(spec, ns))
+            return self._real.write(text)
+        except BrokenPipeError:
+            raise _PipeClosed from None
+
+    def flush(self) -> None:
+        try:
+            self._real.flush()
+        except BrokenPipeError:
+            raise _PipeClosed from None
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._real, name)
+
+
+def _help_text(command: Any, argv: list[str]) -> str | None:
+    """The framework's help for the command ``argv`` names, when ``argv`` asks for ``--help``.
+
+    Typer 0.35 imports pydantic the first time it processes any command parameter (its coercion
+    layer), which would put pydantic in the process for ``<command> --help`` (R10). Reading the
+    help from the command object processes none, so the import budget holds. The first ``--help``
+    wins, as it did under argparse; ``--version`` given before it is left to the framework.
+    """
+    import typer
+
+    tokens = argv[: argv.index("--")] if "--" in argv else argv
+    if "--help" not in tokens or "--version" in tokens[: tokens.index("--help")]:
+        return None
+    ctx = typer.Context(command, info_name=PROG)
+    node = command
+    for token in tokens[: tokens.index("--help")]:
+        child = getattr(node, "commands", {}).get(token)
+        if child is not None:
+            node = child
+            ctx = typer.Context(node, info_name=token, parent=ctx)
+    return node.get_help(ctx) + "\n"
+
+
+def _parse(argv: list[str]) -> tuple[int, dict[str, Any]]:
+    """Run the Typer app over ``argv`` in non-standalone mode; return its status and what it parsed."""
+    import typer
+    import typer.main
+
+    sink: dict[str, Any] = {}
+    command = typer.main.get_command(build_app(sink))
+    real = sys.stdout
+    sys.stdout = _GuardedStdout(real)  # type: ignore[assignment]
+    try:
+        text = _help_text(command, argv)
+        if text is not None:
+            typer.echo(text, nl=False)
+            return EXIT_OK, {}
+        status = command.main(args=argv, prog_name=PROG, standalone_mode=False)
+    except typer.Abort:
+        return EXIT_SIGINT, {}
+    except (typer.Exit, SystemExit) as exc:
+        return int(getattr(exc, "exit_code", getattr(exc, "code", 0)) or 0), {}
+    except Exception as exc:
+        if callable(getattr(exc, "show", None)) and hasattr(exc, "exit_code"):
+            exc.show()  # a usage error: usage and the reason on stderr, nothing on stdout
+            return int(exc.exit_code), {}  # type: ignore[attr-defined]
+        raise
+    finally:
+        sys.stdout = real
+    return (status if isinstance(status, int) else EXIT_OK), sink
+
+
+def _main(argv: list[str] | None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    try:
+        import typer  # noqa: F401
+        import typer.main  # noqa: F401
+    except Exception as exc:  # absent, or anything its import raises (US16)
+        return _missing_backend(exc, args)
+    try:
+        try:
+            status, parsed = _parse(args)
+        except _PipeClosed:
+            _io.silence_stdout()
+            return EXIT_PIPE
+        if not parsed:  # help, version or a usage error: the framework has said it
+            return _flushed(status)
+        spec = next(c for c in COMMANDS if c.path == parsed["path"])
+        return _flushed(_dispatch(spec, parsed["values"]))
     except BrokenPipeError:
         _io.silence_stdout()
         return EXIT_PIPE

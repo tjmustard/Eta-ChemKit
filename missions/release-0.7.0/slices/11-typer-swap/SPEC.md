@@ -10,7 +10,7 @@ intent: "Replace the argparse front end with Typer behind the optional [cli] ext
 depends_on: [OPR.0.7.0.8]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py, tools/licence_gate.py, tests/test_licence_gate.py, pyproject.toml, uv.lock]
@@ -46,13 +46,13 @@ US16, US4, US5
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Licence-read typer's tree at the locked and the lowest-direct resolutions; record (item 1). Stop on any surprise.
-- [ ] Write the US16 tests, the spec-equality test and the gate tests; run through the lane and record which fail.
-- [ ] `pyproject.toml` extra, dev group and gate admit; `uv lock`; `uv sync`; show the `uv.lock` diff (items 2-3).
-- [ ] Measure the argparse `--help` import time (item 6, before).
-- [ ] Swap `cli/main.py` to Typer (item 4) and the missing-extra path (item 5).
-- [ ] Part 3 (which includes `tests/test_cli.py`), `tests/test_licence_gate.py` and `tests/test_lazy_exports.py` through the lane; the licence gate; measure (item 6, after).
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, listing every edited usage-text assertion.
+- [x] Licence-read typer's tree at the locked and the lowest-direct resolutions; record (item 1). Stop on any surprise.
+- [x] Write the US16 tests, the spec-equality test and the gate tests; run through the lane and record which fail.
+- [x] `pyproject.toml` extra, dev group and gate admit; `uv lock`; `uv sync`; show the `uv.lock` diff (items 2-3).
+- [x] Measure the argparse `--help` import time (item 6, before).
+- [x] Swap `cli/main.py` to Typer (item 4) and the missing-extra path (item 5).
+- [x] Part 3 (which includes `tests/test_cli.py`), `tests/test_licence_gate.py` and `tests/test_lazy_exports.py` through the lane; the licence gate; measure (item 6, after).
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, listing every edited usage-text assertion.
 
 **Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite. Stage explicit paths only. No push.
 
