@@ -280,7 +280,9 @@ print(json.dumps(r))
 
 def test_a_smiles_with_a_gt_sign_is_capped_and_its_length_is_given():
     rep = run_json(
-        PRELUDE + REPORT + "print(json.dumps(report(lambda: adapters.from_smiles('C>' + 'C' * 500))))\n"
+        PRELUDE
+        + REPORT
+        + "print(json.dumps(report(lambda: adapters.from_smiles('C>' + 'C' * 500))))\n"
     )
     assert rep["code"] == "INVALID_SMILES"
     assert "502" in rep["message"]
@@ -303,7 +305,7 @@ def test_with_a_benign_backend_the_conversions_name_the_missing_submodule_and_to
     rep = run_json(
         PRELUDE
         + REPORT
-        + f"""
+        + """
 from rdkit.Chem import Mol
 print(json.dumps([
     report(lambda: adapters.from_smiles("CC")),

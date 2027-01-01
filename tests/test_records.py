@@ -289,7 +289,11 @@ def test_n_imag_freqs_only_for_hess():
 
 
 def test_errors_must_be_ordered_error_warning_info():
-    e, w, i = _payload("NUCLEAR_CLASH"), _payload("IO_ERROR", "WARNING"), _payload("IO_ERROR", "INFO")
+    e, w, i = (
+        _payload("NUCLEAR_CLASH"),
+        _payload("IO_ERROR", "WARNING"),
+        _payload("IO_ERROR", "INFO"),
+    )
     base = dict(status="PREFLIGHT_FAILED", energy_hartree=None)
     make(errors=(e, w, i), **base)
     make(errors=(e, e, w, w, i), **base)

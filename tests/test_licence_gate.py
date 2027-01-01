@@ -99,9 +99,7 @@ def test_classifier_resolution_is_exact():
     assert verdict(meta(classifiers=["License :: OSI Approved :: MIT License"])).allowed
     lgpl = "License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)"
     assert not verdict(meta(classifiers=[lgpl])).allowed
-    assert not verdict(
-        meta(classifiers=["License :: OSI Approved :: Unmapped License"])
-    ).allowed
+    assert not verdict(meta(classifiers=["License :: OSI Approved :: Unmapped License"])).allowed
 
 
 def test_full_licence_text_field_fails():
@@ -114,9 +112,7 @@ def test_ase_fails_under_any_licence():
 
 
 def test_admit_widens_one_package_only():
-    admits = (
-        gate.Admit("typing-extensions", frozenset({"PSF-2.0"}), frozenset(), "TJ"),
-    )
+    admits = (gate.Admit("typing-extensions", frozenset({"PSF-2.0"}), frozenset(), "TJ"),)
     config = make_config(admits=admits)
     assert verdict(meta("PSF-2.0"), name="typing_extensions", config=config).allowed
     assert not verdict(meta("PSF-2.0"), name="other", config=config).allowed
@@ -132,9 +128,7 @@ def write_dist(root: Path, name: str, version: str, expression: str | None) -> N
 
 
 def write_lock(path: Path, packages: dict[str, str]) -> None:
-    text = "".join(
-        f'[[package]]\nname = "{n}"\nversion = "{v}"\n\n' for n, v in packages.items()
-    )
+    text = "".join(f'[[package]]\nname = "{n}"\nversion = "{v}"\n\n' for n, v in packages.items())
     path.write_text("version = 1\n\n" + text, encoding="utf-8")
 
 
@@ -180,16 +174,12 @@ def test_ase_installed_fails_whatever_its_licence(tmp_path):
 
 
 def test_uninstalled_lock_package_missing_from_lock_only_fails(tmp_path):
-    _, fails = run_gate(
-        tmp_path, {"alpha": ("1.0", "MIT")}, {"alpha": "1.0", "colorama": "0.4.6"}
-    )
+    _, fails = run_gate(tmp_path, {"alpha": ("1.0", "MIT")}, {"alpha": "1.0", "colorama": "0.4.6"})
     assert any("colorama" in line and "not in lock-only" in line for line in fails)
 
 
 def test_uninstalled_lock_package_in_lock_only_passes(tmp_path):
-    config = make_config(
-        lock_only=(gate.LockOnly("colorama", "0.4.6", "BSD-3-Clause", "index"),)
-    )
+    config = make_config(lock_only=(gate.LockOnly("colorama", "0.4.6", "BSD-3-Clause", "index"),))
     _, fails = run_gate(
         tmp_path,
         {"alpha": ("1.0", "MIT")},
@@ -200,17 +190,13 @@ def test_uninstalled_lock_package_in_lock_only_passes(tmp_path):
 
 
 def test_lock_only_licence_outside_the_list_fails(tmp_path):
-    config = make_config(
-        lock_only=(gate.LockOnly("colorama", "0.4.6", "GPL-3.0-only", "index"),)
-    )
+    config = make_config(lock_only=(gate.LockOnly("colorama", "0.4.6", "GPL-3.0-only", "index"),))
     _, fails = run_gate(tmp_path, {}, {"colorama": "0.4.6"}, config)
     assert any("colorama" in line for line in fails)
 
 
 def test_lock_only_entry_at_another_version_is_stale(tmp_path):
-    config = make_config(
-        lock_only=(gate.LockOnly("colorama", "0.4.5", "BSD-3-Clause", "index"),)
-    )
+    config = make_config(lock_only=(gate.LockOnly("colorama", "0.4.5", "BSD-3-Clause", "index"),))
     _, fails = run_gate(tmp_path, {}, {"colorama": "0.4.6"}, config)
     assert any("stale" in line for line in fails)
 
@@ -302,9 +288,21 @@ def test_the_base_install_export_holds_neither_typer_nor_shellingham():
     text = done.stdout.lower()
     assert "typer" not in text and "shellingham" not in text
     with_extra = subprocess.run(
-        [uv, "export", "--frozen", "--no-dev", "--no-emit-project", "--extra", "cli",
-         "--format", "requirements-txt"],
-        cwd=root, capture_output=True, text=True, check=False,
+        [
+            uv,
+            "export",
+            "--frozen",
+            "--no-dev",
+            "--no-emit-project",
+            "--extra",
+            "cli",
+            "--format",
+            "requirements-txt",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert with_extra.returncode == 0, with_extra.stderr
     assert "typer==" in with_extra.stdout.lower() and "shellingham==" in with_extra.stdout.lower()

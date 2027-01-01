@@ -36,7 +36,18 @@ def _opt(tmp_path, case="converged", asset=WATER, **kw):
 def test_argv_and_converged_values(tmp_path):
     rec = _opt(tmp_path)
     exe = rec.executable_path
-    assert rec.command == (exe, "input.xyz", "--gfn", "2", "--chrg", "0", "--uhf", "0", "--opt", "normal")
+    assert rec.command == (
+        exe,
+        "input.xyz",
+        "--gfn",
+        "2",
+        "--chrg",
+        "0",
+        "--uhf",
+        "0",
+        "--opt",
+        "normal",
+    )
     assert rec.status == "CONVERGED"
     assert rec.engine == "xtb" and rec.engine_version == "6.0.0"
     assert rec.energy_hartree == pytest.approx(fe.XTB_ENERGY)
@@ -48,9 +59,7 @@ def test_argv_and_converged_values(tmp_path):
 
 
 def test_charge_and_multiplicity_mapping(tmp_path):
-    cation = ChemicalAsset.from_symbols(
-        WATER.symbols, WATER.coords, charge=1, multiplicity=2
-    )
+    cation = ChemicalAsset.from_symbols(WATER.symbols, WATER.coords, charge=1, multiplicity=2)
     rec = _opt(tmp_path, asset=cation, gfn=1, opt_level="tight", preflight=None)
     assert rec.command[2:] == ("--gfn", "1", "--chrg", "1", "--uhf", "1", "--opt", "tight")
     assert rec.status == "CONVERGED"
@@ -125,8 +134,15 @@ def test_unknown_task_and_bad_asset_raise(tmp_path):
 @pytest.mark.parametrize(
     "kw",
     [
-        {"gfn": 3}, {"gfn": -1}, {"gfn": True}, {"gfn": 2.0}, {"gfn": "2"},
-        {"opt_level": "lax"}, {"opt_level": "vtight"}, {"opt_level": ""}, {"opt_level": None},
+        {"gfn": 3},
+        {"gfn": -1},
+        {"gfn": True},
+        {"gfn": 2.0},
+        {"gfn": "2"},
+        {"opt_level": "lax"},
+        {"opt_level": "vtight"},
+        {"opt_level": ""},
+        {"opt_level": None},
         {"opt_level": "NORMAL"},
     ],
 )
@@ -210,9 +226,7 @@ def test_template_bytes_identical_across_jobs_and_sha_matches(tmp_path):
     expected = hashlib.sha256(template.read_bytes()).hexdigest()
     other = ChemicalAsset.from_symbols(WATER.symbols, WATER.coords, charge=1, multiplicity=2)
     seen = []
-    for i, (asset, kw) in enumerate(
-        [(WATER, {}), (other, {"basis": "sto-3g", "preflight": None})]
-    ):
+    for i, (asset, kw) in enumerate([(WATER, {}), (other, {"basis": "sto-3g", "preflight": None})]):
         rec = _py(tmp_path / str(i), fe.pyscf_result(asset), keep_scratch=True, **kw).run(
             asset, "energy"
         )
@@ -222,7 +236,7 @@ def test_template_bytes_identical_across_jobs_and_sha_matches(tmp_path):
 
 
 def test_hostile_strings_reach_only_job_json(tmp_path):
-    hostile = ["\"; import os", "a\nb", "__import__('os').system('x')"]
+    hostile = ['"; import os', "a\nb", "__import__('os').system('x')"]
     template = resources.files("eta_chemkit.runners").joinpath("_scripts/run_pyscf.py.tmpl")
     for i, text in enumerate(hostile):
         rec = _py(
@@ -362,13 +376,26 @@ def test_python_from_environment(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     "kw",
     [
-        {"method": "MP2"}, {"method": "hf"}, {"method": None},
-        {"method": "DFT"}, {"method": "DFT", "xc": ""}, {"method": "HF", "xc": "b3lyp"},
-        {"basis": ""}, {"basis": 3},
-        {"conv_tol": 0}, {"conv_tol": -1e-9}, {"conv_tol": float("nan")}, {"conv_tol": True},
-        {"max_cycle": 0}, {"max_cycle": True}, {"max_cycle": 1.5},
-        {"grid_level": -1}, {"grid_level": 10}, {"grid_level": True},
-        {"max_memory_mb": 0}, {"max_memory_mb": "4000"},
+        {"method": "MP2"},
+        {"method": "hf"},
+        {"method": None},
+        {"method": "DFT"},
+        {"method": "DFT", "xc": ""},
+        {"method": "HF", "xc": "b3lyp"},
+        {"basis": ""},
+        {"basis": 3},
+        {"conv_tol": 0},
+        {"conv_tol": -1e-9},
+        {"conv_tol": float("nan")},
+        {"conv_tol": True},
+        {"max_cycle": 0},
+        {"max_cycle": True},
+        {"max_cycle": 1.5},
+        {"grid_level": -1},
+        {"grid_level": 10},
+        {"grid_level": True},
+        {"max_memory_mb": 0},
+        {"max_memory_mb": "4000"},
     ],
 )
 def test_pyscf_argument_checks(kw):

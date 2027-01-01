@@ -45,9 +45,7 @@ def test_enantiomers_are_chemically_changed_with_one_stereo_inverted_on_the_cent
         None,
     )
     assert _codes(r) == ["STEREO_INVERTED"]
-    assert r.issues[0].offending_atom_indices == (0,) and r.offending_atom_indices == (
-        0,
-    )
+    assert r.issues[0].offending_atom_indices == (0,) and r.offending_atom_indices == (0,)
     assert r.stereo_unjudged == () and r.graph_compared is True
     assert r.broken_bonds == r.formed_bonds == ()
 
@@ -122,9 +120,7 @@ def test_a_real_inversion_of_one_meso_centre_is_still_found():
     ):  # the substituents of C 1, reflected through y = 0 (C 1 lies on it)
         x, y, z = coords[a]
         coords[a] = (x, -y, z)
-    other = fx.to_asset(
-        fx._mapping(list(meso.symbols), list(meso.atomic_numbers), coords)
-    )
+    other = fx.to_asset(fx._mapping(list(meso.symbols), list(meso.atomic_numbers), coords))
     r = diff_topology(meso, other)
     assert r.tier == "CHEMICALLY_CHANGED" and _codes(r) == ["STEREO_INVERTED"]
     assert r.permutation_map is None and r.offending_atom_indices == (1,)
@@ -138,9 +134,7 @@ def test_a_flattened_centre_is_unjudged_and_not_inverted():
     r = diff_topology(flat, flat)
     assert (r.tier, r.stereo_unjudged, r.issues) == ("IDENTICAL_INDEXED", (0,), ())
     r = diff_topology(flat, fx.mirrored(flat))
-    assert (
-        r.tier == "IDENTICAL_INDEXED" and r.stereo_unjudged == (0,) and r.issues == ()
-    )
+    assert r.tier == "IDENTICAL_INDEXED" and r.stereo_unjudged == (0,) and r.issues == ()
 
 
 # ---- the hook's contract ----------------------------------------------------------------------

@@ -91,11 +91,7 @@ def test_the_set_sizes_and_shapes():
         hs = [i for i, s in enumerate(asset.symbols) if s == "H"]
         assert 2 <= len(hs) <= 6
         xyz = asset.coords_array()[hs]
-        gaps = [
-            float(np.linalg.norm(xyz[a] - xyz[b]))
-            for a in range(len(hs))
-            for b in range(a)
-        ]
+        gaps = [float(np.linalg.norm(xyz[a] - xyz[b])) for a in range(len(hs)) for b in range(a)]
         if k % 5 == 0:
             assert asset.symbols[0] in sets.METALS and len(hs) == 2
             assert min(gaps) == pytest.approx(0.74)
@@ -126,12 +122,8 @@ def _all_sets() -> list[tuple[str, ChemicalAsset]]:
     out = _builder_assets()
     out += [(f"box{k}", a) for k, a in enumerate(sets.seeded_boxes())]
     out += [(f"hcl{k}", a) for k, a in enumerate(sets.h_clusters())]
-    out += [
-        (f"cordero_boundary{k}", a) for k, a in enumerate(sets.cordero_boundary_set())
-    ]
-    out += [
-        (f"pyykko_boundary{k}", a) for k, a in enumerate(sets.pyykko_boundary_set())
-    ]
+    out += [(f"cordero_boundary{k}", a) for k, a in enumerate(sets.cordero_boundary_set())]
+    out += [(f"pyykko_boundary{k}", a) for k, a in enumerate(sets.pyykko_boundary_set())]
     out += [(f"cap{k}", a) for k, a in enumerate(sets.cap_set())]
     return out
 
@@ -155,9 +147,7 @@ def test_cordero_scaled_equals_the_v030_oracle_on_every_set_and_scale():
             differing += infer_bonds(asset, scale, rule="cordero_scaled") != expected_s
         checked += 1
     assert differing == 0
-    assert (
-        checked > 500
-    )  # builders, 200 boxes, 200 H clusters, both boundary sets, the cap set
+    assert checked > 500  # builders, 200 boxes, 200 H clusters, both boundary sets, the cap set
 
 
 def test_the_cordero_boundary_pairs_bond_at_the_exact_limit_and_not_one_ulp_beyond():
@@ -168,18 +158,12 @@ def test_the_cordero_boundary_pairs_bond_at_the_exact_limit_and_not_one_ulp_beyo
         below, at, above = assets[3 * n : 3 * n + 3]
         limit = 1.20 * (covalent_radius(a) + covalent_radius(b))
         length = float(at.coords_array()[1, 0])
-        assert (
-            length * length <= limit * limit
-        )  # the precondition the generator searched for
+        assert length * length <= limit * limit  # the precondition the generator searched for
         assert not float(np.nextafter(length, math.inf)) ** 2 <= limit * limit
         assert _edges(infer_bonds(below)) == {(0, 1)}
         assert _edges(infer_bonds(at)) == {(0, 1)}
         assert _edges(infer_bonds(above)) == set()
-        assert (
-            float(below.coords_array()[1, 0])
-            < length
-            < float(above.coords_array()[1, 0])
-        )
+        assert float(below.coords_array()[1, 0]) < length < float(above.coords_array()[1, 0])
 
 
 def test_the_default_call_is_the_cordero_rule_with_its_own_factor():
@@ -208,9 +192,7 @@ def test_pyykko_scale_overrides_the_factor(monkeypatch):
     asset = sets.seeded_boxes(1)[0]
     monkeypatch.setattr(tsopt, "COVALENT_FACTOR", 1.7)
     assert _edges(infer_bonds(asset, 1.7, rule="pyykko_scaled")) == _tsopt_edges(asset)
-    assert infer_bonds(asset, 1.7, rule="pyykko_scaled") != infer_bonds(
-        asset, rule="pyykko_scaled"
-    )
+    assert infer_bonds(asset, 1.7, rule="pyykko_scaled") != infer_bonds(asset, rule="pyykko_scaled")
 
 
 def test_pyykko_blocks_equal_direct(monkeypatch):
@@ -242,20 +224,13 @@ def test_the_pyykko_boundary_pairs_bond_at_the_limit_and_not_one_ulp_beyond():
     for n, (a, b) in enumerate(pairs):
         below, at, above = assets[3 * n : 3 * n + 3]
         limit = 1.30 * (
-            covalent_radius(a, source="pyykko2009")
-            + covalent_radius(b, source="pyykko2009")
+            covalent_radius(a, source="pyykko2009") + covalent_radius(b, source="pyykko2009")
         )
         length = float(at.coords_array()[1, 0])
-        norm_at = float(
-            np.linalg.norm(at.coords_array()[0:1] - at.coords_array()[1:2], axis=1)[0]
-        )
-        assert (
-            norm_at <= limit
-        )  # the precondition: TSOpt's own norm is within the limit
+        norm_at = float(np.linalg.norm(at.coords_array()[0:1] - at.coords_array()[1:2], axis=1)[0])
+        assert norm_at <= limit  # the precondition: TSOpt's own norm is within the limit
         above_norm = float(
-            np.linalg.norm(
-                above.coords_array()[0:1] - above.coords_array()[1:2], axis=1
-            )[0]
+            np.linalg.norm(above.coords_array()[0:1] - above.coords_array()[1:2], axis=1)[0]
         )
         assert above_norm > limit and length < float(above.coords_array()[1, 0])
         for asset, bonded in ((below, True), (at, True), (above, False)):
@@ -281,11 +256,7 @@ def test_an_unknown_rule_name_lists_the_registered_names(rule):
         infer_bonds(_water(), rule=rule)
     assert _code(info) == INPUT
     message = info.value.payload.message
-    assert (
-        "cordero_scaled" in message
-        and "pyykko_scaled" in message
-        and repr(rule) in message
-    )
+    assert "cordero_scaled" in message and "pyykko_scaled" in message and repr(rule) in message
     assert "rdkit_connectivity" in message
 
 
@@ -299,9 +270,7 @@ def test_a_rule_that_is_not_a_str_is_invalid_geometry_input(rule):
 
 
 @pytest.mark.parametrize("rule", ["cordero_scaled", "pyykko_scaled"])
-@pytest.mark.parametrize(
-    "bad", [True, False, 0, 0.0, -1.0, float("nan"), float("inf"), "1.2"]
-)
+@pytest.mark.parametrize("bad", [True, False, 0, 0.0, -1.0, float("nan"), float("inf"), "1.2"])
 def test_scale_faults_are_invalid_geometry_input_under_every_rule(rule, bad):
     with pytest.raises(ChemKitError) as info:
         infer_bonds(_water(), bad, rule=rule)
@@ -379,10 +348,7 @@ def test_bond_rule_fields_and_the_registered_values():
         assert (rule.hydrogen_pass, rule.precision) == ("none", "float64")
         assert rule.citation
     assert "Cordero" in cordero.citation and "10.1039/b801115j" in cordero.citation
-    assert (
-        "Eta-TSOpt 56a8b81" in pyykko.citation
-        and "10.1002/chem.200800987" in pyykko.citation
-    )
+    assert "Eta-TSOpt 56a8b81" in pyykko.citation and "10.1002/chem.200800987" in pyykko.citation
 
 
 def test_bond_rules_is_read_only():
@@ -446,31 +412,18 @@ def test_rdkit_connectivity_rule_fields():
         "float32_widened",
     )
     assert "Release_2026_09_2" in rule.citation and "BSD-3-Clause" in rule.citation
-    assert (
-        "DetermineConnectivity" in rule.citation and "ConnectTheDots" in rule.citation
-    )
-    assert (
-        "V (Cordero 1.53, RDKit 1.52)" in rule.citation
-        and "Ra (2.21, 2.20)" in rule.citation
-    )
+    assert "DetermineConnectivity" in rule.citation and "ConnectTheDots" in rule.citation
+    assert "V (Cordero 1.53, RDKit 1.52)" in rule.citation and "Ra (2.21, 2.20)" in rule.citation
 
 
 def test_rdkit_connectivity_lookup_is_low_spin_only_where_a_row_exists():
     # Mn, Fe, Co take l.s.; every other element its default row (not a silent fallback: the rule).
     # C-C at 1.95 is bonded (reach 1.97) and Mn-C at 2.4 (1.39 + 0.76 + 0.45 = 2.60; h.s. reach 2.82)
     # is bonded, at 2.7 it is beyond l.s. but inside h.s.
-    assert _edges(infer_bonds(*_pair("C", "C", 1.95), rule="rdkit_connectivity")) == {
-        (0, 1)
-    }
-    assert _edges(infer_bonds(*_pair("Mn", "C", 2.4), rule="rdkit_connectivity")) == {
-        (0, 1)
-    }
-    assert (
-        _edges(infer_bonds(*_pair("Mn", "C", 2.7), rule="rdkit_connectivity")) == set()
-    )
-    assert _edges(infer_bonds(*_pair("Mn", "C", 2.7), rule="cordero_scaled")) == {
-        (0, 1)
-    }
+    assert _edges(infer_bonds(*_pair("C", "C", 1.95), rule="rdkit_connectivity")) == {(0, 1)}
+    assert _edges(infer_bonds(*_pair("Mn", "C", 2.4), rule="rdkit_connectivity")) == {(0, 1)}
+    assert _edges(infer_bonds(*_pair("Mn", "C", 2.7), rule="rdkit_connectivity")) == set()
+    assert _edges(infer_bonds(*_pair("Mn", "C", 2.7), rule="cordero_scaled")) == {(0, 1)}
 
 
 @pytest.mark.parametrize("scale", [1.2, 0.45, 1, 0.0, -1.0, float("nan"), "x", True])
@@ -529,10 +482,7 @@ def test_rdkit_boundary_set_preconditions_in_the_pair_test_itself():
 
 
 def test_the_rdkit_sets_are_deterministic_and_sized():
-    assert (
-        sets.order_lattices(5) == sets.order_lattices(5)
-        and len(sets.order_lattices()) == 60
-    )
+    assert sets.order_lattices(5) == sets.order_lattices(5) and len(sets.order_lattices()) == 60
     assert sets.rdkit_boundary_set() == sets.rdkit_boundary_set()
 
 
@@ -564,29 +514,21 @@ def test_importing_the_package_leaves_rdkit_out_of_sys_modules():
 # ---- informational: the 1e4-atom run per rule --------------------------------------------------
 
 
-@pytest.mark.skipif(
-    not os.environ.get("ETA_CHEMKIT_BENCH"), reason="informational 1e4-atom run"
-)
-@pytest.mark.parametrize(
-    "rule", ["cordero_scaled", "pyykko_scaled", "rdkit_connectivity"]
-)
+@pytest.mark.skipif(not os.environ.get("ETA_CHEMKIT_BENCH"), reason="informational 1e4-atom run")
+@pytest.mark.parametrize("rule", ["cordero_scaled", "pyykko_scaled", "rdkit_connectivity"])
 def test_ten_thousand_atoms_per_rule_informational(rule):
     rng = np.random.default_rng(20261230)
     n = 10_000
     z = rng.integers(1, 37, size=n)
     symbols = [eta_chemkit.core.elements.z_to_symbol(int(k)) for k in z]
-    asset = ChemicalAsset.from_symbols(
-        symbols, rng.uniform(-50, 50, size=(n, 3)).tolist()
-    )
+    asset = ChemicalAsset.from_symbols(symbols, rng.uniform(-50, 50, size=(n, 3)).tolist())
     tracemalloc.start()
     t0 = time.perf_counter()
     bonds = infer_bonds(asset, rule=rule)
     wall = time.perf_counter() - t0
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
-    print(
-        f"BENCH rule={rule} n={n} bonds={len(bonds)} wall_s={wall:.2f} peak_mb={peak / 1e6:.1f}"
-    )
+    print(f"BENCH rule={rule} n={n} bonds={len(bonds)} wall_s={wall:.2f} peak_mb={peak / 1e6:.1f}")
 
 
 def _water() -> ChemicalAsset:

@@ -166,7 +166,9 @@ class XtbRunner(RunnerContract):
         if failed:
             return Outcome(success=False, failure="MAX_STEPS", energy_hartree=energy)
         if not converged:
-            return Outcome(success=False, missing="the documented 'GEOMETRY OPTIMIZATION CONVERGED' line")
+            return Outcome(
+                success=False, missing="the documented 'GEOMETRY OPTIMIZATION CONVERGED' line"
+            )
         return Outcome(
             success=True,
             energy_hartree=energy,

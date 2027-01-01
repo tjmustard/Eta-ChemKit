@@ -284,8 +284,32 @@ USAGE_CASES = [
     ["align", "a.xyz"],
     ["scan", "dihedral", "a.xyz", "--start", "0", "--end", "30", "--step", "15"],
     ["scan", "dihedral", "a.xyz", "--atoms", "0,1,2", "--start", "0", "--end", "3", "--step", "1"],
-    ["scan", "dihedral", "a.xyz", "--atoms", "0,1,2,x", "--start", "0", "--end", "3", "--step", "1"],
-    ["scan", "dihedral", "a.xyz", "--atoms", "0,1,2,3", "--start", "x", "--end", "3", "--step", "1"],
+    [
+        "scan",
+        "dihedral",
+        "a.xyz",
+        "--atoms",
+        "0,1,2,x",
+        "--start",
+        "0",
+        "--end",
+        "3",
+        "--step",
+        "1",
+    ],
+    [
+        "scan",
+        "dihedral",
+        "a.xyz",
+        "--atoms",
+        "0,1,2,3",
+        "--start",
+        "x",
+        "--end",
+        "3",
+        "--step",
+        "1",
+    ],
     ["scan", "dihedral", "a.xyz", *SCAN_OK, "--mode", "triple"],
     ["zmat", "convert", "a.xyz", "--to-zmat", "--to-xyz"],
     ["run", "bogus", "a.xyz"],
@@ -542,9 +566,7 @@ def test_stdout_is_utf8_whatever_the_locale_and_stderr_never_raises(tmp_path):
         """
     )
     env = {**os.environ, "PYTHONIOENCODING": "ascii"}
-    done = subprocess.run(
-        [sys.executable, "-c", child], capture_output=True, env=env, check=False
-    )
+    done = subprocess.run([sys.executable, "-c", child], capture_output=True, env=env, check=False)
     assert done.returncode == 3, done.stderr
     assert done.stdout == "café\n".encode()
     assert done.stderr.decode("ascii").strip() == "[IO_ERROR] caf\\xe9"
@@ -565,8 +587,11 @@ def test_a_closed_stdout_pipe_is_exit_141_without_a_traceback():
     os.close(read_end)  # the reader has gone before the first byte is written
     try:
         done = subprocess.run(
-            [sys.executable, "-I", "-c", child], stdout=write_end, capture_output=False,
-            stderr=subprocess.PIPE, check=False,
+            [sys.executable, "-I", "-c", child],
+            stdout=write_end,
+            capture_output=False,
+            stderr=subprocess.PIPE,
+            check=False,
         )
     finally:
         os.close(write_end)
@@ -932,7 +957,6 @@ def test_cli_package_exports_the_three_output_models_lazily():
         cli.no_such_name
 
 
-
 @pytest.mark.parametrize("suffix", ["/", "//"])
 def test_out_dir_with_trailing_separators_is_accepted_when_absent(tmp_path, suffix):
     _io().check_outputs(out_dir=str(tmp_path / "later") + suffix)
@@ -1074,7 +1098,8 @@ def test_validate_ts_guess_with_a_bond_equals_the_api(tmp_path, capsys):
 
     path = _xyz(tmp_path, "w.xyz", WATER)
     code, out, _ = _run_json(
-        capsys, ["validate", path, "--profile", "ts_guess", "--active-bond", "0,1", "--active-bond", "0,2"]
+        capsys,
+        ["validate", path, "--profile", "ts_guess", "--active-bond", "0,1", "--active-bond", "0,2"],
     )
     report = ValidationReport.model_validate_json(_one_line(out))
     expected = preflight(read_xyz(Path(path)), "ts_guess", active_bonds=[(0, 1), (0, 2)])
@@ -1214,7 +1239,7 @@ def test_zmat_to_xyz_round_trips_the_file_to_zmat_wrote(tmp_path, capsys):
         f"not json {MARKER}",
         f'{{"rows": "{MARKER}", "charge": 0, "multiplicity": 1}}',
         f'{{"{MARKER}": 1}}',
-        f"[1, 2, \"{MARKER}\"]",
+        f'[1, 2, "{MARKER}"]',
         f'{{"rows": [], "charge": "{MARKER}", "multiplicity": 1}}',
     ],
     ids=["not-json", "bad-rows", "unknown-field", "not-an-object", "bad-charge"],
@@ -1395,9 +1420,7 @@ def test_clean_escapes_c0_and_c1_and_keeps_printable_text():
 # --------------------------------------------------------------------------------------
 
 # Hydrogen peroxide: H0-O1-O2-H3, a dihedral of 90 degrees, four atoms in one chain.
-PEROXIDE = (
-    "4\nperoxide\nO 0.0 0.0 0.0\nO 1.45 0.0 0.0\nH -0.3 0.92 0.0\nH 1.75 0.0 0.92\n"
-)
+PEROXIDE = "4\nperoxide\nO 0.0 0.0 0.0\nO 1.45 0.0 0.0\nH -0.3 0.92 0.0\nH 1.75 0.0 0.92\n"
 PEROXIDE_SHIFTED = (
     "4\nperoxide shifted\nO 0.5 0.3 0.1\nO 1.95 0.3 0.1\nH 0.2 1.22 0.1\nH 2.25 0.3 1.02\n"
 )
@@ -1557,9 +1580,7 @@ def test_align_out_checks_happen_before_either_file_is_parsed(tmp_path, capsys, 
     assert ErrorPayload.model_validate_json(out).error_code == "IO_ERROR"
 
 
-def test_align_force_replaces_a_file_and_replaces_a_symlink_never_writing_through(
-    tmp_path, capsys
-):
+def test_align_force_replaces_a_file_and_replaces_a_symlink_never_writing_through(tmp_path, capsys):
     mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
     reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
     plain = tmp_path / "plain.xyz"
@@ -1691,7 +1712,12 @@ def test_scan_minus_180_to_180_step_15_gives_24_frames(tmp_path, capsys):
 
 @pytest.mark.parametrize(
     ("start", "end", "step", "frames"),
-    [("-180", "180", "15", 24), ("-1e1", "10", "5", 5), ("0", "-30", "-15", 3), ("0", "0", "-1e1", 1)],
+    [
+        ("-180", "180", "15", 24),
+        ("-1e1", "10", "5", 5),
+        ("0", "-30", "-15", 3),
+        ("0", "0", "-1e1", 1),
+    ],
 )
 def test_a_negative_float_as_a_separate_argument_works_for_start_end_and_step(
     tmp_path, capsys, start, end, step, frames
@@ -1701,16 +1727,26 @@ def test_a_negative_float_as_a_separate_argument_works_for_start_end_and_step(
     path = _peroxide(tmp_path)
     code, out, err = _run_json(
         capsys,
-        ["scan", "dihedral", path, "--atoms", "2,0,1,3", "--start", start, "--end", end, "--step", step],
+        [
+            "scan",
+            "dihedral",
+            path,
+            "--atoms",
+            "2,0,1,3",
+            "--start",
+            start,
+            "--end",
+            end,
+            "--step",
+            step,
+        ],
     )
     assert code == 0, err
     assert len(ScanOutput.model_validate_json(out).frames) == frames
 
 
 @pytest.mark.parametrize("flag", ["--start", "--end", "--step"])
-def test_a_negative_infinity_is_parsed_then_refused_by_r8_with_its_own_code(
-    tmp_path, capsys, flag
-):
+def test_a_negative_infinity_is_parsed_then_refused_by_r8_with_its_own_code(tmp_path, capsys, flag):
     from eta_chemkit.core import ErrorPayload
 
     path = _peroxide(tmp_path)
@@ -1727,14 +1763,41 @@ def test_a_negative_infinity_is_parsed_then_refused_by_r8_with_its_own_code(
 def test_a_garbage_negative_value_is_still_a_usage_error(tmp_path, capsys):
     path = _peroxide(tmp_path)
     code = _main()(
-        ["scan", "dihedral", path, "--atoms", "2,0,1,3", "--start", "-abc", "--end", "1", "--step", "1"]
+        [
+            "scan",
+            "dihedral",
+            path,
+            "--atoms",
+            "2,0,1,3",
+            "--start",
+            "-abc",
+            "--end",
+            "1",
+            "--step",
+            "1",
+        ]
     )
     assert code == 2 and capsys.readouterr().out == ""
 
 
 def test_a_value_after_double_dash_is_not_rewritten(tmp_path, capsys):
     path = _peroxide(tmp_path)
-    code = _main()(["scan", "dihedral", "--atoms", "2,0,1,3", "--start", "0", "--end", "30", "--step", "15", "--", path])
+    code = _main()(
+        [
+            "scan",
+            "dihedral",
+            "--atoms",
+            "2,0,1,3",
+            "--start",
+            "0",
+            "--end",
+            "30",
+            "--step",
+            "15",
+            "--",
+            path,
+        ]
+    )
     assert code == 0
 
 
@@ -1746,7 +1809,13 @@ def test_double_ended_flag_does_not_exist(tmp_path, capsys):
 
 @pytest.mark.parametrize(
     "numbers",
-    [("0", "720", "10"), ("0", "100", "0"), ("0", "nan", "5"), ("0", "100", "-10"), ("0", "100.1", "0.1")],
+    [
+        ("0", "720", "10"),
+        ("0", "100", "0"),
+        ("0", "nan", "5"),
+        ("0", "100", "-10"),
+        ("0", "100.1", "0.1"),
+    ],
 )
 def test_r8_refusal_is_exit_3_before_scanning_and_before_out_dir_is_touched(
     tmp_path, capsys, monkeypatch, numbers
@@ -1758,8 +1827,21 @@ def test_r8_refusal_is_exit_3_before_scanning_and_before_out_dir_is_touched(
     target = tmp_path / "frames"
     code, out, _ = _run_json(
         capsys,
-        ["scan", "dihedral", path, "--atoms", "2,0,1,3", "--start", numbers[0], "--end", numbers[1],
-         "--step", numbers[2], "--out-dir", str(target)],
+        [
+            "scan",
+            "dihedral",
+            path,
+            "--atoms",
+            "2,0,1,3",
+            "--start",
+            numbers[0],
+            "--end",
+            numbers[1],
+            "--step",
+            numbers[2],
+            "--out-dir",
+            str(target),
+        ],
     )
     assert code == 3 and spy.calls == 0 and not target.exists()
     assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_SCAN_DEFINITION"
@@ -1773,7 +1855,19 @@ def test_an_atom_index_out_of_range_is_the_sdks_code_exit_3(tmp_path, capsys):
     path = _peroxide(tmp_path)
     code, out, _ = _run_json(
         capsys,
-        ["scan", "dihedral", path, "--atoms", "0,1,2,99", "--start", "0", "--end", "30", "--step", "15"],
+        [
+            "scan",
+            "dihedral",
+            path,
+            "--atoms",
+            "0,1,2,99",
+            "--start",
+            "0",
+            "--end",
+            "30",
+            "--step",
+            "15",
+        ],
     )
     with pytest.raises(ChemKitError) as api:
         scan_dihedral(read_xyz(Path(path)), (0, 1, 2, 99), [0.0])
@@ -1791,8 +1885,15 @@ def test_invalid_geometry_input_from_the_sdk_passes_through_with_its_own_code(tm
 
     path = _peroxide(tmp_path)
     args = argparse.Namespace(
-        input=path, atoms=(2, 0, 1, 3), start=0.0, end=30.0, step=15.0, mode="triple",
-        out_dir=None, force=False, json=True,
+        input=path,
+        atoms=(2, 0, 1, 3),
+        start=0.0,
+        end=30.0,
+        step=15.0,
+        mode="triple",
+        out_dir=None,
+        force=False,
+        json=True,
     )
     with pytest.raises(ChemKitError) as excinfo:
         _commands.scan_dihedral(args)
@@ -1848,9 +1949,7 @@ def test_scan_stale_frame_is_refused_before_computing_and_nothing_is_written(
     assert (target / "frame_0000.xyz").read_text() == "OLD"
 
 
-def test_scan_force_replaces_this_scans_frames_and_refuses_a_foreign_stale_frame(
-    tmp_path, capsys
-):
+def test_scan_force_replaces_this_scans_frames_and_refuses_a_foreign_stale_frame(tmp_path, capsys):
     path = _peroxide(tmp_path)
     target = tmp_path / "frames"
     target.mkdir()
@@ -1886,9 +1985,7 @@ def test_scan_out_dir_that_is_a_file_or_has_no_parent_is_io_error_exit_3(tmp_pat
         assert code == 3 and '"IO_ERROR"' in out
 
 
-def test_scan_a_directory_created_between_check_and_write_is_refused(
-    tmp_path, capsys, monkeypatch
-):
+def test_scan_a_directory_created_between_check_and_write_is_refused(tmp_path, capsys, monkeypatch):
     import eta_chemkit.geom as geom
 
     path = _peroxide(tmp_path)
@@ -2055,7 +2152,8 @@ def test_a_negative_atom_index_is_the_apis_code_exit_3_not_a_usage_error(tmp_pat
     path = _peroxide(tmp_path)
     for joined in (["--atoms", "-1,0,1,3"], ["--atoms=-1,0,1,3"]):
         code, out, _ = _run_json(
-            capsys, ["scan", "dihedral", path, *joined, "--start", "0", "--end", "30", "--step", "15"]
+            capsys,
+            ["scan", "dihedral", path, *joined, "--start", "0", "--end", "30", "--step", "15"],
         )
         assert code == 3
         assert ErrorPayload.model_validate_json(out).error_code == "INVALID_ATOM_INDEX"
@@ -2077,8 +2175,32 @@ def test_a_negative_active_bond_is_the_apis_code_exit_3_not_a_usage_error(tmp_pa
 @pytest.mark.parametrize(
     "argv",
     [
-        ["scan", "dihedral", "{p}", "--atoms", "-1,abc", "--start", "0", "--end", "30", "--step", "15"],
-        ["scan", "dihedral", "{p}", "--atoms", "-1,0,1", "--start", "0", "--end", "30", "--step", "15"],
+        [
+            "scan",
+            "dihedral",
+            "{p}",
+            "--atoms",
+            "-1,abc",
+            "--start",
+            "0",
+            "--end",
+            "30",
+            "--step",
+            "15",
+        ],
+        [
+            "scan",
+            "dihedral",
+            "{p}",
+            "--atoms",
+            "-1,0,1",
+            "--start",
+            "0",
+            "--end",
+            "30",
+            "--step",
+            "15",
+        ],
         ["validate", "{p}", "--active-bond", "-1,abc"],
         ["validate", "{p}", "--active-bond", "-1,2,3"],
     ],
@@ -2096,7 +2218,9 @@ def _help_child(env_extra, argv):
     env = {**os.environ, **env_extra}
     return subprocess.run(
         [sys.executable, "-I", "-m", "eta_chemkit.cli", *argv],
-        capture_output=True, env=env, check=False,
+        capture_output=True,
+        env=env,
+        check=False,
     )
 
 
@@ -2110,8 +2234,10 @@ def _help_child(env_extra, argv):
     ids=["ascii", "C-locale", "utf-8"],
 )
 def test_scan_help_carries_r7s_sentence_verbatim_in_any_locale(env):
-    done = _help_child({**env, "COLUMNS": "2000", "PYTHONPATH": os.pathsep.join(sys.path)},
-                       ["scan", "dihedral", "--help"])
+    done = _help_child(
+        {**env, "COLUMNS": "2000", "PYTHONPATH": os.pathsep.join(sys.path)},
+        ["scan", "dihedral", "--help"],
+    )
     assert done.returncode == 0, done.stderr
     assert R7_SENTENCE in " ".join(done.stdout.decode("utf-8").split())
     assert b"Traceback" not in done.stderr
@@ -2123,8 +2249,14 @@ def test_scan_help_into_a_closed_pipe_is_still_exit_141(tmp_path):
     try:
         done = subprocess.run(
             [sys.executable, "-I", "-m", "eta_chemkit.cli", "scan", "dihedral", "--help"],
-            stdout=write_end, stderr=subprocess.PIPE, check=False,
-            env={**os.environ, "PYTHONIOENCODING": "ascii", "PYTHONPATH": os.pathsep.join(sys.path)},
+            stdout=write_end,
+            stderr=subprocess.PIPE,
+            check=False,
+            env={
+                **os.environ,
+                "PYTHONIOENCODING": "ascii",
+                "PYTHONPATH": os.pathsep.join(sys.path),
+            },
         )
     finally:
         os.close(write_end)
@@ -2149,7 +2281,9 @@ def test_already_written_line_and_every_path_line_have_no_raw_escape(
     captured = capsys.readouterr()
     assert code == 4
     assert "\x1b" not in captured.err and "\x1b" not in captured.out
-    assert "already written:" in captured.err and "\\x1b" in captured.err.split("already written:")[1]
+    assert (
+        "already written:" in captured.err and "\\x1b" in captured.err.split("already written:")[1]
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -2160,6 +2294,7 @@ import signal  # noqa: E402
 import time  # noqa: E402
 
 import _fake_engines as fe  # noqa: E402
+
 
 def _water_asset():
     from eta_chemkit.core import read_xyz
@@ -2253,7 +2388,9 @@ def test_run_mace_and_uma_are_a_structured_refusal_before_any_read(
 
 @pytest.mark.parametrize("engine", ["mace", "uma"])
 def test_run_mace_and_uma_import_no_runner_module(tmp_path, engine):
-    done, modules = _modules_of(tmp_path, ["main", "run", engine, str(tmp_path / "x.xyz"), "--json"])
+    done, modules = _modules_of(
+        tmp_path, ["main", "run", engine, str(tmp_path / "x.xyz"), "--json"]
+    )
     assert done.returncode == 3, done.stderr
     assert "MISSING_OPTIONAL_BACKEND" in done.stdout
     assert not [m for m in modules if m.startswith("eta_chemkit.runners")]
@@ -2285,7 +2422,9 @@ def test_run_input_and_outputs_are_checked_before_the_engine_starts(tmp_path, ca
 
 def test_run_an_absent_xtb_is_the_runners_record_exit_1_not_exit_3(tmp_path, capsys):
     w = _xyz(tmp_path, "w.xyz", WATER)
-    code, out, _ = _run_json(capsys, ["run", "xtb", w, "--executable", str(tmp_path / "nope" / "xtb")])
+    code, out, _ = _run_json(
+        capsys, ["run", "xtb", w, "--executable", str(tmp_path / "nope" / "xtb")]
+    )
     rec = _record(out)
     assert code == 1 and rec.status == "MISSING_OPTIONAL_BACKEND"
     assert [e.error_code for e in rec.errors] == ["MISSING_OPTIONAL_BACKEND"]
@@ -2293,7 +2432,9 @@ def test_run_an_absent_xtb_is_the_runners_record_exit_1_not_exit_3(tmp_path, cap
 
 def test_run_an_absent_pyscf_is_the_runners_record_exit_1(tmp_path, capsys):
     w = _xyz(tmp_path, "w.xyz", WATER)
-    code, out, _ = _run_json(capsys, ["run", "pyscf", w, "--python", str(tmp_path / "nope" / "python")])
+    code, out, _ = _run_json(
+        capsys, ["run", "pyscf", w, "--python", str(tmp_path / "nope" / "python")]
+    )
     assert code == 1 and _record(out).status == "MISSING_OPTIONAL_BACKEND"
 
 
@@ -2323,7 +2464,9 @@ def test_run_passes_executable_and_python_through_unchanged_adr_0033(
         from eta_chemkit.core import ErrorPayload
 
         assert code == 3
-        assert ErrorPayload.model_validate_json(_one_line(out)).error_code == direct.payload.error_code
+        assert (
+            ErrorPayload.model_validate_json(_one_line(out)).error_code == direct.payload.error_code
+        )
 
 
 def test_run_bad_task_is_the_runners_invalid_runner_input_exit_3(tmp_path, capsys):
@@ -2364,14 +2507,36 @@ def test_run_builds_the_runner_with_only_the_options_given(tmp_path, capsys, mon
     assert seen == {"executable": exe}
     capsys.readouterr()
     args = [
-        "run", "xtb", w, "--executable", exe, "--gfn", "1", "--opt-level", "tight",
-        "--timeout", "30.5", "--threads", "2", "--profile", "ts_guess", "--active-bond", "0,1",
-        "--active-bond", "1,2", "--json",
+        "run",
+        "xtb",
+        w,
+        "--executable",
+        exe,
+        "--gfn",
+        "1",
+        "--opt-level",
+        "tight",
+        "--timeout",
+        "30.5",
+        "--threads",
+        "2",
+        "--profile",
+        "ts_guess",
+        "--active-bond",
+        "0,1",
+        "--active-bond",
+        "1,2",
+        "--json",
     ]
     _main()(args)
     assert seen == {
-        "executable": exe, "gfn": 1, "opt_level": "tight", "timeout_s": 30.5, "threads": 2,
-        "preflight": "ts_guess", "preflight_active_bonds": ((0, 1), (1, 2)),
+        "executable": exe,
+        "gfn": 1,
+        "opt_level": "tight",
+        "timeout_s": 30.5,
+        "threads": 2,
+        "preflight": "ts_guess",
+        "preflight_active_bonds": ((0, 1), (1, 2)),
     }
     capsys.readouterr()
     assert _main()(["run", "xtb", w, "--executable", exe, "--no-preflight", "--json"]) == 0
@@ -2382,8 +2547,22 @@ def test_run_builds_the_pyscf_runner_with_its_own_options(tmp_path, capsys, monk
     w = _xyz(tmp_path, "w.xyz", WATER)
     py = _fake_pyscf(tmp_path)
     seen = _spy(monkeypatch, "PyscfRunner")
-    _main()(["run", "pyscf", w, "--python", py, "--method", "DFT", "--basis", "sto-3g",
-             "--xc", "b3lyp", "--json"])
+    _main()(
+        [
+            "run",
+            "pyscf",
+            w,
+            "--python",
+            py,
+            "--method",
+            "DFT",
+            "--basis",
+            "sto-3g",
+            "--xc",
+            "b3lyp",
+            "--json",
+        ]
+    )
     assert seen == {"python": py, "method": "DFT", "basis": "sto-3g", "xc": "b3lyp"}
     capsys.readouterr()
 
@@ -2421,10 +2600,14 @@ def test_run_profile_with_an_active_bond_is_the_runners_own_check(tmp_path, caps
             _water_asset(), "opt"
         )
     code, out, _ = _run_json(
-        capsys, ["run", "xtb", w, "--executable", exe, "--profile", "organic", "--active-bond", "0,1"]
+        capsys,
+        ["run", "xtb", w, "--executable", exe, "--profile", "organic", "--active-bond", "0,1"],
     )
     assert code == 3
-    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == raised.value.payload.error_code
+    assert (
+        ErrorPayload.model_validate_json(_one_line(out)).error_code
+        == raised.value.payload.error_code
+    )
 
 
 @pytest.mark.parametrize("flag", ["--timeout", "--threads"])
@@ -2447,7 +2630,8 @@ def test_run_negative_active_bond_is_the_apis_code_not_a_usage_error(tmp_path, c
     w = _xyz(tmp_path, "w.xyz", WATER)
     exe = _fake_xtb(tmp_path)
     code, out, _ = _run_json(
-        capsys, ["run", "xtb", w, "--executable", exe, "--profile", "ts_guess", "--active-bond", "-1,2"]
+        capsys,
+        ["run", "xtb", w, "--executable", exe, "--profile", "ts_guess", "--active-bond", "-1,2"],
     )
     assert code in (1, 3)
     assert "Traceback" not in out
@@ -2482,7 +2666,19 @@ def test_run_record_appends_one_line_and_out_writes_the_output_asset(tmp_path, c
     assert [r.run_id for r in read_jsonl(log)] == [rec.run_id]
     # A second run appends: the log is never replaced, and --force does not apply to it.
     code, out, _ = _run_json(
-        capsys, ["run", "xtb", w, "--executable", exe, "--record", str(log), "--out", str(target), "--force"]
+        capsys,
+        [
+            "run",
+            "xtb",
+            w,
+            "--executable",
+            exe,
+            "--record",
+            str(log),
+            "--out",
+            str(target),
+            "--force",
+        ],
     )
     assert code == 0
     assert len(read_jsonl(log)) == 2
@@ -2512,7 +2708,9 @@ def test_run_out_without_force_never_replaces_an_existing_file(tmp_path, capsys)
     assert code == 0 and existing.read_text() != "OLD"
 
 
-def test_run_out_with_no_output_asset_is_one_stderr_line_and_the_exit_is_unaffected(tmp_path, capsys):
+def test_run_out_with_no_output_asset_is_one_stderr_line_and_the_exit_is_unaffected(
+    tmp_path, capsys
+):
     w = _xyz(tmp_path, "w.xyz", WATER)
     target = tmp_path / "o.xyz"
     exe = _fake_xtb(tmp_path, "max_line")
@@ -2533,7 +2731,17 @@ def test_run_failed_record_write_prints_the_model_and_exits_4(tmp_path, capsys, 
     monkeypatch.setattr("eta_chemkit.logging.records.append_jsonl", boom)
     code, out, err = _run_json(
         capsys,
-        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--record", str(log), "--out", str(target)],
+        [
+            "run",
+            "xtb",
+            w,
+            "--executable",
+            _fake_xtb(tmp_path),
+            "--record",
+            str(log),
+            "--out",
+            str(target),
+        ],
     )
     assert code == 4
     assert _record(out).status == "CONVERGED"
@@ -2550,8 +2758,17 @@ def test_run_failed_out_write_prints_the_model_and_exits_4(tmp_path, capsys, mon
     monkeypatch.setattr(_io(), "write_new", boom)
     code, out, err = _run_json(
         capsys,
-        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--record", str(log),
-         "--out", str(tmp_path / "o.xyz")],
+        [
+            "run",
+            "xtb",
+            w,
+            "--executable",
+            _fake_xtb(tmp_path),
+            "--record",
+            str(log),
+            "--out",
+            str(tmp_path / "o.xyz"),
+        ],
     )
     assert code == 4 and _record(out).status == "CONVERGED"
     assert len(log.read_text().splitlines()) == 1  # the record write still happened
@@ -2566,7 +2783,15 @@ def test_run_not_converged_with_a_failed_write_is_still_exit_4(tmp_path, capsys,
     monkeypatch.setattr("eta_chemkit.logging.records.append_jsonl", boom)
     code, out, _ = _run_json(
         capsys,
-        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path, "max_line"), "--record", str(tmp_path / "l")],
+        [
+            "run",
+            "xtb",
+            w,
+            "--executable",
+            _fake_xtb(tmp_path, "max_line"),
+            "--record",
+            str(tmp_path / "l"),
+        ],
     )
     assert code == 4 and _record(out).status == "MAX_STEPS"
 
@@ -2608,15 +2833,22 @@ def test_us5_run_rows_are_one_line_that_parses_with_the_model_the_exit_code_name
     argv, model_name = {
         "run-converged": (base, "CalculationRecord"),
         "run-not-converged": (
-            ["run", "xtb", w, "--executable", _fake_xtb(tmp_path, "max_line")], "CalculationRecord"),
+            ["run", "xtb", w, "--executable", _fake_xtb(tmp_path, "max_line")],
+            "CalculationRecord",
+        ),
         "run-absent-engine": (
-            ["run", "xtb", w, "--executable", str(tmp_path / "none" / "xtb")], "CalculationRecord"),
+            ["run", "xtb", w, "--executable", str(tmp_path / "none" / "xtb")],
+            "CalculationRecord",
+        ),
         "run-mace": (["run", "mace", w], "ErrorPayload"),
         "run-uma": (["run", "uma", w], "ErrorPayload"),
         "run-bad-task": ([*base, "--task", "bogus"], "ErrorPayload"),
         "run-existing-out": ([*base, "--out", str(existing)], "ErrorPayload"),
         "run-failed-out-write": ([*base, "--out", str(tmp_path / "o.xyz")], "CalculationRecord"),
-        "run-failed-record-write": ([*base, "--record", str(tmp_path / "l.jsonl")], "CalculationRecord"),
+        "run-failed-record-write": (
+            [*base, "--record", str(tmp_path / "l.jsonl")],
+            "CalculationRecord",
+        ),
     }[row]
     if row == "run-failed-out-write":
         monkeypatch.setattr(_io(), "write_new", boom_write)
@@ -2655,9 +2887,21 @@ def _start_run_child(tmp_path, marker, scratch):
     w = _xyz(tmp_path, "w.xyz", WATER)
     env = {**os.environ, "TMPDIR": str(scratch), "PYTHONPATH": os.pathsep.join(sys.path)}
     return subprocess.Popen(
-        [sys.executable, "-I", "-m", "eta_chemkit.cli", "run", "xtb", w, "--executable", str(exe),
-         "--json"],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+        [
+            sys.executable,
+            "-I",
+            "-m",
+            "eta_chemkit.cli",
+            "run",
+            "xtb",
+            w,
+            "--executable",
+            str(exe),
+            "--json",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=env,
         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
     )
 

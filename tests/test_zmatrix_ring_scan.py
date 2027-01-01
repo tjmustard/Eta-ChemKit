@@ -55,11 +55,7 @@ NEAR_LINEAR = ("near_linear_0p3", "near_linear_0p8", "near_linear_0p01")
 
 
 def asset_is_clean(asset: ChemicalAsset) -> bool:
-    return (
-        asset.bonds == ()
-        and asset.atom_map_ids is None
-        and dict(asset.provenance) == {}
-    )
+    return asset.bonds == () and asset.atom_map_ids is None and dict(asset.provenance) == {}
 
 
 def _code(info) -> str:
@@ -102,8 +98,7 @@ def _check_fixture(fx: Fixture, targets: dict[tuple[int, int], float] | None) ->
         if (i, j) in skip:
             continue
         limit = 1.2 * (
-            covalent_radius(asset.atomic_numbers[i])
-            + covalent_radius(asset.atomic_numbers[j])
+            covalent_radius(asset.atomic_numbers[i]) + covalent_radius(asset.atomic_numbers[j])
         )
         assert float(np.linalg.norm(xyz[i] - xyz[j])) >= limit, (i, j)
 
@@ -114,9 +109,7 @@ def test_builder_check(name):
     assert fx.name == name
     _check_fixture(fx, bond_targets(name))
     assert all(a < b for a, b in fx.bonds)
-    assert all(
-        0 <= a < fx.asset.n_atoms for a in itertools.chain.from_iterable(fx.bonds)
-    )
+    assert all(0 <= a < fx.asset.n_atoms for a in itertools.chain.from_iterable(fx.bonds))
     assert set(fx.ring_atoms) <= set(range(fx.asset.n_atoms))
     assert asset_is_clean(fx.asset)
 
@@ -150,8 +143,7 @@ def test_scrambled_cyclooctadecane_is_the_same_molecule_renumbered():
     assert sorted(base.asset.symbols) == sorted(scr.asset.symbols)
     ring = scr.ring_atoms
     assert all(
-        (min(ring[k], ring[(k + 1) % 18]), max(ring[k], ring[(k + 1) % 18]))
-        in scr.bonds
+        (min(ring[k], ring[(k + 1) % 18]), max(ring[k], ring[(k + 1) % 18])) in scr.bonds
         for k in range(18)
     )
     assert len(scr.bonds) == len(base.bonds)
@@ -175,9 +167,7 @@ def test_fixture_shapes():
 def test_ring_polygon_and_chain_helpers(n):
     ring = ring_polygon(n)
     assert ring.ring_atoms == tuple(range(n))
-    assert ring.bonds == frozenset(
-        (min(k, (k + 1) % n), max(k, (k + 1) % n)) for k in range(n)
-    )
+    assert ring.bonds == frozenset((min(k, (k + 1) % n), max(k, (k + 1) % n)) for k in range(n))
     _check_fixture(ring, None)
     c = chain(n)
     assert c.bonds == frozenset((k, k + 1) for k in range(n - 1)) and c.ring_atoms == ()
@@ -198,9 +188,7 @@ _WORST: dict[str, float] = {}
 
 
 @pytest.mark.parametrize("name", sorted(FIXTURES))
-@pytest.mark.parametrize(
-    "shuffled", [False, True], ids=["default-order", "shuffled-order"]
-)
+@pytest.mark.parametrize("shuffled", [False, True], ids=["default-order", "shuffled-order"])
 def test_round_trip(name, shuffled):
     asset = FIXTURES[name]().asset
     order = _shuffled(asset.n_atoms) if shuffled else None
@@ -210,23 +198,17 @@ def test_round_trip(name, shuffled):
     worst = max(fit.rmsd, fit.max_deviation)
     key = f"{name} ({'shuffled' if shuffled else 'default'})"
     _WORST[key] = worst
-    print(
-        f"round-trip worst deviation {key}: rmsd={fit.rmsd:.3e} max={fit.max_deviation:.3e} A"
-    )
+    print(f"round-trip worst deviation {key}: rmsd={fit.rmsd:.3e} max={fit.max_deviation:.3e} A")
     assert fit.rmsd < 1e-6 and fit.max_deviation < 1e-6
     assert back.symbols == asset.symbols
     assert back.atomic_numbers == asset.atomic_numbers
-    assert [r.atom_idx for r in rows] == (
-        list(range(asset.n_atoms)) if order is None else order
-    )
+    assert [r.atom_idx for r in rows] == (list(range(asset.n_atoms)) if order is None else order)
 
 
 def test_round_trip_output_is_a_plain_asset():
     asset = FIXTURES["cyclohexane"]().asset
     back = zmatrix_to_xyz(xyz_to_zmatrix(asset), charge=1, multiplicity=2)
-    assert (
-        back.bonds == () and back.atom_map_ids is None and dict(back.provenance) == {}
-    )
+    assert back.bonds == () and back.atom_map_ids is None and dict(back.provenance) == {}
     assert (back.charge, back.multiplicity) == (1, 2)
     with pytest.raises(ChemKitError) as info:
         zmatrix_to_xyz(xyz_to_zmatrix(asset), charge=True)
@@ -260,9 +242,7 @@ def test_default_reference_rules_on_a_small_chain():
         (None, None, None), (0, None, None), (1, 0, None), (2, 1, 0),
     ]  # fmt: skip
     assert rows[1].bond_len == pytest.approx(1.5)
-    assert rows[2].angle_deg == pytest.approx(
-        180.0 - math.degrees(math.atan2(1.3, 0.7)), abs=1e-9
-    )
+    assert rows[2].angle_deg == pytest.approx(180.0 - math.degrees(math.atan2(1.3, 0.7)), abs=1e-9)
 
 
 def test_bond_ref_ties_go_to_the_earliest_row():
@@ -400,9 +380,7 @@ def test_near_linear_0p01_fifth_atom_pin():
     row = rows[4]
     assert (row.bond_ref, row.angle_ref, row.dihedral_ref) == (3, 2, 1)
     xyz = asset.coords_array()
-    sine = _zmatrix._bend_sine(
-        xyz[row.dihedral_ref], xyz[row.angle_ref], xyz[row.bond_ref]
-    )
+    sine = _zmatrix._bend_sine(xyz[row.dihedral_ref], xyz[row.angle_ref], xyz[row.bond_ref])
     assert sine == pytest.approx(math.sin(math.radians(0.01)), rel=1e-6)
     assert 1.6e-4 < sine < 1.8e-4
     assert _zmatrix._frame_defined(xyz[1], xyz[2], xyz[3])
@@ -423,9 +401,7 @@ def test_undefined_frame_stores_zero_and_reads_back_the_same_perpendicular_frame
         is True
     )
     assert (
-        _zmatrix._frame_defined(
-            np.array([0.0, 0, 0]), np.array([0.0, 0, 1]), np.array([0.0, 0, 2])
-        )
+        _zmatrix._frame_defined(np.array([0.0, 0, 0]), np.array([0.0, 0, 1]), np.array([0.0, 0, 2]))
         is False
     )
     assert _zmatrix._bend_sine(np.zeros(3), np.zeros(3), np.ones(3)) == 0.0
@@ -437,9 +413,7 @@ def test_perpendicular_frame_switches_axis_near_x():
     along_z = _zmatrix._perpendicular_normal(np.array([0.0, 0.0, 1.0]))  # p = +x
     assert np.allclose(along_z, (0.0, -1.0, 0.0))
     tilted = np.array([math.cos(math.radians(0.5)), math.sin(math.radians(0.5)), 0.0])
-    assert np.allclose(
-        _zmatrix._perpendicular_normal(tilted), (0.0, 0.0, -1.0)
-    )  # within 1 degree
+    assert np.allclose(_zmatrix._perpendicular_normal(tilted), (0.0, 0.0, -1.0))  # within 1 degree
 
 
 # ---- faults (items 5-7, 13) --------------------------------------------------------------------
@@ -548,9 +522,7 @@ def test_valid_rows_and_numpy_scalars_are_accepted():
     with pytest.raises(ChemKitError) as info:
         row.model_copy(update={"angle_deg": 190.0})
     assert _code(info) == ZM
-    assert (
-        ZMatrixRow.model_validate(row) is row or ZMatrixRow.model_validate(row) == row
-    )
+    assert ZMatrixRow.model_validate(row) is row or ZMatrixRow.model_validate(row) == row
     with pytest.raises(ValueError):  # frozen
         row.bond_len = 1.0  # type: ignore[misc]
 
@@ -840,9 +812,7 @@ def test_double_ended_round_trip_and_l_row(name):
     assert res.kind == "double_ended" and res.focus == (i, j, k, l)
     assert [res.permutation.orig_to_work[a] for a in (j, k, i, l)] == [0, 1, 2, 3]
     rest = [a for a in range(fx.asset.n_atoms) if a not in (i, j, k, l)]
-    assert [res.permutation.orig_to_work[a] for a in rest] == list(
-        range(4, 4 + len(rest))
-    )
+    assert [res.permutation.orig_to_work[a] for a in rest] == list(range(4, 4 + len(rest)))
     r0, r1, r2, r3 = res.rows[:4]
     assert (r0.atom_idx, r1.atom_idx, r2.atom_idx, r3.atom_idx) == (0, 1, 2, 3)
     assert (r1.bond_ref,) == (0,) and r1.angle_ref is None
@@ -879,9 +849,7 @@ def test_focused_breadth_first_order_and_two_atom_focus():
     layer1 = [r.atom_idx for r in res.rows[2 : 2 + 6]]
     originals = [res.permutation.work_to_orig[a] for a in layer1]
     parents0 = sorted(v for v in fx.bonds if 2 in v)
-    assert originals[0] == min(
-        b if a == 2 else a for a, b in parents0 if {a, b} != {2, 3}
-    )
+    assert originals[0] == min(b if a == 2 else a for a, b in parents0 if {a, b} != {2, 3})
     for row in res.rows:
         if row.bond_ref is not None:
             assert row.bond_ref in {r.atom_idx for r in res.rows[: res.rows.index(row)]}
@@ -920,9 +888,7 @@ def test_builders_never_cut_a_protected_bond_in_turn_and_on_the_ts():
     focus = tuple(fx.ring_atoms[:4])
     for protected_edge in ring:
         for build in (build_focused_zmatrix, build_double_ended_zmatrix):
-            res = build(
-                fx.asset, focus, bonds=fx.bonds, protected_bonds=[protected_edge]
-            )
+            res = build(fx.asset, focus, bonds=fx.bonds, protected_bonds=[protected_edge])
             assert protected_edge not in {(b.i, b.j) for b in res.cut_bonds}
             assert len(res.cut_bonds) == 1
     ts = FIXTURES["ts_like_diels_alder"]()
@@ -965,9 +931,7 @@ def test_degenerate_builder_inputs():
     with pytest.raises(ChemKitError) as info:
         build_double_ended_zmatrix(line, (0, 1, 2, 3), bonds=[(0, 1), (1, 2), (2, 3)])
     assert info.value.payload.error_code == DEGEN
-    same = ChemicalAsset.from_symbols(
-        ["C", "C", "C"], [(0, 0, 0), (0, 0, 0), (1.5, 0, 0)]
-    )
+    same = ChemicalAsset.from_symbols(["C", "C", "C"], [(0, 0, 0), (0, 0, 0), (1.5, 0, 0)])
     with pytest.raises(ChemKitError) as info:
         build_focused_zmatrix(same, (0, 1), bonds=[(1, 2)])
     assert info.value.payload.error_code == DEGEN
@@ -1082,14 +1046,10 @@ def test_builders_report_exactly_the_unheld_bonds_over_the_ring_fixtures():
         roots = tuple(fx.ring_atoms[:4])
         successes.setdefault(name, 0)
         for protected in protections:
-            graph = graphs.build_graph(
-                fx.asset, bonds=fx.bonds, protected_bonds=protected
-            )
+            graph = graphs.build_graph(fx.asset, bonds=fx.bonds, protected_bonds=protected)
             for build in (build_focused_zmatrix, build_double_ended_zmatrix):
                 try:
-                    res = build(
-                        fx.asset, roots, bonds=fx.bonds, protected_bonds=protected
-                    )
+                    res = build(fx.asset, roots, bonds=fx.bonds, protected_bonds=protected)
                 except ChemKitError as exc:
                     code = exc.payload.error_code
                     if code == DEGEN and build is build_double_ended_zmatrix:
@@ -1103,9 +1063,11 @@ def test_builders_report_exactly_the_unheld_bonds_over_the_ring_fixtures():
                     protected,
                     build.__name__,
                 )
-                assert set(_cut_pairs(res)) == {
-                    e for e, _ in graphs.forest_cut(graph, roots)
-                }, (name, protected, build.__name__)
+                assert set(_cut_pairs(res)) == {e for e, _ in graphs.forest_cut(graph, roots)}, (
+                    name,
+                    protected,
+                    build.__name__,
+                )
                 assert set(map(tuple, map(sorted, protected))) <= _held(res)
                 assert not set(_cut_pairs(res)) & graph.protected
                 if not protected:
@@ -1138,9 +1100,7 @@ def predicted(asset, sides, kind, atoms, delta, mode):
     x = asset.coords_array()
     shifts = (-delta / 2.0, delta / 2.0) if mode == "double" else (0.0, delta)
     out = asset
-    for side, amount in zip(
-        (sorted(sides.side_a), sorted(sides.side_b)), shifts, strict=True
-    ):
+    for side, amount in zip((sorted(sides.side_a), sorted(sides.side_b)), shifts, strict=True):
         if amount == 0.0 or not side:
             continue
         if kind == "bond":
@@ -1148,9 +1108,7 @@ def predicted(asset, sides, kind, atoms, delta, mode):
             u = u / np.linalg.norm(u)
             moved = np.array(out.coords_array())
             moved[side] = moved[side] + amount * u
-            out = out.model_copy(
-                update={"coords": tuple(tuple(map(float, r)) for r in moved)}
-            )
+            out = out.model_copy(update={"coords": tuple(tuple(map(float, r)) for r in moved)})
         else:
             if kind == "angle":
                 axis = np.cross(x[atoms[0]] - x[atoms[1]], x[atoms[2]] - x[atoms[1]])
@@ -1202,11 +1160,7 @@ def test_scans_meet_targets_and_move_rigidly(name, kind, mode):
         else:
             assert abs(measured - target) < 1e-9, (name, kind, measured, target)
             assert frame.target_value == target
-        delta = (
-            ((target - cur + 180.0) % 360.0) - 180.0
-            if kind == "dihedral"
-            else target - cur
-        )
+        delta = ((target - cur + 180.0) % 360.0) - 180.0 if kind == "dihedral" else target - cur
         if kind == "dihedral" and delta == -180.0:
             delta = 180.0
         want = predicted(fx.asset, sides, kind, atoms, delta, mode)
@@ -1223,20 +1177,14 @@ def test_scans_meet_targets_and_move_rigidly(name, kind, mode):
             assert np.array_equal(x[sorted(sides.side_a)], x0[sorted(sides.side_a)])
         assert np.array_equal(x[sorted(sides.fixed)], x0[sorted(sides.fixed)])
         check_frame_identity(frame, fx.asset)
-        assert tuple((b.i, b.j) for b in frame.cut_bonds) == tuple(
-            e for e, _ in sides.cuts
-        )
-        assert not any(
-            (b.i, b.j) in prot for b in frame.cut_bonds
-        )  # the protected property
+        assert tuple((b.i, b.j) for b in frame.cut_bonds) == tuple(e for e, _ in sides.cuts)
+        assert not any((b.i, b.j) in prot for b in frame.cut_bonds)  # the protected property
         assert tuple(c.bond for c in frame.ring_closures) == frame.cut_bonds
 
 
 def test_scan_sign_conventions():
     fx = FIXTURES["n_hexane"]()
-    up = scan_bond(
-        fx.asset, (2, 3), [measure_distance(fx.asset, 2, 3) + 0.2], **kw(fx)
-    )[0]
+    up = scan_bond(fx.asset, (2, 3), [measure_distance(fx.asset, 2, 3) + 0.2], **kw(fx))[0]
     assert measure_distance(up.asset, 2, 3) > measure_distance(fx.asset, 2, 3) + 0.19
     right = scan_dihedral(fx.asset, (0, 1, 2, 3), [60.0], mode="single", **kw(fx))[0]
     assert abs(measure_dihedral(right.asset, 0, 1, 2, 3) - 60.0) < 1e-9
@@ -1246,9 +1194,7 @@ def test_scan_sign_conventions():
 def test_scan_inputs_are_not_mutated_and_targets_may_be_numpy():
     fx = FIXTURES["cyclohexane"]()
     before = fx.asset.model_dump()
-    frames = scan_dihedral(
-        fx.asset, np.array([0, 1, 2, 3]), np.array([10.0, 20.0]), **kw(fx)
-    )
+    frames = scan_dihedral(fx.asset, np.array([0, 1, 2, 3]), np.array([10.0, 20.0]), **kw(fx))
     assert len(frames) == 2 and fx.asset.model_dump() == before
 
 
@@ -1285,10 +1231,7 @@ def test_scrambled_cyclooctadecane_reports_its_closure_on_every_frame():
         a, b = closure.bond.i, closure.bond.j
         x0, x = fx.asset.coords_array(), frame.asset.coords_array()
         assert abs(closure.distance - np.linalg.norm(x[a] - x[b])) < 1e-12
-        assert (
-            abs(closure.delta - (closure.distance - np.linalg.norm(x0[a] - x0[b])))
-            < 1e-12
-        )
+        assert abs(closure.delta - (closure.distance - np.linalg.norm(x0[a] - x0[b]))) < 1e-12
         assert frame.ring_closure_distance == closure.distance
         assert frame.ring_closure_delta == closure.delta
         assert [w.error_code for w in frame.warnings] == ["RING_CLOSURE_STRAIN"]
@@ -1310,15 +1253,9 @@ def test_strain_tolerance_turns_a_warning_into_info():
     fx = FIXTURES["cyclooctadecane_scrambled"]()
     atoms = (8, 14, 16, 2)
     cur = measure_dihedral(fx.asset, *atoms)
-    tight = scan_dihedral(
-        fx.asset, atoms, [cur + 90.0], strain_tolerance=0.0, **kw(fx)
-    )[0]
-    loose = scan_dihedral(
-        fx.asset, atoms, [cur + 90.0], strain_tolerance=1e6, **kw(fx)
-    )[0]
-    assert (
-        tight.warnings[0].severity == "WARNING" and loose.warnings[0].severity == "INFO"
-    )
+    tight = scan_dihedral(fx.asset, atoms, [cur + 90.0], strain_tolerance=0.0, **kw(fx))[0]
+    loose = scan_dihedral(fx.asset, atoms, [cur + 90.0], strain_tolerance=1e6, **kw(fx))[0]
+    assert tight.warnings[0].severity == "WARNING" and loose.warnings[0].severity == "INFO"
     assert tight.ring_closure_delta == loose.ring_closure_delta
 
 
@@ -1330,10 +1267,7 @@ def test_the_largest_closure_leads_and_ties_go_to_the_smallest_pair():
         (c.bond.i, c.bond.j) for c in frame.ring_closures
     )
     lead = max(frame.ring_closures, key=lambda c: abs(c.delta))
-    assert (
-        frame.ring_closure_delta == lead.delta
-        and frame.ring_closure_distance == lead.distance
-    )
+    assert frame.ring_closure_delta == lead.delta and frame.ring_closure_distance == lead.distance
     assert [w.error_code for w in frame.warnings] == ["RING_CLOSURE_STRAIN"] * 2
 
 
@@ -1372,9 +1306,7 @@ def test_isolated_atom_warning_with_supplied_bonds():
     assert len(iso) == 1 and iso[0].severity == "WARNING"
     assert iso[0].offending_atom_indices == (atom,)
     assert frame.warnings[-1] is iso[0] or frame.warnings[-1] == iso[0]
-    assert np.array_equal(
-        frame.asset.coords_array()[atom], fx.asset.coords_array()[atom]
-    )
+    assert np.array_equal(frame.asset.coords_array()[atom], fx.asset.coords_array()[atom])
     assert codes_in_order(frame.warnings)
 
 
@@ -1524,18 +1456,13 @@ def test_fault_6_degeneracy():
         [(0.0, 0.0, 0.0), (0.0, 0.0, 1.5), (0.0, 0.0, 3.0), (0.0, 0.0, 4.5)],
     )
     chain_bonds = [(0, 1), (1, 2), (2, 3)]
-    assert (
-        code_of(_each("angle"), asset=line, bonds=chain_bonds) == DEGEN
-    )  # 180 degrees: no axis
+    assert code_of(_each("angle"), asset=line, bonds=chain_bonds) == DEGEN  # 180 degrees: no axis
     assert code_of(_each("dihedral"), asset=line, bonds=chain_bonds) == DEGEN
     near = ChemicalAsset.from_symbols(
         ["C", "C", "C"], [(0.0, 0.0, 0.0), (1.5, 0.0, 0.0), (3.0, 0.01, 0.0)]
     )
     assert measure_angle(near, 0, 1, 2) > 179.0
-    assert (
-        code_of(_each("angle"), asset=near, bonds=[(0, 1), (1, 2)], atoms=(0, 1, 2))
-        == DEGEN
-    )
+    assert code_of(_each("angle"), asset=near, bonds=[(0, 1), (1, 2)], atoms=(0, 1, 2)) == DEGEN
     same = ChemicalAsset.from_symbols(["C", "C"], [(0, 0, 0), (0, 0, 0)])
     assert code_of(_each("bond"), asset=same, bonds=[(0, 1)], atoms=(0, 1)) == DEGEN
 
@@ -1568,24 +1495,14 @@ def test_an_earlier_step_wins_on_a_two_fault_input():
     )
     for which in ALL:
         fn = _each(which)
-        assert (
-            code_of(fn, asset=_BAD_ASSET, atoms=(0,), bonds=[(0, 0)]) == INPUT
-        )  # 1 over 2, 3
+        assert code_of(fn, asset=_BAD_ASSET, atoms=(0,), bonds=[(0, 0)]) == INPUT  # 1 over 2, 3
         assert code_of(fn, atoms=(0,), bonds=[(0, 0)]) == INDEX  # 2 over 3
-        assert (
-            code_of(fn, protected_bonds=[(0, 0)], bonds=[(0, 99)])
-            == ErrorCode.INVALID_BOND
-        )
+        assert code_of(fn, protected_bonds=[(0, 0)], bonds=[(0, 99)]) == ErrorCode.INVALID_BOND
     for which in SCANNING:
         fn = _each(which)
-        assert (
-            code_of(fn, bonds=[(0, 0)], mode="x") == ErrorCode.INVALID_BOND
-        )  # 3 over 4
+        assert code_of(fn, bonds=[(0, 0)], mode="x") == ErrorCode.INVALID_BOND  # 3 over 4
         assert code_of(fn, asset=og, mode="x") == INPUT  # 4 over 5
-        assert (
-            code_of(fn, asset=og, atoms=_each_atoms(which))
-            == ErrorCode.MISSING_ELEMENT_DATA
-        )
+        assert code_of(fn, asset=og, atoms=_each_atoms(which)) == ErrorCode.MISSING_ELEMENT_DATA
     # 5 over 6: missing element data before a degenerate coordinate
     og_line = ChemicalAsset.from_symbols(
         ["Og", "C", "C", "C"],
@@ -1612,10 +1529,7 @@ def test_an_earlier_step_wins_on_a_two_fault_input():
         == DEGEN
     )
     # 7 over 8: a cut that does not exist is reported before the side check
-    assert (
-        code_of(_each("dihedral"), bonds=_FX.bonds, protected_bonds=ring_bond_list(_FX))
-        == NOCUT
-    )
+    assert code_of(_each("dihedral"), bonds=_FX.bonds, protected_bonds=ring_bond_list(_FX)) == NOCUT
 
 
 def _each_atoms(which):
@@ -1641,9 +1555,7 @@ def test_no_bare_exception_escapes_a_listed_fault():
 def test_large_unjittered_ring_dihedral_scan_completes_and_meets_its_targets():
     fx = ring_polygon(2000, with_jitter=False)
     # the default is unchanged: the jittered polygon still carries jitter
-    assert (
-        ring_polygon(6).asset.coords != ring_polygon(6, with_jitter=False).asset.coords
-    )
+    assert ring_polygon(6).asset.coords != ring_polygon(6, with_jitter=False).asset.coords
     asset = fx.asset
     for atom in (1, 2):  # the bend sines the dihedral measure needs
         angle = measure_angle(asset, atom - 1, atom, atom + 1)
@@ -1656,12 +1568,8 @@ def test_large_unjittered_ring_dihedral_scan_completes_and_meets_its_targets():
     assert len(frames) == 3
     worst = 0.0
     for target, frame in zip(targets, frames, strict=True):
-        worst = max(
-            worst, _wrapped_diff(measure_dihedral(frame.asset, 0, 1, 2, 3), target)
-        )
-        assert (
-            len(frame.cut_bonds) == 1
-        )  # the pivot opens the ring; one bridge separates the ends
+        worst = max(worst, _wrapped_diff(measure_dihedral(frame.asset, 0, 1, 2, 3), target))
+        assert len(frame.cut_bonds) == 1  # the pivot opens the ring; one bridge separates the ends
     assert worst < 1e-9, worst
 
 
@@ -1684,8 +1592,8 @@ def test_importing_eta_chemkit_still_imports_no_geom_module():
     import subprocess
     import sys
 
-    code = "import sys, eta_chemkit; print(any(m.startswith('eta_chemkit.geom') for m in sys.modules))"
-    out = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    code = (
+        "import sys, eta_chemkit; print(any(m.startswith('eta_chemkit.geom') for m in sys.modules))"
     )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "False"

@@ -78,9 +78,7 @@ class Graph:
     edges: tuple[tuple[int, int, float], ...]
 
     @classmethod
-    def from_parts(
-        cls, z: Sequence[int], edges: Iterable[tuple[int, int, float]]
-    ) -> Graph:
+    def from_parts(cls, z: Sequence[int], edges: Iterable[tuple[int, int, float]]) -> Graph:
         zs = tuple(int(v) for v in z)
         n = len(zs)
         seen: set[tuple[int, int]] = set()
@@ -88,9 +86,7 @@ class Graph:
         for i, j, order in edges:
             a, b = (int(i), int(j)) if int(i) < int(j) else (int(j), int(i))
             if a == b or not 0 <= a < b < n:
-                raise ValueError(
-                    f"edge ({i}, {j}) is not a pair of distinct atoms below {n}"
-                )
+                raise ValueError(f"edge ({i}, {j}) is not a pair of distinct atoms below {n}")
             if (a, b) in seen:
                 raise ValueError(f"edge ({a}, {b}) is listed twice")
             seen.add((a, b))
@@ -126,9 +122,7 @@ class _Quotient:
         by_key: dict[tuple[Any, ...], list[int]] = {}
         for v in range(n):
             if v not in pinned:
-                by_key.setdefault(
-                    (graph.z[v], tuple(sorted(adj[v].items()))), []
-                ).append(v)
+                by_key.setdefault((graph.z[v], tuple(sorted(adj[v].items()))), []).append(v)
         classes: list[list[int]] = []
         internal: list[float] = []
         taken: set[int] = set()
@@ -147,13 +141,7 @@ class _Quotient:
             return x
 
         for i, j, _ in graph.edges:
-            if (
-                i in pinned
-                or j in pinned
-                or i in taken
-                or j in taken
-                or graph.z[i] != graph.z[j]
-            ):
+            if i in pinned or j in pinned or i in taken or j in taken or graph.z[i] != graph.z[j]:
                 continue
             if {k: o for k, o in adj[i].items() if k != j} == {
                 k: o for k, o in adj[j].items() if k != i
@@ -224,10 +212,7 @@ def _refine(col: list[int], nbrs: list[list[tuple[int, int]]], width: int) -> li
     cells = max(col) + 1 if col else 0
     n = len(col)
     while cells < n:
-        sigs = [
-            (col[v], tuple(sorted([col[w] * width + o for w, o in nbrs[v]])))
-            for v in range(n)
-        ]
+        sigs = [(col[v], tuple(sorted([col[w] * width + o for w, o in nbrs[v]]))) for v in range(n)]
         ranked = sorted(set(sigs))
         if len(ranked) == cells:
             return col

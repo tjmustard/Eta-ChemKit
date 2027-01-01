@@ -19,18 +19,12 @@ from eta_chemkit.validators._isomorphism import (
 )
 
 ENGINE = (
-    Path(__file__).resolve().parents[1]
-    / "src"
-    / "eta_chemkit"
-    / "validators"
-    / "_isomorphism.py"
+    Path(__file__).resolve().parents[1] / "src" / "eta_chemkit" / "validators" / "_isomorphism.py"
 )
 
 
 def graph_of(asset):
-    return Graph.from_parts(
-        asset.atomic_numbers, [(b.i, b.j, b.order) for b in asset.bonds]
-    )
+    return Graph.from_parts(asset.atomic_numbers, [(b.i, b.j, b.order) for b in asset.bonds])
 
 
 def edge_set(graph):
@@ -142,8 +136,7 @@ def test_canonical_labelling_reproduces_the_serial():
         z_by_canon[c] = g.z[atom]
     assert f"z={','.join(map(str, z_by_canon))}" in form.serial
     edges = sorted(
-        tuple(sorted((form.labelling[i], form.labelling[j]))) + (o,)
-        for i, j, o in g.edges
+        tuple(sorted((form.labelling[i], form.labelling[j]))) + (o,) for i, j, o in g.edges
     )
     text = ";".join(f"{a}-{b}:{format(o, '.6g')}" for a, b, o in edges)
     assert form.serial.endswith(f"|e={text}")
@@ -154,19 +147,13 @@ def test_single_atom_and_isolated_atoms():
     assert one.serial == "ck1|n=1|z=6|e="
     two = canonical_form(Graph.from_parts([1, 1], []), Budget(1))
     assert two.serial == "ck1|n=2|z=1,1|e="
-    assert (
-        canonical_form(Graph.from_parts([2, 1, 1], []), Budget(1)).serial
-        == "ck1|n=3|z=1,1,2|e="
-    )
+    assert canonical_form(Graph.from_parts([2, 1, 1], []), Budget(1)).serial == "ck1|n=3|z=1,1,2|e="
 
 
 def test_orders_are_part_of_the_graph():
     single = Graph.from_parts([6, 6], [(0, 1, 1.0)])
     double = Graph.from_parts([6, 6], [(0, 1, 2.0)])
-    assert (
-        canonical_form(single, Budget(5)).serial
-        != canonical_form(double, Budget(5)).serial
-    )
+    assert canonical_form(single, Budget(5)).serial != canonical_form(double, Budget(5)).serial
 
 
 def test_twin_classes_respect_closed_and_open_neighbourhoods():
@@ -180,14 +167,8 @@ def test_twin_classes_respect_closed_and_open_neighbourhoods():
     # a triangle with one unequal order is not one class: the orders decide the canonical form
     tri2 = Graph.from_parts([6, 6, 6], [(0, 1, 2.0), (1, 2, 1.0), (0, 2, 1.0)])
     tri3 = Graph.from_parts([6, 6, 6], [(0, 1, 1.0), (1, 2, 2.0), (0, 2, 1.0)])
-    assert (
-        canonical_form(tri2, Budget(100)).serial
-        == canonical_form(tri3, Budget(100)).serial
-    )
-    assert (
-        canonical_form(tri2, Budget(100)).serial
-        != canonical_form(tri, Budget(100)).serial
-    )
+    assert canonical_form(tri2, Budget(100)).serial == canonical_form(tri3, Budget(100)).serial
+    assert canonical_form(tri2, Budget(100)).serial != canonical_form(tri, Budget(100)).serial
 
 
 def test_non_isomorphic_1wl_pair_gets_different_canonical_forms():
@@ -201,10 +182,7 @@ def test_regular_graphs_that_refinement_cannot_split_are_still_told_apart():
         [6] * 6,
         [(0, 1, 1.0), (1, 2, 1.0), (0, 2, 1.0), (3, 4, 1.0), (4, 5, 1.0), (3, 5, 1.0)],
     )
-    assert (
-        canonical_form(cycle, Budget(1000)).serial
-        != canonical_form(tris, Budget(1000)).serial
-    )
+    assert canonical_form(cycle, Budget(1000)).serial != canonical_form(tris, Budget(1000)).serial
     assert find_isomorphism(cycle, tris, budget=1000) is None
 
 
@@ -233,27 +211,17 @@ def test_found_maps_are_validated_on_relabelled_graphs(asset):
 
 
 def test_decalin_and_bicyclopentyl_are_not_isomorphic():
-    assert (
-        find_isomorphism(graph_of(fx.decalin()), graph_of(fx.bicyclopentyl())) is None
-    )
-    assert (
-        find_isomorphism(graph_of(fx.bicyclopentyl()), graph_of(fx.decalin())) is None
-    )
+    assert find_isomorphism(graph_of(fx.decalin()), graph_of(fx.bicyclopentyl())) is None
+    assert find_isomorphism(graph_of(fx.bicyclopentyl()), graph_of(fx.decalin())) is None
 
 
 def test_histogram_mismatch_returns_none_without_a_step():
     b = Budget(1_000_000)
-    assert (
-        find_isomorphism(graph_of(fx.ethane()), graph_of(fx.neopentane()), budget=b)
-        is None
-    )
+    assert find_isomorphism(graph_of(fx.ethane()), graph_of(fx.neopentane()), budget=b) is None
     assert b.used == 0
     same_size_other_element = Graph.from_parts([6, 7], [(0, 1, 1.0)])
     assert (
-        find_isomorphism(
-            Graph.from_parts([6, 6], [(0, 1, 1.0)]), same_size_other_element
-        )
-        is None
+        find_isomorphism(Graph.from_parts([6, 6], [(0, 1, 1.0)]), same_size_other_element) is None
     )
 
 
@@ -388,9 +356,7 @@ def _brute_canonical(z, edges, n):
         zz = [0] * n
         for i in range(n):
             zz[perm[i]] = z[i]
-        ee = sorted(
-            (min(perm[i], perm[j]), max(perm[i], perm[j]), o) for i, j, o in edges
-        )
+        ee = sorted((min(perm[i], perm[j]), max(perm[i], perm[j]), o) for i, j, o in edges)
         cand = (tuple(zz), tuple(ee))
         if best is None or cand < best:
             best = cand
@@ -412,9 +378,7 @@ def test_canonical_form_classes_match_brute_force_on_all_graphs_of_5_atoms():
     pairs = _all_pairs(5)
     graphs = []
     for mask in range(1 << len(pairs)):
-        graphs.append(
-            ([6] * 5, [(i, j, 1.0) for k, (i, j) in enumerate(pairs) if mask >> k & 1])
-        )
+        graphs.append(([6] * 5, [(i, j, 1.0) for k, (i, j) in enumerate(pairs) if mask >> k & 1]))
     classes = _check_classes(graphs, 5)
     assert len(classes) == 34  # the graphs on 5 unlabelled vertices
 

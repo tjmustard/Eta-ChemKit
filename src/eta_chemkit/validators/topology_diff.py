@@ -82,9 +82,7 @@ class TopologyDiffResult(FrozenModel):
                 raise ValueError("permutation_map must be a bijection on 0..n-1")
             moved = tuple(sorted(i for i, j in self.permutation_map.items() if i != j))
             if self.moved_atoms != moved:
-                raise ValueError(
-                    "moved_atoms must be the sorted i with permutation_map[i] != i"
-                )
+                raise ValueError("moved_atoms must be the sorted i with permutation_map[i] != i")
         if list(self.moved_atoms) != sorted(set(self.moved_atoms)):
             raise ValueError("moved_atoms must be sorted and unique")
         if (self.moiety_note is None) != (not self.moved_atoms):
@@ -96,9 +94,7 @@ class TopologyDiffResult(FrozenModel):
         if list(self.changed_orders) != sorted(self.changed_orders) or any(
             i >= j for i, j, _, _ in self.changed_orders
         ):
-            raise ValueError(
-                "changed_orders must be sorted (i, j, before, after) with i < j"
-            )
+            raise ValueError("changed_orders must be sorted (i, j, before, after) with i < j")
         atoms: set[int] = set()
         for i, j in (*self.broken_bonds, *self.formed_bonds):
             atoms.update((i, j))
@@ -108,18 +104,14 @@ class TopologyDiffResult(FrozenModel):
             if p.error_code == ErrorCode.STEREO_INVERTED.value:
                 atoms.update(p.offending_atom_indices)
         if self.offending_atom_indices != tuple(sorted(atoms)):
-            raise ValueError(
-                "offending_atom_indices must be the sorted union of the listed atoms"
-            )
+            raise ValueError("offending_atom_indices must be the sorted union of the listed atoms")
         keys = [(p.error_code, p.offending_atom_indices) for p in self.issues]
         if keys != sorted(keys):
             raise ValueError("issues must be sorted by (code, indices)")
         if self.graph_compared == any(
             p.error_code == ErrorCode.COMPOSITION_CHANGED.value for p in self.issues
         ):
-            raise ValueError(
-                "graph_compared is False exactly after COMPOSITION_CHANGED"
-            )
+            raise ValueError("graph_compared is False exactly after COMPOSITION_CHANGED")
         if list(self.stereo_unjudged) != sorted(set(self.stereo_unjudged)):
             raise ValueError("stereo_unjudged must be sorted and unique")
         return self
@@ -135,16 +127,12 @@ class TopologyDiffResult(FrozenModel):
 # ---- arguments ----------------------------------------------------------------------------------
 
 
-def _check(
-    before: Any, after: Any, bonds: Any, rule: Any, scale: Any, search_budget: Any
-) -> None:
+def _check(before: Any, after: Any, bonds: Any, rule: Any, scale: Any, search_budget: Any) -> None:
     if not isinstance(bonds, str) or bonds not in ("infer", "asset"):
         raise _invalid(f"bonds must be 'infer' or 'asset', got {bonds!r}")
     if not isinstance(rule, str) or rule not in BOND_RULES:
         raise _invalid(f"rule must be one of {sorted(BOND_RULES)}, got {rule!r}")
-    if scale is not None and not (
-        _is_real(scale) and math.isfinite(scale) and scale > 0
-    ):
+    if scale is not None and not (_is_real(scale) and math.isfinite(scale) and scale > 0):
         raise _invalid(f"scale must be None or a positive finite real, got {scale!r}")
     if bonds == "infer" and scale is not None and BOND_RULES[rule].form == "additive":
         raise _invalid(f"scale must be None under rule {rule!r}, which takes no scale")
@@ -200,9 +188,7 @@ def _sub(graph: Graph, atoms: list[int]) -> Graph:
     return Graph.from_parts([graph.z[a] for a in atoms], edges)
 
 
-def _match(
-    g1: Graph, g2: Graph, pins: frozenset[int], budget: Budget
-) -> dict[int, int] | None:
+def _match(g1: Graph, g2: Graph, pins: frozenset[int], budget: Budget) -> dict[int, int] | None:
     """An isomorphism ``g1 -> g2`` fixing ``pins``, found component by component.
 
     One component on each side is a plain ``find_isomorphism`` call. With several, a component
@@ -229,14 +215,8 @@ def _match(
         # atoms both sides share, so a local identity is a global identity
         shared = [a for a in a1 if a in set(a2) and a not in pins]
         o1 = held + shared + [a for a in a1 if a not in pins and a not in set(a2)]
-        o2 = (
-            held
-            + shared
-            + [a for a in a2 if a not in set(held) and a not in set(shared)]
-        )
-        m = find_isomorphism(
-            _sub(g1, o1), _sub(g2, o2), pinned=range(len(held)), budget=budget
-        )
+        o2 = held + shared + [a for a in a2 if a not in set(held) and a not in set(shared)]
+        m = find_isomorphism(_sub(g1, o1), _sub(g2, o2), pinned=range(len(held)), budget=budget)
         if m is None:
             return False
         out.update({o1[i]: o2[j] for i, j in m.items()})
@@ -296,9 +276,7 @@ def _signed_volume(coords: Any, centre: int, neighbours: Any) -> float:
             return 0.0  # coincident atoms: no direction, so no judgement
         units.append([x / norm for x in d])
     (a0, a1, a2), (b0, b1, b2), (c0, c1, c2) = units
-    return (
-        a0 * (b1 * c2 - b2 * c1) - a1 * (b0 * c2 - b2 * c0) + a2 * (b0 * c1 - b1 * c0)
-    )
+    return a0 * (b1 * c2 - b2 * c1) - a1 * (b0 * c2 - b2 * c0) + a2 * (b0 * c1 - b1 * c0)
 
 
 def _stereo_findings(
@@ -336,9 +314,7 @@ def _stereo_findings(
     for i, j in graph.edges:
         nbrs.setdefault(i, []).append(j)
         nbrs.setdefault(j, []).append(i)
-    judged: list[
-        tuple[int, list[int], float]
-    ] = []  # (centre, sorted neighbours, V_before)
+    judged: list[tuple[int, list[int], float]] = []  # (centre, sorted neighbours, V_before)
     unjudged: list[int] = []
     inverted: list[int] = []
     for c in sorted(stereocentres(graph, before.atomic_numbers)):
@@ -362,9 +338,7 @@ def _stereo_findings(
         return True
 
     if (
-        find_isomorphism(
-            g_after, g_after, pinned=(), admissible=keeps_all, budget=budget
-        )
+        find_isomorphism(g_after, g_after, pinned=(), admissible=keeps_all, budget=budget)
         is not None
     ):
         return (), tuple(unjudged)
@@ -398,9 +372,7 @@ def _pairs_text(pairs: list[tuple[int, ...]]) -> str:
     return shown + (f" and {more} more" if more > 0 else "")
 
 
-def _site_note(
-    before: ChemicalAsset, graph: Graph, pi: dict[int, int], moved: list[int]
-) -> str:
+def _site_note(before: ChemicalAsset, graph: Graph, pi: dict[int, int], moved: list[int]) -> str:
     """One clause per cycle of moved terminal atoms, in ascending index order (§5.4's form)."""
     nbrs: dict[int, list[int]] = {}
     for i, j, _ in graph.edges:
@@ -409,11 +381,7 @@ def _site_note(
 
     def site(a: int) -> str:
         on = ", ".join(f"{before.symbols[b]} {b}" for b in sorted(nbrs.get(a, ())))
-        return (
-            f"{before.symbols[a]} {a} (on {on})"
-            if on
-            else f"{before.symbols[a]} {a} (unbonded)"
-        )
+        return f"{before.symbols[a]} {a} (on {on})" if on else f"{before.symbols[a]} {a} (unbonded)"
 
     seen: set[int] = set()
     clauses: list[str] = []
@@ -469,9 +437,7 @@ def diff_topology(
         f"to ({after.charge}, {after.multiplicity})",
     )
 
-    def result(
-        tier: str, issues: list[ErrorPayload], **fields: Any
-    ) -> TopologyDiffResult:
+    def result(tier: str, issues: list[ErrorPayload], **fields: Any) -> TopologyDiffResult:
         broken = fields.pop("broken", [])
         formed = fields.pop("formed", [])
         changed = fields.pop("changed", [])
@@ -493,9 +459,7 @@ def diff_topology(
             formed_bonds=tuple(formed),
             changed_orders=tuple(changed),
             offending_atom_indices=tuple(sorted(atoms)),
-            issues=tuple(
-                sorted(issues, key=lambda p: (p.error_code, p.offending_atom_indices))
-            ),
+            issues=tuple(sorted(issues, key=lambda p: (p.error_code, p.offending_atom_indices))),
             stereo_unjudged=fields.pop("unjudged", ()),
             graph_compared=fields.pop("compared", True),
             bond_source=source,
@@ -587,9 +551,7 @@ def diff_topology(
         formed = sorted(set(e2) - set(e1))
         if bonds == "asset":
             changed = sorted(
-                (i, j, e1[i, j], e2[i, j])
-                for (i, j) in set(e1) & set(e2)
-                if e1[i, j] != e2[i, j]
+                (i, j, e1[i, j], e2[i, j]) for (i, j) in set(e1) & set(e2) if e1[i, j] != e2[i, j]
             )
         if broken:
             issues.append(
@@ -642,6 +604,4 @@ def diff_topology(
                 measured=float(k2),
             )
         )
-    return result(
-        "CHEMICALLY_CHANGED", issues, broken=broken, formed=formed, changed=changed
-    )
+    return result("CHEMICALLY_CHANGED", issues, broken=broken, formed=formed, changed=changed)

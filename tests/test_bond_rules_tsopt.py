@@ -41,9 +41,7 @@ ALLOW_LIST = {
         "9966c5734ad66ba9fdc31dd763ddc81fa48e2ac8",
     ),
 }
-DROPPED = {
-    "pyscf_sn2_ts": "Eta-TSOpt SOURCES.yml at 56a8b81 has no covering entry (verdict none)"
-}
+DROPPED = {"pyscf_sn2_ts": "Eta-TSOpt SOURCES.yml at 56a8b81 has no covering entry (verdict none)"}
 
 
 def _git(repo: str, *args: str) -> subprocess.CompletedProcess[str]:
@@ -80,9 +78,7 @@ def read_allow_listed(
         if blob.returncode != 0:
             pytest.fail(f"{name}: path is not present at {commit}")
         if blob.stdout.strip() != oid:
-            pytest.fail(
-                f"{name}: blob {blob.stdout.strip()} differs from the pinned {oid}"
-            )
+            pytest.fail(f"{name}: blob {blob.stdout.strip()} differs from the pinned {oid}")
         shown = _git(repo, "show", f"{commit}:{path}")
         if shown.returncode != 0:
             pytest.fail(f"{name}: git show failed")

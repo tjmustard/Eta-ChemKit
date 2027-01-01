@@ -28,9 +28,7 @@ __all__ = [
     "map_conserved_core",
 ]
 
-_BOND_BLOCK_ROWS = (
-    256  # rows of the pairwise matrix held at once; bounds memory to O(256 * n)
-)
+_BOND_BLOCK_ROWS = 256  # rows of the pairwise matrix held at once; bounds memory to O(256 * n)
 
 
 class MappingResult(FrozenModel):
@@ -194,9 +192,7 @@ def _hits_squared(sq: np.ndarray, r_rows: np.ndarray, r_all: np.ndarray, factor:
     return sq <= limit * limit
 
 
-def _hits_distance(
-    sq: np.ndarray, r_rows: np.ndarray, r_all: np.ndarray, factor: float
-):
+def _hits_distance(sq: np.ndarray, r_rows: np.ndarray, r_all: np.ndarray, factor: float):
     """``pyykko_scaled``: ``sqrt((dx*dx + dy*dy) + dz*dz) <= factor * (r_i + r_j)``.
 
     ``sq`` is summed per axis in x, y, z order, which is the order ``np.linalg.norm`` of an
@@ -293,11 +289,7 @@ def infer_bonds(
             error_code=ErrorCode.INVALID_GEOMETRY_INPUT,
             message=f"scale: rule {rule!r} takes no scale (its extension is fixed); pass None",
         )
-    factor = (
-        spec.factor
-        if scale is None
-        else as_real_scalar(scale, name="scale", positive=True)
-    )
+    factor = spec.factor if scale is None else as_real_scalar(scale, name="scale", positive=True)
     # The default rule calls ``covalent_radius(z)`` as v0.3.0 did; only a rule that differs names more.
     lookup: dict[str, str] = {}
     if spec.radius_source != "cordero2008":

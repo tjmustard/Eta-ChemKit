@@ -28,9 +28,7 @@ __all__ = ["PROFILES", "ValidationReport", "preflight"]
 
 PROFILES: tuple[str, ...] = ("organic", "organometallic", "ts_guess")
 
-_MAX_PER_CODE = (
-    50  # payloads kept per code; the rest are counted in one REPORT_TRUNCATED (R11)
-)
+_MAX_PER_CODE = 50  # payloads kept per code; the rest are counted in one REPORT_TRUNCATED (R11)
 _CLASH_DISTANCE = 0.50  # angstrom: a pair closer than this is a NUCLEAR_CLASH
 _CLASH_D2 = 0.25  # the square of the above, compared with squared distances
 _CLASH_ROWS = 128  # rows of the pair matrix held at once: memory is O(128 * n)
@@ -92,9 +90,7 @@ def _check_arguments(
         raise _invalid(f"bonds must be 'infer' or 'asset', got {bonds!r}")
     if not isinstance(rule, str) or rule not in BOND_RULES:
         raise _invalid(f"rule must be one of {sorted(BOND_RULES)}, got {rule!r}")
-    if scale is not None and not (
-        _is_real(scale) and math.isfinite(scale) and scale > 0
-    ):
+    if scale is not None and not (_is_real(scale) and math.isfinite(scale) and scale > 0):
         raise _invalid(f"scale must be None or a positive finite real, got {scale!r}")
     if (
         isinstance(active_bond_range, str)
@@ -107,9 +103,7 @@ def _check_arguments(
             f"active_bond_range must be two finite reals with 0 < lo <= hi, got {active_bond_range!r}"
         )
     if isinstance(active_bonds, str) or not isinstance(active_bonds, Sequence):
-        raise _invalid(
-            f"active_bonds must be a sequence of integer pairs, got {active_bonds!r}"
-        )
+        raise _invalid(f"active_bonds must be a sequence of integer pairs, got {active_bonds!r}")
     pairs: list[tuple[int, int]] = []
     seen: set[tuple[int, int]] = set()
     for item in active_bonds:
@@ -119,9 +113,7 @@ def _check_arguments(
             or len(item) != 2
             or not all(_is_int(v) for v in item)
         ):
-            raise _invalid(
-                f"active_bonds entries must be pairs of integers, got {item!r}"
-            )
+            raise _invalid(f"active_bonds entries must be pairs of integers, got {item!r}")
         i, j = int(item[0]), int(item[1])
         if i == j:
             raise _invalid(f"active_bonds entry joins an atom to itself: ({i}, {j})")
@@ -133,13 +125,9 @@ def _check_arguments(
     if bonds == "infer" and scale is not None and BOND_RULES[rule].form == "additive":
         raise _invalid(f"scale must be None under rule {rule!r}, which takes no scale")
     if profile == "ts_guess" and not pairs:
-        raise _invalid(
-            "active_bonds is required and must be non-empty under profile 'ts_guess'"
-        )
+        raise _invalid("active_bonds is required and must be non-empty under profile 'ts_guess'")
     if profile != "ts_guess" and pairs:
-        raise _invalid(
-            f"active_bonds is only allowed under profile 'ts_guess', not {profile!r}"
-        )
+        raise _invalid(f"active_bonds is only allowed under profile 'ts_guess', not {profile!r}")
     if not isinstance(asset, (ChemicalAsset, Mapping)):
         raise _invalid(
             f"asset must be a ChemicalAsset or a mapping of its fields, got {type(asset).__name__}"
@@ -236,9 +224,7 @@ def _graph(
         return None, err.payload
 
 
-def _haptic_sites(
-    edges: set[tuple[int, int]], metal: int, metals: frozenset[int]
-) -> int:
+def _haptic_sites(edges: set[tuple[int, int]], metal: int, metals: frozenset[int]) -> int:
     """The number of sites of ``metal``: one per metal neighbour, plus one per connected set of
     contact atoms (non-metal neighbours joined by graph edges that avoid every metal)."""
     contacts: set[int] = set()
@@ -298,11 +284,7 @@ def _valence_findings(
         if severity is None:
             continue
         neutral, charged = VALENCE[z]
-        limit = (
-            f"<= {neutral}"
-            if charged == neutral
-            else f"<= {neutral} (<= {charged} if charged)"
-        )
+        limit = f"<= {neutral}" if charged == neutral else f"<= {neutral} (<= {charged} if charged)"
         message = f"atom {i} ({asset.symbols[i]}) has bond-order sum {count[i]:g}, above {neutral}"
         if z == 5 and bonds == "infer" and count[i] > charged:
             message += "; possible multicentre 3c-2e bonding, inferred bonds"
@@ -441,25 +423,19 @@ def preflight(
     types) and ``INVALID_ATOM_INDEX`` for an ``active_bonds`` index outside the asset. A mapping
     that fails the asset's own checks is reported as the only error, with Tier 2 not run.
     """
-    active = _check_arguments(
-        asset, profile, active_bonds, active_bond_range, bonds, rule, scale
-    )
+    active = _check_arguments(asset, profile, active_bonds, active_bond_range, bonds, rule, scale)
 
     if isinstance(asset, ChemicalAsset):
         built = asset
     else:
         try:
             built = ChemicalAsset.model_validate(asset)
-        except (
-            ChemKitError
-        ) as err:  # any construction fault: the structure is bad (R7 step 2)
+        except ChemKitError as err:  # any construction fault: the structure is bad (R7 step 2)
             return _report(profile, [err.payload], (1,), None)
         except ValidationError as err:
             first = err.errors()[0]
             where = ".".join(str(part) for part in first["loc"]) or "asset"
-            raise _invalid(
-                f"asset is not a valid ChemicalAsset ({where}): {first['msg']}"
-            ) from err
+            raise _invalid(f"asset is not a valid ChemicalAsset ({where}): {first['msg']}") from err
 
     n = built.n_atoms
     outside = sorted({k for pair in active_bonds for k in pair if not 0 <= k < n})

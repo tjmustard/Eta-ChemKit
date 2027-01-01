@@ -236,9 +236,7 @@ def emit(model_or_text: Any) -> bool:
     Returns ``False`` when the reader closed the pipe (R3 (7)); the caller exits 141.
     """
     text = (
-        model_or_text
-        if isinstance(model_or_text, str)
-        else model_or_text.model_dump_json() + "\n"
+        model_or_text if isinstance(model_or_text, str) else model_or_text.model_dump_json() + "\n"
     )
     try:
         stream = sys.stdout.buffer

@@ -29,9 +29,7 @@ def validate(args: Any) -> CommandResult:
     from eta_chemkit.core import read_xyz
     from eta_chemkit.validators import preflight
 
-    report = preflight(
-        read_xyz(path), args.profile, active_bonds=tuple(args.active_bond or ())
-    )
+    report = preflight(read_xyz(path), args.profile, active_bonds=tuple(args.active_bond or ()))
     return CommandResult(model=report, exit_code=0 if report.passed else 1)
 
 
@@ -219,7 +217,9 @@ def _read_zmatrix_output(path: Any) -> Any:
     except UnicodeDecodeError:
         raise _io.chemkit_error("INVALID_ZMATRIX", "not a valid ZMatrixOutput: not UTF-8") from None
     except OSError as exc:
-        raise _io.chemkit_error("IO_ERROR", f"cannot read input: {exc.strerror or 'error'}") from None
+        raise _io.chemkit_error(
+            "IO_ERROR", f"cannot read input: {exc.strerror or 'error'}"
+        ) from None
 
 
 def zmat_convert(args: Any) -> CommandResult:
@@ -306,7 +306,9 @@ def run(args: Any) -> CommandResult:
         if record.output_asset is None:
             print("no output structure in the record; nothing written to --out", file=sys.stderr)
         else:
-            writes.append((_io.shown(args.out), _xyz_writer(args.out, record.output_asset, args.force)))
+            writes.append(
+                (_io.shown(args.out), _xyz_writer(args.out, record.output_asset, args.force))
+            )
     return CommandResult(
         model=record, exit_code=0 if record.status == "CONVERGED" else 1, writes=tuple(writes)
     )

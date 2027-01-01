@@ -35,6 +35,29 @@ extend-exclude = [".agents", "docs", "spec", "missions", "lore", "skills"]
 select = ["E4", "E7", "E9", "F"]
 unfixable = ["F401"]
 
+[tool.ruff.lint.per-file-ignores]
+# Residuals of the mechanical restyle (OPR.0.7.0.2): each entry is one file and the code(s) ruff
+# reports there, left as written because fixing it is a code edit.
+# E741: `l` is a parameter name of the public measure_dihedral signature; renaming changes the API.
+"src/eta_chemkit/geom/transforms.py" = ["E741"]
+# E741: `l` is a local unpack name (i, j, k, l) in the ring-scan dihedral code.
+"src/eta_chemkit/geom/ring_scan.py" = ["E741"]
+# F401: TASKS is imported and unused; F401 is unfixable by config and removing it is a code edit.
+"src/eta_chemkit/runners/pyscf_runner.py" = ["F401"]
+# E402/F401: imports sit after the rdkit importorskip guard; F401 is the bare rdBase import.
+"tests/rdkit_check/test_rdkit_adapter.py" = ["E402", "F401"]
+# E402: imports sit after the rdkit importorskip guard.
+"tests/rdkit_check/test_rdkit_equivalence.py" = ["E402"]
+# F401: a function-local import of ErrorPayload that the test does not use.
+"tests/test_cli.py" = ["F401"]
+# E741: `l` is a local name in a test.
+"tests/test_core_asset.py" = ["E741"]
+"tests/test_zmatrix_ring_scan.py" = ["E741"]
+# E402: the slice sections import mid-file, after earlier test code.
+"tests/test_geom_transforms.py" = ["E402"]
+# E731: a lambda assigned to a name in a test helper.
+"tests/test_topology_diff.py" = ["E731"]
+
 [tool.ruff.format]
 
 [tool.hatch.version]

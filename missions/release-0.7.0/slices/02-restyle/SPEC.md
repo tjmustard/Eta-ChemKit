@@ -10,7 +10,7 @@ intent: "Restyle src/, tests/ and tools/ with ruff format and safe fixes only, p
 depends_on: [OPR.0.7.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: ["src/**/*.py", "tests/**/*.py", "tools/**/*.py", pyproject.toml, ".git-blame-ignore-revs", missions/release-0.7.0/NOTES.md]
@@ -47,12 +47,12 @@ US2
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Run parts 1-3 and `tests/test_cli.py` through the lane and record the counts (before).
-- [ ] Write the snapshot script outside the repository; record output and sha256 (item 1).
-- [ ] `ruff format`; run the AST compare over every changed file; record (item 2).
-- [ ] `ruff check --fix`; record rules and AST summaries (item 3).
-- [ ] Add per-file ignores for residuals; record reasons in the proof and `NOTES.md` (item 4).
-- [ ] Re-run the snapshot; ruff checks; parts 1-3, `tests/test_cli.py` and `gen_api_reference.py --check` through the lane (items 5-6).
+- [x] Run parts 1-3 and `tests/test_cli.py` through the lane and record the counts (before).
+- [x] Write the snapshot script outside the repository; record output and sha256 (item 1).
+- [x] `ruff format`; run the AST compare over every changed file; record (item 2).
+- [x] `ruff check --fix`; record rules and AST summaries (item 3).
+- [x] Add per-file ignores for residuals; record reasons in the proof and `NOTES.md` (item 4).
+- [x] Re-run the snapshot; ruff checks; parts 1-3, `tests/test_cli.py` and `gen_api_reference.py --check` through the lane (items 5-6).
 - [ ] Commit the restyle by explicit paths; then `.git-blame-ignore-revs` (item 7).
 - [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof` (item 8).
 

@@ -123,7 +123,9 @@ def _hints(func: object, where: str) -> dict[str, object]:
     try:
         return typing.get_type_hints(func, include_extras=True)
     except Exception as exc:  # a NameError from an annotation that cannot be resolved, and the like
-        raise RenderError(f"{where}: annotations cannot be resolved ({type(exc).__name__}: {exc})") from exc
+        raise RenderError(
+            f"{where}: annotations cannot be resolved ({type(exc).__name__}: {exc})"
+        ) from exc
 
 
 def render_signature(func: object, where: str, drop_first: bool = False) -> str:
@@ -207,10 +209,16 @@ def render_class(name: str, cls: type, where: str) -> list[str]:
     if issubclass(cls, enum.Enum):
         members = list(cls)
         if all(m.value == m.name for m in members):
-            out += ["Members (each value equals its name): " + ", ".join(f"`{m.name}`" for m in members), ""]
+            out += [
+                "Members (each value equals its name): "
+                + ", ".join(f"`{m.name}`" for m in members),
+                "",
+            ]
         else:
             out += ["Members:", ""]
-            out += [f"- `{m.name}` = {format_default(m.value, f'{where}.{m.name}')}" for m in members]
+            out += [
+                f"- `{m.name}` = {format_default(m.value, f'{where}.{m.name}')}" for m in members
+            ]
             out.append("")
         return out
     fields = getattr(cls, "model_fields", None)
@@ -252,7 +260,9 @@ def render_class(name: str, cls: type, where: str) -> list[str]:
                 line = f"- `{mname}` (property){ret}"
                 func: object = member.fget
             else:
-                func = member.__func__ if isinstance(member, (staticmethod, classmethod)) else member
+                func = (
+                    member.__func__ if isinstance(member, (staticmethod, classmethod)) else member
+                )
                 drop = not isinstance(member, staticmethod)
                 line = f"- `{mname}{render_signature(func, here, drop_first=drop)}`"
             summary = first_doc_line(func)
@@ -315,7 +325,12 @@ def render_module(module_name: str) -> list[str]:
 def render_error_codes() -> list[str]:
     core = importlib.import_module("eta_chemkit.core")
     codes = sorted(core.ERROR_CODES)
-    out = ["## Error codes", "", "`ChemKitError.payload` is an `ErrorPayload` whose `error_code` is one of:", ""]
+    out = [
+        "## Error codes",
+        "",
+        "`ChemKitError.payload` is an `ErrorPayload` whose `error_code` is one of:",
+        "",
+    ]
     out += [f"- `{code}`" for code in codes]
     out.append("")
     return out
@@ -370,7 +385,9 @@ def render_cli() -> list[str]:
             out += [_opt_text(opt, where) for opt in command.options]
             out.append("")
     exits = sorted(
-        (value, name) for name, value in vars(main).items() if name.startswith("EXIT_") and type(value) is int
+        (value, name)
+        for name, value in vars(main).items()
+        if name.startswith("EXIT_") and type(value) is int
     )
     out += ["### Exit codes", ""]
     out += [f"- {value}: `{name}`" for value, name in exits]
@@ -397,7 +414,9 @@ def render() -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="gen_api_reference", description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="exit 0 if the file is current, else 1")
+    parser.add_argument(
+        "--check", action="store_true", help="exit 0 if the file is current, else 1"
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="the reference file")
     args = parser.parse_args(argv)
     try:
@@ -410,10 +429,15 @@ def main(argv: list[str] | None = None) -> int:
         try:
             current = args.output.read_bytes()
         except OSError:
-            print(f"gen_api_reference: {args.output.name} is missing; regenerate it", file=sys.stderr)
+            print(
+                f"gen_api_reference: {args.output.name} is missing; regenerate it", file=sys.stderr
+            )
             return 1
         if current != data:
-            print(f"gen_api_reference: {args.output.name} differs from the live API; regenerate it", file=sys.stderr)
+            print(
+                f"gen_api_reference: {args.output.name} differs from the live API; regenerate it",
+                file=sys.stderr,
+            )
             return 1
         return 0
     args.output.parent.mkdir(parents=True, exist_ok=True)

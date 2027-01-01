@@ -105,12 +105,7 @@ def parse_sources(text: str) -> list[dict[str, str]]:
             in_entries = True
         elif in_entries and line.startswith("- "):
             entries.append([line])
-        elif (
-            in_entries
-            and entries
-            and line.strip()
-            and not line.lstrip().startswith("#")
-        ):
+        elif in_entries and entries and line.strip() and not line.lstrip().startswith("#"):
             entries[-1].append(line)
     result: list[dict[str, str]] = []
     for lines in entries:
@@ -280,9 +275,7 @@ def main(argv: list[str] | None = None) -> int:
             sources = parse_sources(shown.stdout) if shown.returncode == 0 else []
             (out / "tsopt").mkdir(parents=True, exist_ok=True)
             for name in sorted(ALLOW_LIST):
-                path, _first_only = ALLOW_LIST[
-                    name
-                ]  # every read takes the first frame only
+                path, _first_only = ALLOW_LIST[name]  # every read takes the first frame only
                 asset, sidecar, reason = _tsopt_candidate(repo, commit, sources, path)
                 if reason is not None:
                     dropped[name] = reason

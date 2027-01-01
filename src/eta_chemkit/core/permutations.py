@@ -90,9 +90,7 @@ class IndexPermutation(FrozenModel):
         n = len(o2w)
         expected = f"a bijection on 0..{n - 1}"
         if len(w2o) != n:
-            raise _fail(
-                f"the two maps differ in size: {n} vs {len(w2o)}", expected=expected
-            )
+            raise _fail(f"the two maps differ in size: {n} vs {len(w2o)}", expected=expected)
         stray = sorted(k for k in o2w if not 0 <= k < n)
         if stray:
             raise _fail(
@@ -101,13 +99,9 @@ class IndexPermutation(FrozenModel):
                 expected=expected,
             )
         if sorted(o2w.values()) != list(range(n)):
-            raise _fail(
-                f"orig_to_work must be injective onto 0..{n - 1}", expected=expected
-            )
+            raise _fail(f"orig_to_work must be injective onto 0..{n - 1}", expected=expected)
         if sorted(w2o) != list(range(n)):
-            raise _fail(
-                f"work_to_orig must be total over 0..{n - 1}", expected=expected
-            )
+            raise _fail(f"work_to_orig must be total over 0..{n - 1}", expected=expected)
         wrong = sorted(o for o, w in o2w.items() if w2o[w] != o)
         if wrong:
             raise _fail(
@@ -145,13 +139,10 @@ class IndexPermutation(FrozenModel):
         is_seq = (
             focus_indices.ndim >= 1
             if isinstance(focus_indices, np.ndarray)
-            else isinstance(focus_indices, Sequence)
-            and not isinstance(focus_indices, str | bytes)
+            else isinstance(focus_indices, Sequence) and not isinstance(focus_indices, str | bytes)
         )
         if not is_seq:
-            raise _fail(
-                f"focus_indices must be a sequence of integers: {focus_indices!r}"
-            )
+            raise _fail(f"focus_indices must be a sequence of integers: {focus_indices!r}")
         focus: list[int] = []
         for raw in focus_indices:
             idx = _as_int(raw)
@@ -168,9 +159,7 @@ class IndexPermutation(FrozenModel):
             dup = sorted({i for i in focus if focus.count(i) > 1})
             raise _fail(f"duplicate focus index(es) {dup}", indices=dup)
         chosen = set(focus)
-        order = focus + [
-            i for i in range(n) if i not in chosen
-        ]  # order[w] = original index
+        order = focus + [i for i in range(n) if i not in chosen]  # order[w] = original index
         return cls(
             orig_to_work={o: w for w, o in enumerate(order)},
             work_to_orig=dict(enumerate(order)),

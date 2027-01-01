@@ -114,9 +114,7 @@ def test_builder_part_writes_every_fixture(tmp_path, capsys, monkeypatch):
     monkeypatch.delenv("ETA_TSOPT_REPO", raising=False)
     out = tmp_path / "out"
     assert tool.main(["--out", str(out)]) == 0
-    assert (
-        "tsopt: skipped (no --tsopt-repo or ETA_TSOPT_REPO)" in capsys.readouterr().out
-    )
+    assert "tsopt: skipped (no --tsopt-repo or ETA_TSOPT_REPO)" in capsys.readouterr().out
     files = sorted(p.name for p in (out / "builders").iterdir())
     assert files == sorted(f"{n}.xyz" for n in FIXTURES)
     assert sorted(p.name for p in out.iterdir()) == ["MANIFEST.json", "builders"]
@@ -141,7 +139,9 @@ def test_builder_part_is_deterministic(tmp_path, monkeypatch):
 
 # ---- the Eta-TSOpt part, on a temporary repository ---------------------------------------------
 
-GOOD_XYZ = "3\ncharge=0 multiplicity=1 extra\nO 0.0 0.0 0.1\nH 0.0 0.75 -0.5 9 9\nH 0.0 -0.75 -0.5\n"
+GOOD_XYZ = (
+    "3\ncharge=0 multiplicity=1 extra\nO 0.0 0.0 0.1\nH 0.0 0.75 -0.5 9 9\nH 0.0 -0.75 -0.5\n"
+)
 SCAN_XYZ = GOOD_XYZ + "3\nsecond frame\nO 5 5 5\nH 5 5 6\nH 5 6 5\n"
 SOURCES = """schema: hacf.sources/v1
 entries:
@@ -186,20 +186,12 @@ def temp_repo(tmp_path, monkeypatch):
 def test_tsopt_keeps_own_and_drops_the_rest(tmp_path, temp_repo, capsys):
     repo, sha = temp_repo
     out = tmp_path / "out"
-    assert (
-        tool.main(
-            ["--out", str(out), "--tsopt-repo", str(repo), "--tsopt-commit", sha[:8]]
-        )
-        == 0
-    )
+    assert tool.main(["--out", str(out), "--tsopt-repo", str(repo), "--tsopt-commit", sha[:8]]) == 0
     text = capsys.readouterr().out
     assert "tsopt: kept kept_ts" in text and "tsopt: dropped dropped_ts" in text
     manifest = json.loads((out / "MANIFEST.json").read_text())
     assert manifest["tsopt"] == ["kept_scan_f0", "kept_ts"]
-    assert (
-        manifest["dropped"]["dropped_ts"]
-        == "SOURCES.yml verdict is research-use, not own"
-    )
+    assert manifest["dropped"]["dropped_ts"] == "SOURCES.yml verdict is research-use, not own"
     assert manifest["dropped"]["missing"] == "path not present at the commit"
     assert sorted(p.name for p in (out / "tsopt").iterdir()) == [
         "kept_scan_f0.provenance.json",
@@ -220,9 +212,7 @@ def test_tsopt_keeps_own_and_drops_the_rest(tmp_path, temp_repo, capsys):
     }
     asset = read_xyz(out / "tsopt" / "kept_ts.xyz")
     assert asset.symbols == ("O", "H", "H")
-    assert (
-        _max_dev(asset, read_xyz(out / "tsopt" / "kept_scan_f0.xyz")) <= 1e-9
-    )  # first frame only
+    assert _max_dev(asset, read_xyz(out / "tsopt" / "kept_scan_f0.xyz")) <= 1e-9  # first frame only
 
 
 def test_tsopt_drops_transition1x_and_unparsable(tmp_path, temp_repo, monkeypatch):
@@ -240,30 +230,20 @@ def test_tsopt_drops_transition1x_and_unparsable(tmp_path, temp_repo, monkeypatc
         {"bad": ("good/bad.xyz", False), "t1x": ("good/t1x.xyz", False)},
     )
     out = tmp_path / "out"
-    assert (
-        tool.main(["--out", str(out), "--tsopt-repo", str(repo), "--tsopt-commit", sha])
-        == 0
-    )
+    assert tool.main(["--out", str(out), "--tsopt-repo", str(repo), "--tsopt-commit", sha]) == 0
     dropped = json.loads((out / "MANIFEST.json").read_text())["dropped"]
     assert dropped["bad"].startswith("does not parse")
     assert dropped["t1x"] == "commit message mentions Transition1x"
 
 
-def test_tsopt_entry_mentioning_transition1x_is_dropped(
-    tmp_path, temp_repo, monkeypatch
-):
+def test_tsopt_entry_mentioning_transition1x_is_dropped(tmp_path, temp_repo, monkeypatch):
     repo, _ = temp_repo
-    (repo / "SOURCES.yml").write_text(
-        SOURCES.replace("made by the project", "from transition1x")
-    )
+    (repo / "SOURCES.yml").write_text(SOURCES.replace("made by the project", "from transition1x"))
     _git(repo, "add", "SOURCES.yml")
     _git(repo, "commit", "-q", "-m", "edit")
     sha = _git(repo, "rev-parse", "HEAD")
     out = tmp_path / "out"
-    assert (
-        tool.main(["--out", str(out), "--tsopt-repo", str(repo), "--tsopt-commit", sha])
-        == 0
-    )
+    assert tool.main(["--out", str(out), "--tsopt-repo", str(repo), "--tsopt-commit", sha]) == 0
     dropped = json.loads((out / "MANIFEST.json").read_text())["dropped"]
     assert dropped["kept_ts"] == "SOURCES.yml entry mentions Transition1x"
 
@@ -288,12 +268,7 @@ def test_non_repository_and_missing_commit_exit_2(tmp_path, temp_repo, capsys):
         == 2
     )
     assert "no commit deadbee" in capsys.readouterr().err
-    assert (
-        tool.main(
-            ["--out", str(tmp_path / "o3"), "--tsopt-repo", str(tmp_path / "nope")]
-        )
-        == 2
-    )
+    assert tool.main(["--out", str(tmp_path / "o3"), "--tsopt-repo", str(tmp_path / "nope")]) == 2
 
 
 def test_environment_variable_supplies_the_repository(tmp_path, temp_repo, monkeypatch):
@@ -377,11 +352,7 @@ def test_sources_reader_and_verdicts():
 
 def test_first_frame_reader():
     symbols, coords, comment = tool.first_frame(SCAN_XYZ)
-    assert (
-        symbols == ["O", "H", "H"]
-        and len(coords) == 3
-        and comment.startswith("charge=0")
-    )
+    assert symbols == ["O", "H", "H"] and len(coords) == 3 and comment.startswith("charge=0")
     for bad in ("", "x\ny\n", "3\nc\nO 0 0 0\n", "1\nc\nO 0 0\n"):
         with pytest.raises(ValueError):
             tool.first_frame(bad)
@@ -451,9 +422,7 @@ def _check_protected(asset, protected) -> None:
                     ErrorCode.DEGENERATE_GEOMETRY,
                 }
         try:
-            dist = float(
-                np.linalg.norm(np.array(asset.coords[i]) - np.array(asset.coords[j]))
-            )
+            dist = float(np.linalg.norm(np.array(asset.coords[i]) - np.array(asset.coords[j])))
             for frame in scan_bond(asset, (i, j), [dist], protected_bonds=protected):
                 assert not cuts(frame.cut_bonds) & set(protected)
         except ChemKitError as exc:
@@ -478,9 +447,7 @@ def test_the_promoted_check_passes_on_a_generated_set(tmp_path, monkeypatch):
     from eta_chemkit.core.io_xyz import write_xyz
 
     write_xyz(ring, root / "tsopt" / "ring.xyz")
-    (root / "tsopt" / "ring.provenance.json").write_text(
-        json.dumps({"protected_bonds": [[0, 1]]})
-    )
+    (root / "tsopt" / "ring.provenance.json").write_text(json.dumps({"protected_bonds": [[0, 1]]}))
     assert _check_tsopt(root) == 1
 
 

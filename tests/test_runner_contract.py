@@ -137,7 +137,12 @@ def test_the_contract_is_exported_from_the_runners_package():
     import eta_chemkit.runners as runners
 
     assert runners.RunnerContract is RunnerContract
-    assert runners.__all__ == ["PyscfRunner", "RunnerContract", "TASKS", "XtbRunner"]  # slices 03, 04 add runners
+    assert runners.__all__ == [
+        "PyscfRunner",
+        "RunnerContract",
+        "TASKS",
+        "XtbRunner",
+    ]  # slices 03, 04 add runners
 
 
 # ---- R15: caller faults raise INVALID_RUNNER_INPUT -------------------------------------------
@@ -242,7 +247,9 @@ def test_an_absent_engine_is_a_record_and_starts_no_process(tmp_path, monkeypatc
 
 def _named_fake(tmp_path, directory, name, label):
     return fe.make_fake(
-        tmp_path / directory, name, fe.fake_body(fe.converged(WATER, "energy"), probe=f"fake-engine {label}")
+        tmp_path / directory,
+        name,
+        fe.fake_body(fe.converged(WATER, "energy"), probe=f"fake-engine {label}"),
     )
 
 
@@ -282,7 +289,9 @@ def test_an_env_value_that_is_not_an_executable_is_missing(tmp_path, monkeypatch
     record = fe.FakeEngine().run(WATER, "energy")
     assert record.status == "MISSING_OPTIONAL_BACKEND"
     assert record.settings["location_source"] == "env"
-    assert fe.FakeEngine(executable=tmp_path).run(WATER, "energy").status == "MISSING_OPTIONAL_BACKEND"
+    assert (
+        fe.FakeEngine(executable=tmp_path).run(WATER, "energy").status == "MISSING_OPTIONAL_BACKEND"
+    )
 
 
 def test_an_empty_argument_or_env_value_is_a_caller_fault(monkeypatch):
@@ -507,7 +516,14 @@ def test_a_converged_energy_record_is_complete(tmp_path):
     import re
 
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", record.started_at)
-    assert abs(time.mktime(time.strptime(record.started_at, "%Y-%m-%dT%H:%M:%SZ")) - time.timezone - before) < 5
+    assert (
+        abs(
+            time.mktime(time.strptime(record.started_at, "%Y-%m-%dT%H:%M:%SZ"))
+            - time.timezone
+            - before
+        )
+        < 5
+    )
     from eta_chemkit import __version__
 
     assert record.chemkit_version == __version__
@@ -582,8 +598,14 @@ def test_row_9_a_required_value_missing_or_malformed(tmp_path):
         ("energy", {"success": True, "energy_hartree": None, "missing": "energy line"}),
         ("gradient", {"success": True, "energy_hartree": -1.0}),
         ("gradient", {"success": True, "energy_hartree": -1.0, "gradient": [[0, 0, 0]]}),
-        ("gradient", {"success": True, "energy_hartree": -1.0, "gradient": [[0, 0, 0]] * 2 + [[0, 0]]}),
-        ("gradient", {"success": True, "energy_hartree": -1.0, "gradient": [[0, 0, 0]] * 2 + [[0, 0, "x"]]}),
+        (
+            "gradient",
+            {"success": True, "energy_hartree": -1.0, "gradient": [[0, 0, 0]] * 2 + [[0, 0]]},
+        ),
+        (
+            "gradient",
+            {"success": True, "energy_hartree": -1.0, "gradient": [[0, 0, 0]] * 2 + [[0, 0, "x"]]},
+        ),
         ("hess", {"success": True, "energy_hartree": -1.0}),
         ("hess", {"success": True, "energy_hartree": -1.0, "frequencies_cm1": []}),
         ("opt", {"success": True, "energy_hartree": -1.0}),
@@ -598,10 +620,14 @@ def test_row_9_a_required_value_missing_or_malformed(tmp_path):
 
 @pytest.mark.parametrize("value", ["nan", "inf"])
 def test_row_9_a_non_finite_value_is_never_converged(tmp_path, value):
-    body = fe.fake_body(None, pre="", post=(
-        "open('outcome.json', 'w').write("
-        f"'{{\"success\": true, \"energy_hartree\": {('NaN' if value == 'nan' else 'Infinity')}}}')"
-    ))
+    body = fe.fake_body(
+        None,
+        pre="",
+        post=(
+            "open('outcome.json', 'w').write("
+            f'\'{{"success": true, "energy_hartree": {("NaN" if value == "nan" else "Infinity")}}}\')'
+        ),
+    )
     record = _run(tmp_path, body)
     assert record.status == "RUNTIME_ERROR" and _codes(record) == ["ENGINE_OUTPUT_UNPARSEABLE"]
 
@@ -622,17 +648,23 @@ def test_row_10_converged_per_task(tmp_path):
     assert hess.status == "CONVERGED" and hess.n_imag_freqs == 0 and hess.max_grad is None
     # -5 cm-1 sits inside the default band, so a near-zero mode is never counted (R12)
     imaginary = _run(
-        tmp_path, fe.converged(WATER, "hess", frequencies_cm1=[-800.0, -3.0, 0.0, 1500.0]), task="hess"
+        tmp_path,
+        fe.converged(WATER, "hess", frequencies_cm1=[-800.0, -3.0, 0.0, 1500.0]),
+        task="hess",
     )
     assert imaginary.n_imag_freqs == 1
 
 
 def test_r12_the_imaginary_threshold_comes_from_the_typed_settings(tmp_path):
     outcome = fe.converged(WATER, "hess", frequencies_cm1=[-50.0, -9.0, -10.0, 0.0, 400.0])
-    assert _run(tmp_path, outcome, task="hess").n_imag_freqs == 1  # default 10.0: only -50 is below -10
+    assert (
+        _run(tmp_path, outcome, task="hess").n_imag_freqs == 1
+    )  # default 10.0: only -50 is below -10
     loose = _run(tmp_path, outcome, task="hess", typed={"imag_threshold_cm1": 5.0})
     assert loose.n_imag_freqs == 3 and loose.settings["imag_threshold_cm1"] == 5.0
-    assert _run(tmp_path, outcome, task="hess", typed={"imag_threshold_cm1": 100.0}).n_imag_freqs == 0
+    assert (
+        _run(tmp_path, outcome, task="hess", typed={"imag_threshold_cm1": 100.0}).n_imag_freqs == 0
+    )
 
 
 def test_a_transient_failure_line_followed_by_final_success_is_converged(tmp_path):
@@ -670,8 +702,11 @@ def test_timeout_leaves_the_grandchild_dead_and_scratch_per_keep_scratch(tmp_pat
     root.mkdir()
     pre = _grandchild_pre(fifo, marker) + "\n" + SLEEP
     record = _run(
-        tmp_path, fe.fake_body(fe.converged(WATER, "energy"), pre=pre),
-        timeout_s=FAST, scratch_root=root, keep_scratch=keep,
+        tmp_path,
+        fe.fake_body(fe.converged(WATER, "energy"), pre=pre),
+        timeout_s=FAST,
+        scratch_root=root,
+        keep_scratch=keep,
     )
     assert record.status == "TIMEOUT"
     assert marker.exists()  # the grandchild really ran
@@ -690,9 +725,7 @@ def test_a_group_that_ignores_sigterm_is_killed_after_the_grace(tmp_path, fifo):
     root.mkdir()
     pre = _grandchild_pre(fifo, marker, ignore_term=True) + "\n" + SLEEP
     start = time.monotonic()
-    record = _run(
-        tmp_path, fe.fake_body(None, pre=pre), timeout_s=FAST, scratch_root=root
-    )
+    record = _run(tmp_path, fe.fake_body(None, pre=pre), timeout_s=FAST, scratch_root=root)
     assert record.status == "TIMEOUT"
     assert 2.0 <= time.monotonic() - start < 9  # the 2 s grace, then SIGKILL
     assert fifo.eof_within(5.0) and _nothing_left(root)
@@ -703,9 +736,7 @@ def test_a_keyboard_interrupt_propagates_after_cleanup(tmp_path, fifo):
     root = tmp_path / "scratch"
     root.mkdir()
     pre = _grandchild_pre(fifo, marker) + "\n" + SLEEP
-    engine = _engine(
-        tmp_path, fe.fake_body(None, pre=pre), timeout_s=30, scratch_root=root
-    )
+    engine = _engine(tmp_path, fe.fake_body(None, pre=pre), timeout_s=30, scratch_root=root)
     timer = threading.Timer(1.0, _thread.interrupt_main)
     timer.start()
     try:
@@ -729,7 +760,8 @@ def test_an_exception_raised_while_waiting_propagates_after_cleanup(tmp_path, fi
             raise RuntimeError("injected into the wait")
 
     exe = fe.make_fake(
-        tmp_path / "bin", "fake",
+        tmp_path / "bin",
+        "fake",
         fe.fake_body(None, pre=_grandchild_pre(fifo, marker) + "\n" + SLEEP),
     )
     with pytest.raises(RuntimeError, match="injected into the wait"):
@@ -742,9 +774,7 @@ def test_a_normal_exit_still_kills_a_daemonised_grandchild(tmp_path, fifo):
     root = tmp_path / "scratch"
     root.mkdir()
     pre = _grandchild_pre(fifo, marker)  # the leader waits for the grandchild, then exits
-    record = _run(
-        tmp_path, fe.fake_body(fe.converged(WATER, "energy"), pre=pre), scratch_root=root
-    )
+    record = _run(tmp_path, fe.fake_body(fe.converged(WATER, "energy"), pre=pre), scratch_root=root)
     assert record.status == "CONVERGED" and marker.exists()
     assert fifo.eof_within(5.0) and _nothing_left(root)
 
@@ -880,7 +910,8 @@ def test_an_interrupt_right_after_popen_still_kills_the_group(tmp_path, fifo, mo
 
     monkeypatch.setattr(contract_module, "_Job", Interrupting)
     exe = fe.make_fake(
-        tmp_path / "bin", "fake",
+        tmp_path / "bin",
+        "fake",
         fe.fake_body(None, pre=_grandchild_pre(fifo, marker) + "\n" + SLEEP),
     )
     with pytest.raises(KeyboardInterrupt):
@@ -975,7 +1006,12 @@ def test_a_search_limit_in_the_diff_is_a_warning_and_the_status_stands(tmp_path,
 
 def test_max_steps_with_a_last_geometry_carries_the_geometry_and_the_diff(tmp_path):
     after = _moved_ethane()
-    outcome = {"success": False, "failure": "MAX_STEPS", "energy_hartree": -5.0, "output_xyz": "last.xyz"}
+    outcome = {
+        "success": False,
+        "failure": "MAX_STEPS",
+        "energy_hartree": -5.0,
+        "output_xyz": "last.xyz",
+    }
     record = _run(
         tmp_path,
         fe.fake_body(outcome, files={"last.xyz": write_xyz(after)}, exit_code=1),
@@ -1058,7 +1094,9 @@ def test_no_engine_run_puts_the_scratch_path_in_the_command(tmp_path):
 # ---- R14: tails and memory -------------------------------------------------------------------------
 
 
-def test_a_huge_stream_gives_a_four_thousand_character_tail_and_a_bounded_read(tmp_path, monkeypatch):
+def test_a_huge_stream_gives_a_four_thousand_character_tail_and_a_bounded_read(
+    tmp_path, monkeypatch
+):
     read_sizes: list[int] = []
     real_open = open
 

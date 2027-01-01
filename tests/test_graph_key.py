@@ -110,9 +110,7 @@ def test_argument_faults_raise_invalid_validation_input(kwargs):
 
 
 def test_bonds_asset_with_no_bonds_on_a_multi_atom_asset_raises():
-    err = _raises(
-        ErrorCode.INVALID_VALIDATION_INPUT, fx.to_asset(fx.h2o()), bonds="asset"
-    )
+    err = _raises(ErrorCode.INVALID_VALIDATION_INPUT, fx.to_asset(fx.h2o()), bonds="asset")
     assert "no bonds" in err.payload.message
 
 
@@ -145,17 +143,13 @@ def test_r9_string_of_dihydrogen_and_water_by_hand():
     assert graph_key(h2, bonds="asset") == _hash("ck1|n=2|z=1,1|e=0-1:1|state=0,1")
     water = fx.bonded_asset(["O", "H", "H"], [8, 1, 1], [(0, 1, 1.0), (0, 2, 1.0)])
     # cells run in ascending (Z, incident orders): both H first, O last
-    assert graph_key(water, bonds="asset") == _hash(
-        "ck1|n=3|z=1,1,8|e=0-2:1;1-2:1|state=0,1"
-    )
+    assert graph_key(water, bonds="asset") == _hash("ck1|n=3|z=1,1,8|e=0-2:1;1-2:1|state=0,1")
 
 
 def test_r9_state_part_and_the_dash():
     h2 = fx.bonded_asset(["H", "H"], [1, 1], [(0, 1, 1.0)], charge=2, multiplicity=1)
     assert graph_key(h2, bonds="asset") == _hash("ck1|n=2|z=1,1|e=0-1:1|state=2,1")
-    assert graph_key(h2, bonds="asset", with_state=False) == _hash(
-        "ck1|n=2|z=1,1|e=0-1:1|state=-"
-    )
+    assert graph_key(h2, bonds="asset", with_state=False) == _hash("ck1|n=2|z=1,1|e=0-1:1|state=-")
     triplet = fx.bonded_asset(["H", "H"], [1, 1], [(0, 1, 1.0)], multiplicity=3)
     assert graph_key(triplet, bonds="asset", with_state=False) == graph_key(
         h2, bonds="asset", with_state=False
@@ -239,18 +233,12 @@ def test_each_single_edge_edit_changes_the_key(asset):
 
 def test_charge_and_multiplicity_change_the_key_only_with_state():
     base = fx.to_asset(fx.ch3())
-    charged = ChemicalAsset.model_validate(
-        {**base.model_dump(), "charge": 1, "multiplicity": 1}
-    )
-    triplet_like = ChemicalAsset.model_validate(
-        {**base.model_dump(), "multiplicity": 4}
-    )
+    charged = ChemicalAsset.model_validate({**base.model_dump(), "charge": 1, "multiplicity": 1})
+    triplet_like = ChemicalAsset.model_validate({**base.model_dump(), "multiplicity": 4})
     assert graph_key(base) != graph_key(charged)
     assert graph_key(base) != graph_key(triplet_like)
     assert graph_key(base, with_state=False) == graph_key(charged, with_state=False)
-    assert graph_key(base, with_state=False) == graph_key(
-        triplet_like, with_state=False
-    )
+    assert graph_key(base, with_state=False) == graph_key(triplet_like, with_state=False)
     assert graph_key(base, with_state=True) == graph_key(base)
 
 
@@ -281,9 +269,7 @@ def test_decalin_and_bicyclopentyl_give_different_keys():
     from eta_chemkit.validators._isomorphism import Graph, find_isomorphism
 
     def g(x):
-        return Graph.from_parts(
-            x.atomic_numbers, [(t.i, t.j, t.order) for t in x.bonds]
-        )
+        return Graph.from_parts(x.atomic_numbers, [(t.i, t.j, t.order) for t in x.bonds])
 
     assert find_isomorphism(g(a), g(b)) is None
 
@@ -300,9 +286,7 @@ def test_the_asset_bond_order_is_used_under_bonds_asset():
 
 
 def test_budget_of_one_on_c60_raises_topology_search_limit():
-    err = _raises(
-        ErrorCode.TOPOLOGY_SEARCH_LIMIT, fx.c60(), bonds="asset", search_budget=1
-    )
+    err = _raises(ErrorCode.TOPOLOGY_SEARCH_LIMIT, fx.c60(), bonds="asset", search_budget=1)
     assert err.payload.measured_value == 1.0
 
 
@@ -411,9 +395,7 @@ def test_a_1100_water_box_keys_and_differs_from_1099():
 def test_mixed_fragments_swapped_and_relabelled_give_one_key():
     base = graph_key(_mixed(), bonds="asset")
     n = 300 + 20 + 5 + 3 + 2
-    swapped = list(
-        reversed(range(n))
-    )  # every whole fragment moves to the mirror position
+    swapped = list(reversed(range(n)))  # every whole fragment moves to the mirror position
     interleaved = sorted(range(n), key=lambda i: (i % 7, i))
     assert graph_key(_mixed(swapped), bonds="asset") == base
     assert graph_key(_mixed(interleaved), bonds="asset") == base
@@ -433,9 +415,7 @@ def test_differing_fragment_multisets_give_different_keys():
     y = fx.assembled([fx.propane(), fx.methane(), fx.h2()])
     assert graph_key(x, bonds="asset") != graph_key(y, bonds="asset")
     # one more or fewer copy of a fragment
-    assert graph_key(fx.water_box(5), bonds="asset") != graph_key(
-        fx.water_box(6), bonds="asset"
-    )
+    assert graph_key(fx.water_box(5), bonds="asset") != graph_key(fx.water_box(6), bonds="asset")
     # a different mix of the same fragment kinds
     p = fx.assembled([fx.water()] * 3 + [fx.ethane()] * 2)
     q = fx.assembled([fx.water()] * 2 + [fx.ethane()] * 3)
@@ -453,9 +433,7 @@ def test_the_box_serial_is_the_sorted_sequence_of_the_fragments():
 
     def serial(asset):
         return canonical_form(
-            Graph.from_parts(
-                asset.atomic_numbers, [(b.i, b.j, b.order) for b in asset.bonds]
-            ),
+            Graph.from_parts(asset.atomic_numbers, [(b.i, b.j, b.order) for b in asset.bonds]),
             Budget(1000),
         ).serial
 

@@ -169,8 +169,7 @@ class CalculationRecord(FrozenModel):
     def _invariants(self) -> CalculationRecord:
         derived = (
             "ck-record/2"
-            if _carries_charges(self.input_asset)
-            or _carries_charges(self.output_asset)
+            if _carries_charges(self.input_asset) or _carries_charges(self.output_asset)
             else "ck-record/1"
         )
         if "record_schema" not in self.model_fields_set:
@@ -333,7 +332,5 @@ def read_jsonl(path: str | os.PathLike[str]) -> tuple[CalculationRecord, ...]:
         try:
             records.append(CalculationRecord.model_validate_json(text))
         except ValueError as exc:
-            raise _bad_line(
-                number, f"not a valid CalculationRecord ({schema}): {exc}"
-            ) from None
+            raise _bad_line(number, f"not a valid CalculationRecord ({schema}): {exc}") from None
     return tuple(records)

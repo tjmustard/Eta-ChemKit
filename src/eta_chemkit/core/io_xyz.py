@@ -177,9 +177,7 @@ def _parse_number(text: str, line: int, atom: int) -> float:
     return value
 
 
-def _parse_atom(
-    row: str, line: int, atom: int
-) -> tuple[str, tuple[float, float, float]]:
+def _parse_atom(row: str, line: int, atom: int) -> tuple[str, tuple[float, float, float]]:
     fields = row.split()
     if len(fields) != 4:
         raise _parse_error(
@@ -194,9 +192,7 @@ def _parse_atom(
         ChemKitError,
         ValueError,
     ) as exc:  # ValueError: a digit run past the int limit
-        raise _parse_error(
-            line, f"unknown element {_clip(fields[0])}", atom=atom
-        ) from exc
+        raise _parse_error(line, f"unknown element {_clip(fields[0])}", atom=atom) from exc
     x, y, z = (_parse_number(f, line, atom) for f in fields[1:])
     return symbol, (x, y, z)
 
@@ -216,9 +212,7 @@ def _parse_frame(lines: Sequence[str], start: int) -> tuple[ChemicalAsset, int]:
     except ValueError:  # beyond Python's integer-string conversion limit
         count = len(lines) + 1
     if count == 0:
-        raise _parse_error(
-            start + 1, "the atom count must be at least 1", expected=">= 1"
-        )
+        raise _parse_error(start + 1, "the atom count must be at least 1", expected=">= 1")
     # R12: check the count against the lines that remain before building anything.
     available = len(lines) - start - 2  # lines after the comment line
     if start + 1 >= len(lines):
@@ -244,9 +238,7 @@ def _parse_frame(lines: Sequence[str], start: int) -> tuple[ChemicalAsset, int]:
             multiplicity=multiplicity,
             provenance=provenance,
         )
-    except (
-        ChemKitError
-    ) as exc:  # a physically invalid charge or multiplicity, line 2 of the frame
+    except ChemKitError as exc:  # a physically invalid charge or multiplicity, line 2 of the frame
         payload = exc.payload.model_copy(
             update={"message": f"line {start + 2}: {exc.payload.message}"}
         )
@@ -338,11 +330,7 @@ def write_xyz(
     """
     if not isinstance(asset, ChemicalAsset):
         raise _write_error(f"expected a ChemicalAsset, got {type(asset).__name__}")
-    if (
-        isinstance(decimals, bool)
-        or not isinstance(decimals, int)
-        or not 0 <= decimals <= 17
-    ):
+    if isinstance(decimals, bool) or not isinstance(decimals, int) or not 0 <= decimals <= 17:
         raise _write_error(f"decimals must be an int in 0..17, got {decimals!r}")
     comment = f"charge={asset.charge} multiplicity={asset.multiplicity}"
     if "title" in asset.provenance:

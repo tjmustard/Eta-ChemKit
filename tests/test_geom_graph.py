@@ -110,9 +110,7 @@ def test_normalise_pairs_index_range():
 
 
 def test_build_graph_sources_and_merging():
-    _asset, graph = graph_only(
-        "C C C C", [(2, 1), Bond(i=0, j=1), (1, 2)], protected=[(2, 3)]
-    )
+    _asset, graph = graph_only("C C C C", [(2, 1), Bond(i=0, j=1), (1, 2)], protected=[(2, 3)])
     assert graph.edges == {(0, 1), (1, 2), (2, 3)}
     assert graph.protected == {(2, 3)}
     assert graph.supplied is True and graph.isolated == ()
@@ -126,15 +124,9 @@ def test_build_graph_reports_isolated_atoms_only_when_supplied():
     _, graph = graph_only("C C C H", [(0, 1), (1, 2)])
     assert graph.isolated == (3,)
     # an inferred graph's isolated atom (a counter-ion) is physical: nothing is reported
-    far = ChemicalAsset.from_symbols(
-        ["C", "C", "Na"], [(0, 0, 0), (1.5, 0, 0), (50, 0, 0)]
-    )
+    far = ChemicalAsset.from_symbols(["C", "C", "Na"], [(0, 0, 0), (1.5, 0, 0), (50, 0, 0)])
     inferred = g.build_graph(far)
-    assert (
-        inferred.supplied is False
-        and inferred.edges == {(0, 1)}
-        and inferred.isolated == ()
-    )
+    assert inferred.supplied is False and inferred.edges == {(0, 1)} and inferred.isolated == ()
     # a single atom has no isolation to report
     lone = g.build_graph(ChemicalAsset.from_symbols(["C"], [(0, 0, 0)]))
     assert lone.edges == frozenset() and lone.isolated == ()
@@ -143,11 +135,7 @@ def test_build_graph_reports_isolated_atoms_only_when_supplied():
 def test_build_graph_uses_asset_bonds_then_inference():
     fx = FIXTURES["cyclohexane"]()
     inferred = g.build_graph(fx.asset)
-    assert (
-        inferred.supplied is False
-        and inferred.edges == fx.bonds
-        and inferred.isolated == ()
-    )
+    assert inferred.supplied is False and inferred.edges == fx.bonds and inferred.isolated == ()
     with_bonds = ChemicalAsset.from_symbols(
         ["C", "C", "C"], [(0, 0, 0), (9, 0, 0), (18, 0, 0)], bonds=[(0, 1)]
     )
@@ -163,9 +151,7 @@ def test_build_graph_empty_bonds_and_bad_input():
     asset = ChemicalAsset.from_symbols(["C", "C"], [(0, 0, 0), (1.5, 0, 0)])
     with raises(ErrorCode.INVALID_GEOMETRY_INPUT) as info:
         g.build_graph(asset, bonds=())
-    assert (
-        info.value.payload.suggested_fix == "pass None to use asset.bonds or inference"
-    )
+    assert info.value.payload.suggested_fix == "pass None to use asset.bonds or inference"
     with raises(ErrorCode.INVALID_GEOMETRY_INPUT):
         g.build_graph("not an asset")
     with raises(ErrorCode.INVALID_ATOM_INDEX):
@@ -176,9 +162,7 @@ def test_build_graph_missing_element_data_passes_through():
     asset = ChemicalAsset.from_symbols(["C", "Og"], [(0, 0, 0), (1.5, 0, 0)])
     with raises(ErrorCode.MISSING_ELEMENT_DATA):
         g.build_graph(asset)
-    assert g.build_graph(asset, bonds=[(0, 1)]).edges == {
-        (0, 1)
-    }  # supplied: no inference
+    assert g.build_graph(asset, bonds=[(0, 1)]).edges == {(0, 1)}  # supplied: no inference
 
 
 def test_inputs_are_not_mutated():
@@ -250,9 +234,7 @@ def test_hop_distance():
 def test_large_ring_and_chain_run_without_recursion(capsys):
     depth = len(inspect.stack())
     old = sys.getrecursionlimit()
-    sys.setrecursionlimit(
-        depth + 120
-    )  # far below 5,000: a recursive DFS would fail at once
+    sys.setrecursionlimit(depth + 120)  # far below 5,000: a recursive DFS would fail at once
     timings = {}
     try:
         for label, fx in (
@@ -289,9 +271,7 @@ def test_large_ring_and_chain_run_without_recursion(capsys):
                     2502,
                 )  # the bond farthest from atoms 0..3
                 assert g.forest_cut(graph, targets) == (((2501, 2502), 0),)
-                assert g.scan_sides(graph, "dihedral", targets).cuts == (
-                    ((2501, 2502), 0),
-                )
+                assert g.scan_sides(graph, "dihedral", targets).cuts == (((2501, 2502), 0),)
             else:
                 with raises(NO_CUT):
                     g.select_ring_cut_bond(fx.asset, targets, bonds=fx.bonds)
@@ -324,11 +304,7 @@ def test_module_uses_no_recursion_or_banned_imports():
 def test_only_the_selector_of_the_graph_module_is_exported_from_geom():
     from eta_chemkit.geom import ring_scan
 
-    assert (
-        geom.select_ring_cut_bond
-        is g.select_ring_cut_bond
-        is ring_scan.select_ring_cut_bond
-    )
+    assert geom.select_ring_cut_bond is g.select_ring_cut_bond is ring_scan.select_ring_cut_bond
     assert "select_ring_cut_bond" in geom.__all__
     assert not any("graph" in name.lower() for name in geom.__all__)
 
@@ -338,12 +314,7 @@ def test_only_the_selector_of_the_graph_module_is_exported_from_geom():
 
 def test_metal_set_is_pinned_literally():
     group_1_2 = {3, 4, 11, 12, 19, 20, 37, 38, 55, 56, 87, 88}
-    d_block = (
-        set(range(21, 31))
-        | set(range(39, 49))
-        | set(range(72, 81))
-        | set(range(104, 113))
-    )
+    d_block = set(range(21, 31)) | set(range(39, 49)) | set(range(72, 81)) | set(range(104, 113))
     f_block = set(range(57, 72)) | set(range(89, 104))
     post_transition = {13, 31, 49, 50, 81, 82, 83, 84, 113, 114, 115, 116}
     assert g.METAL_Z == group_1_2 | d_block | f_block | post_transition
@@ -386,9 +357,7 @@ def test_stereocentres_graph_only_cases():
 
 
 def test_a_protected_edge_does_not_create_a_stereocentre():
-    asset, with_protected = graph_only(
-        "C F Cl Br I", [(0, 1), (0, 2), (0, 3)], protected=[(0, 4)]
-    )
+    asset, with_protected = graph_only("C F Cl Br I", [(0, 1), (0, 2), (0, 3)], protected=[(0, 4)])
     assert g.stereocentres(with_protected, asset.atomic_numbers) == frozenset()
     _, covalent = graph_only("C F Cl Br I", [(0, 1), (0, 2), (0, 3), (0, 4)])
     assert g.stereocentres(covalent, asset.atomic_numbers) == {0}
@@ -421,9 +390,7 @@ def test_stereocentres_on_the_fixtures():
 
 
 def pick(fx: Fixture, targets, protected=(), pivot=None) -> tuple[int, int]:
-    cut = g.select_ring_cut_bond(
-        fx.asset, targets, protected, bonds=fx.bonds, pivot=pivot
-    )
+    cut = g.select_ring_cut_bond(fx.asset, targets, protected, bonds=fx.bonds, pivot=pivot)
     assert isinstance(cut, Bond) and cut.order == 1.0
     return (cut.i, cut.j)
 
@@ -463,9 +430,7 @@ def test_select_crown_12_4_pick_is_pinned_and_matches_the_key():
 def test_select_nickelacyclopentane_is_a_metal_tier_pick():
     fx = FIXTURES["nickelacyclopentane"]()
     assert pick(fx, (2, 3)) == (0, 1)
-    assert g.forest_cut(fixture_graph(fx), (2, 3)) == (
-        ((0, 1), 2),
-    )  # tier 2: the Ni end
+    assert g.forest_cut(fixture_graph(fx), (2, 3)) == (((0, 1), 2),)  # tier 2: the Ni end
     # both free bonds (0,1) and (0,4) touch the metal and lie one hop from the targets: smaller pair wins
     assert pick(fx, (2, 3), protected=[(0, 1)]) == (0, 4)
 
@@ -485,9 +450,7 @@ def test_tier_three_graph_only_case():
 def test_all_four_tiers_are_hit():
     tiers = {
         0: g.forest_cut(fixture_graph(FIXTURES["cyclohexane"]()), (0, 1, 2, 3))[0][1],
-        1: g.forest_cut(
-            fixture_graph(FIXTURES["fluoro_methyl_cyclohexane"]()), (0, 1, 2, 3)
-        )[0][1],
+        1: g.forest_cut(fixture_graph(FIXTURES["fluoro_methyl_cyclohexane"]()), (0, 1, 2, 3))[0][1],
         2: g.forest_cut(fixture_graph(FIXTURES["nickelacyclopentane"]()), (2, 3))[0][1],
     }
     _asset, graph = graph_only(
@@ -507,9 +470,7 @@ def test_ranking_prefers_distance_then_the_smaller_pair():
     assert (cut.i, cut.j) == (4, 5)
     # two triangles, targets (0, 1): only the first triangle holds two targets. Its bonds (0,2)
     # and (1,2) both touch a target at distance 0, so the smaller pair wins.
-    asset2, graph2 = graph_only(
-        "C C C C C C", [(0, 1), (1, 2), (0, 2), (3, 4), (4, 5), (3, 5)]
-    )
+    asset2, graph2 = graph_only("C C C C C C", [(0, 1), (1, 2), (0, 2), (3, 4), (4, 5), (3, 5)])
     cut2 = g.select_ring_cut_bond(asset2, (0, 1), bonds=graph2.edges)
     assert (cut2.i, cut2.j) == (0, 2)
 
@@ -541,9 +502,7 @@ def test_select_with_pivot_returns_the_smallest_key_cut_of_the_fewest_cut_set():
     assert not any(e in {(5, 6), (6, 7), (7, 8), (0, 8), (0, 5)} for e, _ in sides.cuts)
     # a pivot outside every ring's block path leaves only the bridges it lies between as candidates
     chain_asset, chain_graph = graph_only("C C C C", [(0, 1), (1, 2), (2, 3), (0, 3)])
-    around = g.select_ring_cut_bond(
-        chain_asset, (0, 1), bonds=chain_graph.edges, pivot=(0, 1)
-    )
+    around = g.select_ring_cut_bond(chain_asset, (0, 1), bonds=chain_graph.edges, pivot=(0, 1))
     assert (around.i, around.j) in {(0, 3), (1, 2), (2, 3)}
 
 
@@ -588,9 +547,7 @@ def test_an_all_protected_ring_raises_the_pinned_error():
     )
     # protecting only the bonds that could be cut leaves the adjacent-target exclusion to be named
     with raises(NO_CUT) as info:
-        g.select_ring_cut_bond(
-            fx.asset, (0, 1, 2, 3), [(3, 4), (4, 5), (0, 5)], bonds=fx.bonds
-        )
+        g.select_ring_cut_bond(fx.asset, (0, 1, 2, 3), [(3, 4), (4, 5), (0, 5)], bonds=fx.bonds)
     assert info.value.payload.suggested_fix == (
         "protected bonds: (0, 5), (3, 4), (4, 5); "
         "excluded bonds (adjacent target atoms): (0, 1), (1, 2), (2, 3); "
@@ -600,9 +557,7 @@ def test_an_all_protected_ring_raises_the_pinned_error():
 
 def test_select_fault_order():
     fx = FIXTURES["cyclohexane"]()
-    with raises(
-        ErrorCode.INVALID_GEOMETRY_INPUT
-    ):  # the asset first, whatever else is wrong
+    with raises(ErrorCode.INVALID_GEOMETRY_INPUT):  # the asset first, whatever else is wrong
         g.select_ring_cut_bond("nope", [99], [(3, 3)], bonds=[(1, 1)], pivot=(4, 4))
     with raises(ErrorCode.INVALID_ATOM_INDEX):  # targets before protected bonds
         g.select_ring_cut_bond(fx.asset, [99], [(3, 3)])
@@ -630,9 +585,7 @@ def edge_of(bond: Bond) -> tuple[int, int]:
     return (bond.i, bond.j)
 
 
-def check_protected(
-    fx: Fixture, targets: tuple[int, ...], protected: list[tuple[int, int]]
-) -> int:
+def check_protected(fx: Fixture, targets: tuple[int, ...], protected: list[tuple[int, int]]) -> int:
     """Run the three cut choosers with ``protected``; return how many raised NO_CUTTABLE_BOND."""
     blocked = 0
     prot = {tuple(sorted(p)) for p in protected}
@@ -690,26 +643,20 @@ def test_ts_like_scans_never_cut_a_protected_pair():
     assert graph.protected == {(3, 4), (0, 5)}
     for pair in fx.protected:
         other = next(p for p in fx.protected if p != pair)
-        sides = g.scan_sides(
-            graph, "bond", pair
-        )  # the pivot itself is scanned, not cut
+        sides = g.scan_sides(graph, "bond", pair)  # the pivot itself is scanned, not cut
         cut_edges = {e for e, _ in sides.cuts}
         assert not cut_edges & graph.protected
         assert other in graph.edges and other not in cut_edges
-        assert sides.cuts and all(
-            t == 0 for _, t in sides.cuts
-        )  # a covalent bond cut at tier 0
+        assert sides.cuts and all(t == 0 for _, t in sides.cuts)  # a covalent bond cut at tier 0
         assert pair[0] in sides.side_a and pair[1] in sides.side_b
-    assert g.select_ring_cut_bond(
-        fx.asset, (0, 1, 2, 3), fx.protected, bonds=fx.bonds
-    ) == Bond(i=4, j=5)
+    assert g.select_ring_cut_bond(fx.asset, (0, 1, 2, 3), fx.protected, bonds=fx.bonds) == Bond(
+        i=4, j=5
+    )
 
 
 def test_a_protected_pair_may_equal_the_pivot():
     fx = FIXTURES["ts_like_diels_alder"]()
-    cut = g.select_ring_cut_bond(
-        fx.asset, (3, 2, 1, 0), fx.protected, bonds=fx.bonds, pivot=(3, 4)
-    )
+    cut = g.select_ring_cut_bond(fx.asset, (3, 2, 1, 0), fx.protected, bonds=fx.bonds, pivot=(3, 4))
     assert edge_of(cut) not in {(3, 4), (0, 5)}
 
 
@@ -751,22 +698,13 @@ def test_forest_cut_leaves_a_forest_on_every_fixture():
         cyclomatic = (
             len(graph.edges)
             - graph.n
-            + len(
-                {
-                    frozenset(g._component(graph.n, graph.edges, v))
-                    for v in range(graph.n)
-                }
-            )
+            + len({frozenset(g._component(graph.n, graph.edges, v)) for v in range(graph.n)})
         )
-        assert len(cuts) == cyclomatic, (
-            name
-        )  # exactly as many cuts as independent cycles
+        assert len(cuts) == cyclomatic, name  # exactly as many cuts as independent cycles
 
 
 def test_forest_cut_all_protected_triangle():
-    _, graph = graph_only(
-        "C C C", [(0, 1), (1, 2), (0, 2)], protected=[(0, 1), (1, 2), (0, 2)]
-    )
+    _, graph = graph_only("C C C", [(0, 1), (1, 2), (0, 2)], protected=[(0, 1), (1, 2), (0, 2)])
     with raises(NO_CUT) as info:
         g.forest_cut(graph, (0,))
     assert "(0, 1), (0, 2), (1, 2)" in info.value.payload.suggested_fix
@@ -813,9 +751,7 @@ def test_scan_sides_trans_decalin_cut_sets_are_pinned():
     fx = FIXTURES["trans_decalin"]()
     graph = fixture_graph(fx)
     ring_a = {(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (0, 5)}
-    sides = g.scan_sides(
-        graph, "dihedral", (0, 1, 2, 3)
-    )  # pivot (1, 2) lies in ring A only
+    sides = g.scan_sides(graph, "dihedral", (0, 1, 2, 3))  # pivot (1, 2) lies in ring A only
     assert sides.cuts == (((4, 5), 0),)
     assert {e for e, _ in sides.cuts} <= ring_a
     check_minimal(sides)
@@ -838,9 +774,7 @@ def test_scan_sides_cyclohexane_angle_fixes_the_middle_atom():
     assert sides.cuts == (((3, 4), 0),)
     assert 1 in sides.fixed and 0 in sides.side_a and 2 in sides.side_b
     hydrogens_of_1 = {j for i, j in fx.bonds if i == 1 and fx.asset.symbols[j] == "H"}
-    assert (
-        hydrogens_of_1 and hydrogens_of_1 <= sides.fixed
-    )  # reachable only through the vertex
+    assert hydrogens_of_1 and hydrogens_of_1 <= sides.fixed  # reachable only through the vertex
     assert len(sides.side_a) + len(sides.side_b) + len(sides.fixed) == graph.n
     check_minimal(sides)
 
@@ -899,9 +833,7 @@ def test_scan_sides_minimality_on_every_ring_fixture():
         ):
             sides = g.scan_sides(graph, kind, atoms)
             check_minimal(sides)
-            assert (
-                len(sides.side_a) + len(sides.side_b) + len(sides.fixed) == graph.n
-            ), (name, kind)
+            assert len(sides.side_a) + len(sides.side_b) + len(sides.fixed) == graph.n, (name, kind)
 
 
 def test_no_scan_cuts_a_ring_block_when_a_usable_bridge_separates_the_ends():

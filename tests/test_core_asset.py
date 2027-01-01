@@ -223,9 +223,7 @@ def test_error_payload_registry_and_extra_keys():
 
 
 def test_error_payload_json_has_all_seven_fields_and_value_semantics():
-    p = ErrorPayload(
-        error_code="EMPTY_ASSET", message="m", offending_atom_indices=(1, 2)
-    )
+    p = ErrorPayload(error_code="EMPTY_ASSET", message="m", offending_atom_indices=(1, 2))
     dumped = json.loads(p.model_dump_json())
     assert set(dumped) == {
         "error_code",
@@ -257,9 +255,7 @@ def test_chemkit_error_forms_and_str():
 
 
 def test_chemkit_error_pickle_round_trip():
-    err = ChemKitError(
-        error_code="INVALID_ELEMENT", message="bad Xx", measured_value=1.5
-    )
+    err = ChemKitError(error_code="INVALID_ELEMENT", message="bad Xx", measured_value=1.5)
     back = pickle.loads(pickle.dumps(err))
     assert back.payload == err.payload
     assert str(back).startswith("[INVALID_ELEMENT]")
@@ -506,14 +502,9 @@ def test_us3_multi_fault_ladder_follows_the_documented_order():
 
 def test_us3_ladder_empty_and_symbol_mismatch_positions():
     # EMPTY_ASSET precedes LENGTH_MISMATCH.
-    assert (
-        _code(symbols=(), atomic_numbers=(8,), coords=((0.0, 0.0, 0.0),))
-        == "EMPTY_ASSET"
-    )
+    assert _code(symbols=(), atomic_numbers=(8,), coords=((0.0, 0.0, 0.0),)) == "EMPTY_ASSET"
     # LENGTH_MISMATCH (shape) precedes INVALID_ELEMENT.
-    assert (
-        _code(symbols=("Xx", "H", "H"), coords=((0.0, 0.0),) * 3) == "LENGTH_MISMATCH"
-    )
+    assert _code(symbols=("Xx", "H", "H"), coords=((0.0, 0.0),) * 3) == "LENGTH_MISMATCH"
     # SYMBOL_NUMBER_MISMATCH precedes NON_FINITE_COORDINATE.
     assert (
         _code(atomic_numbers=(8, 2, 1), coords=((NAN, 0, 0), (0, 0, 0), (0, 0, 0)))
@@ -616,9 +607,7 @@ def test_us4_model_validate_of_an_instance_returns_an_equal_asset():
 # ---- US5: numpy and from_symbols --------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "dtype", [np.float64, np.float32, np.int64, np.int32, np.uint8]
-)
+@pytest.mark.parametrize("dtype", [np.float64, np.float32, np.int64, np.int32, np.uint8])
 def test_us5_numpy_dtypes_become_python_float_triples(dtype):
     arr = np.array([[0, 0, 0], [1, 0, 0], [2, 1, 0]], dtype=dtype)
     a = ChemicalAsset(**_kw(coords=arr))
@@ -643,9 +632,7 @@ def test_us5_nested_sequences_and_numpy_rows_and_numpy_scalars():
 
 
 def test_us5_from_symbols_fills_atomic_numbers():
-    a = ChemicalAsset.from_symbols(
-        ["O", "H", "H"], np.zeros((3, 3)), charge=1, multiplicity=2
-    )
+    a = ChemicalAsset.from_symbols(["O", "H", "H"], np.zeros((3, 3)), charge=1, multiplicity=2)
     assert a.atomic_numbers == (8, 1, 1)
     assert a.charge == 1
     assert a.symbols == ("O", "H", "H")
@@ -894,9 +881,7 @@ def test_us9_invalid_constructions_are_invalid_permutation(o2w, w2o):
     ],
 )
 def test_us9_from_mapping_faults(o2w):
-    assert (
-        _perm_code(lambda: IndexPermutation.from_mapping(o2w)) == "INVALID_PERMUTATION"
-    )
+    assert _perm_code(lambda: IndexPermutation.from_mapping(o2w)) == "INVALID_PERMUTATION"
 
 
 @pytest.mark.parametrize("bad", [None, 3, "ab", [(0, 0)], np.array(1), np.arange(3)])
@@ -919,9 +904,7 @@ def test_us9_step_zero_type_faults_and_misspelt_keyword():
 
 
 def test_us9_numpy_integer_scalars_are_normalised_to_int():
-    p = IndexPermutation.from_mapping(
-        {np.int64(0): np.int32(1), np.int8(1): np.uint8(0)}
-    )
+    p = IndexPermutation.from_mapping({np.int64(0): np.int32(1), np.int8(1): np.uint8(0)})
     assert all(type(k) is int and type(v) is int for k, v in p.orig_to_work.items())
     assert all(type(k) is int and type(v) is int for k, v in p.work_to_orig.items())
     assert p == IndexPermutation.from_mapping({0: 1, 1: 0})
@@ -972,9 +955,9 @@ def test_us7_empty_focus_is_the_identity(focus):
 def test_us7_full_focus_and_numpy_inputs():
     p = IndexPermutation.from_front_focus(np.int64(3), np.array([2, 0, 1]))
     assert dict(p.work_to_orig) == {0: 2, 1: 0, 2: 1}
-    assert IndexPermutation.from_front_focus(
-        3, range(3)
-    ) == IndexPermutation.from_mapping({0: 0, 1: 1, 2: 2})
+    assert IndexPermutation.from_front_focus(3, range(3)) == IndexPermutation.from_mapping(
+        {0: 0, 1: 1, 2: 2}
+    )
 
 
 @pytest.mark.parametrize(
@@ -1067,9 +1050,7 @@ def test_us8_round_trip_is_bitwise(asset):
     perms = [
         IndexPermutation.from_front_focus(n, [n - 1, 0]),
         IndexPermutation.from_front_focus(n, []),
-        _random_perm(n)
-        if n == 12
-        else IndexPermutation.from_mapping({0: 2, 1: 0, 2: 1}),
+        _random_perm(n) if n == 12 else IndexPermutation.from_mapping({0: 2, 1: 0, 2: 1}),
     ]
     for p in perms:
         forward = p.apply(asset)
@@ -1328,9 +1309,7 @@ FAULTS = [
     [f[1:] for f in FAULTS],
     ids=[f[0] for f in FAULTS],
 )
-def test_us10_every_fault_has_its_code_line_prefix_and_atom_index(
-    text, code, line, atoms
-):
+def test_us10_every_fault_has_its_code_line_prefix_and_atom_index(text, code, line, atoms):
     for reader in (read_xyz, read_xyz_trajectory):
         with pytest.raises(ChemKitError) as ei:
             reader(text)
@@ -1354,15 +1333,11 @@ def test_us10_read_xyz_rejects_two_frames_and_names_the_trajectory_reader():
     assert p.error_code == "XYZ_PARSE_ERROR"
     assert p.message.startswith("line 7: ")
     assert "read_xyz_trajectory" in p.message
-    assert _xyz_fault("1\n\nH 0 0 0\n2\n\nH 0 0 0\nH 0 0 1\n").message.startswith(
-        "line 4: "
-    )
+    assert _xyz_fault("1\n\nH 0 0 0\n2\n\nH 0 0 0\nH 0 0 1\n").message.startswith("line 4: ")
 
 
 def test_us10_charge_and_multiplicity_are_read_only_before_the_title():
-    a = read_xyz(
-        "1\ncharge=1 multiplicity=2 title=x charge=9 multiplicity=0\nH 0 0 0\n"
-    )
+    a = read_xyz("1\ncharge=1 multiplicity=2 title=x charge=9 multiplicity=0\nH 0 0 0\n")
     assert (a.charge, a.multiplicity) == (1, 2)
     assert dict(a.provenance) == {"title": "x charge=9 multiplicity=0"}
     b = read_xyz("1\ntitle=charge=5 multiplicity=7\nH 0 0 0\n")
@@ -1386,9 +1361,7 @@ def test_us10_provenance_markers_follow_the_missing_tokens():
     only_mult = read_xyz("1\nmultiplicity=3\nH 0 0 0\n")
     assert (only_mult.charge, only_mult.multiplicity) == (0, 3)
     assert only_mult.provenance["xyz_charge_source"] == "default"
-    both = read_xyz(
-        "1\nmultiplicity=3 charge=+1\nH 0 0 0\n"
-    )  # not the writer's exact form
+    both = read_xyz("1\nmultiplicity=3 charge=+1\nH 0 0 0\n")  # not the writer's exact form
     assert (both.charge, both.multiplicity) == (1, 3)
     assert dict(both.provenance) == {"xyz_comment": "multiplicity=3 charge=+1"}
 
@@ -1550,9 +1523,7 @@ def test_us11_write_read_write_is_byte_identical(name):
     assert second == first
     assert write_xyz(read_xyz(second)) == first
     for d in (0, 3, 10, 12, 15):
-        assert write_xyz(read_xyz(write_xyz(a, decimals=d)), decimals=d) == write_xyz(
-            a, decimals=d
-        )
+        assert write_xyz(read_xyz(write_xyz(a, decimals=d)), decimals=d) == write_xyz(a, decimals=d)
 
 
 @pytest.mark.parametrize("name", XYZ_ASSETS)
@@ -1609,24 +1580,18 @@ def test_us11_unwritable_titles_raise_xyz_write_error(title):
 
 def test_us11_printable_whitespace_is_only_the_ascii_space():
     # the writer's title rule relies on this: reading trims trailing whitespace of every kind
-    offenders = [
-        c for c in map(chr, range(0x110000)) if c.isprintable() and c.isspace()
-    ]
+    offenders = [c for c in map(chr, range(0x110000)) if c.isprintable() and c.isspace()]
     assert offenders == [" "]
 
 
-@pytest.mark.parametrize(
-    "decimals", [True, False, -1, 18, 100, 1.5, 10.0, "10", None, (10,)]
-)
+@pytest.mark.parametrize("decimals", [True, False, -1, 18, 100, 1.5, 10.0, "10", None, (10,)])
 def test_us11_bad_decimals_raise_xyz_write_error(decimals):
     with pytest.raises(ChemKitError) as ei:
         write_xyz(_water(), decimals=decimals)
     assert ei.value.payload.error_code == "XYZ_WRITE_ERROR"
 
 
-@pytest.mark.parametrize(
-    "bad", [None, "3\n\nH 0 0 0", {"symbols": ["H"]}, np.zeros((1, 3))]
-)
+@pytest.mark.parametrize("bad", [None, "3\n\nH 0 0 0", {"symbols": ["H"]}, np.zeros((1, 3))])
 def test_us11_a_non_asset_raises_xyz_write_error(bad):
     with pytest.raises(ChemKitError) as ei:
         write_xyz(bad)
@@ -1647,9 +1612,7 @@ def test_us11_writes_a_utf8_file_atomically_and_returns_the_text(tmp_path):
     assert f.read_bytes() == text.encode("utf-8")
     assert b"\r" not in f.read_bytes()
     assert read_xyz(f) == read_xyz(text)
-    assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "out.xyz"
-    ]  # no temp file left
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["out.xyz"]  # no temp file left
     assert write_xyz(a, str(tmp_path / "second.xyz")) == text
     assert write_xyz(a, decimals=4, path=tmp_path / "third.xyz").startswith("3\n")
 
@@ -1689,9 +1652,7 @@ def test_us11_random_assets_and_titles_always_read_back():
         n = int(rng.integers(1, 9))
         coords = rng.normal(0, 10.0 ** int(rng.integers(-12, 3)), size=(n, 3))
         coords[rng.random((n, 3)) < 0.2] *= -1e-3
-        title = "".join(
-            rng.choice(chars, size=int(rng.integers(0, 14))).tolist()
-        ).strip()
+        title = "".join(rng.choice(chars, size=int(rng.integers(0, 14))).tolist()).strip()
         a = ChemicalAsset.from_symbols(
             ["C"] * n,
             coords,
@@ -1792,14 +1753,10 @@ def test_r12_import_time_and_thousand_frame_read_time(record_property, tmp_path)
     ]
     assert cumulative
     record_property("import_eta_chemkit_ms", round(cumulative[-1] / 1000, 1))
-    print(
-        f"import eta_chemkit: {cumulative[-1] / 1000:.1f} ms (cumulative, incl. pydantic, numpy)"
-    )
+    print(f"import eta_chemkit: {cumulative[-1] / 1000:.1f} ms (cumulative, incl. pydantic, numpy)")
 
     rng = np.random.default_rng(1)
-    frame = ChemicalAsset.from_symbols(
-        ["C"] * 100, rng.uniform(-9, 9, size=(100, 3)), charge=0
-    )
+    frame = ChemicalAsset.from_symbols(["C"] * 100, rng.uniform(-9, 9, size=(100, 3)), charge=0)
     text = write_xyz(frame) * 1000
     start = time.perf_counter()
     frames = read_xyz_trajectory(text)

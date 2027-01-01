@@ -65,9 +65,7 @@ def _is_seq(value: Any) -> bool:
     """A real sequence: a list, tuple or numpy array of ndim >= 1, never a ``str`` or ``bytes``."""
     if isinstance(value, np.ndarray):
         return value.ndim >= 1
-    return isinstance(value, Sequence) and not isinstance(
-        value, str | bytes | bytearray
-    )
+    return isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray)
 
 
 def _as_int(value: Any) -> int | None:
@@ -90,9 +88,7 @@ def _as_float(value: Any) -> float:
 def _real(value: Any) -> float:
     """A real number (no ``bool``, no string) as a Python float, else a step-0 ``ValueError``."""
     if isinstance(value, bool | np.bool_) or not isinstance(value, Real):
-        raise ValueError(
-            f"coordinates must be real numbers, got {type(value).__name__}"
-        )
+        raise ValueError(f"coordinates must be real numbers, got {type(value).__name__}")
     return _as_float(value)
 
 
@@ -107,9 +103,7 @@ def _read_coords(raw: Any) -> tuple[int, tuple[tuple[float, float, float], ...] 
             raise ValueError("coords must be a sequence of (x, y, z) rows")
         if raw.dtype.kind in "iuf":
             ok = raw.ndim == 2 and raw.shape[1] == 3
-            rows = (
-                tuple(tuple(r) for r in raw.astype(np.float64).tolist()) if ok else None
-            )
+            rows = tuple(tuple(r) for r in raw.astype(np.float64).tolist()) if ok else None
             return raw.shape[0], rows  # type: ignore[return-value]
         raw = raw.tolist()
     if not _is_seq(raw):
@@ -130,9 +124,7 @@ def _read_coords(raw: Any) -> tuple[int, tuple[tuple[float, float, float], ...] 
                 shape_ok = False
             rows_out.append(tuple(values))
         else:
-            _real(
-                row
-            )  # a string, bool or None row is a type fault; a bare number a shape fault
+            _real(row)  # a string, bool or None row is a type fault; a bare number a shape fault
             shape_ok = False
     return len(raw), (tuple(rows_out) if shape_ok else None)  # type: ignore[return-value]
 
@@ -163,9 +155,7 @@ def _bond_fields(item: Any) -> tuple[int, int, float]:
             f"bond indices must be integers (bool is not): {(i, j)!r}",
         )
     if isinstance(order, bool | np.bool_) or not isinstance(order, Real):
-        raise _fail(
-            ErrorCode.INVALID_BOND, f"bond order must be a real number: {order!r}"
-        )
+        raise _fail(ErrorCode.INVALID_BOND, f"bond order must be a real number: {order!r}")
     value = _as_float(order)
     if not math.isfinite(value) or value <= 0:
         raise _fail(
@@ -196,9 +186,7 @@ class Bond(FrozenModel):
             raise ValueError("a bond needs i and j")
         i, j, order = _bond_fields(data)
         if not 0 <= i < j:
-            raise _fail(
-                ErrorCode.INVALID_BOND, f"a bond needs 0 <= i < j, got i={i}, j={j}"
-            )
+            raise _fail(ErrorCode.INVALID_BOND, f"a bond needs 0 <= i < j, got i={i}, j={j}")
         return {"i": i, "j": j, "order": order}
 
 
@@ -279,9 +267,7 @@ class ChemicalAsset(FrozenModel):
         if raw_charges is not None:
             lengths["formal_charges"] = len(raw_charges)
         if len(set(lengths.values())) > 1:
-            raise _fail(
-                ErrorCode.LENGTH_MISMATCH, f"per-atom lengths disagree: {lengths}"
-            )
+            raise _fail(ErrorCode.LENGTH_MISMATCH, f"per-atom lengths disagree: {lengths}")
 
         # Step 3: INVALID_ELEMENT
         for idx, (sym, z) in enumerate(zip(symbols, numbers, strict=True)):
@@ -305,9 +291,7 @@ class ChemicalAsset(FrozenModel):
 
         # Step 4: SYMBOL_NUMBER_MISMATCH
         mismatched = [
-            i
-            for i, (s, z) in enumerate(zip(symbols, numbers, strict=True))
-            if symbol_to_z(s) != z
+            i for i, (s, z) in enumerate(zip(symbols, numbers, strict=True)) if symbol_to_z(s) != z
         ]
         if mismatched:
             first = mismatched[0]
@@ -319,9 +303,7 @@ class ChemicalAsset(FrozenModel):
             )
 
         # Step 5: NON_FINITE_COORDINATE
-        bad = [
-            i for i, row in enumerate(rows) if not all(math.isfinite(v) for v in row)
-        ]
+        bad = [i for i, row in enumerate(rows) if not all(math.isfinite(v) for v in row)]
         if bad:
             raise _fail(
                 ErrorCode.NON_FINITE_COORDINATE,
@@ -366,9 +348,7 @@ class ChemicalAsset(FrozenModel):
                     expected=f"0 <= i < j < {n}",
                 )
             if (i, j) in parsed:
-                raise _fail(
-                    ErrorCode.INVALID_BOND, f"duplicate bond ({i}, {j})", indices=(i, j)
-                )
+                raise _fail(ErrorCode.INVALID_BOND, f"duplicate bond ({i}, {j})", indices=(i, j))
             parsed[(i, j)] = order
         bonds = tuple(Bond(i=i, j=j, order=o) for (i, j), o in sorted(parsed.items()))
 
@@ -420,9 +400,7 @@ class ChemicalAsset(FrozenModel):
         }
 
     @model_serializer(mode="wrap")
-    def _omit_absent_formal_charges(
-        self, handler: SerializerFunctionWrapHandler
-    ) -> dict[str, Any]:
+    def _omit_absent_formal_charges(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         """Leave ``formal_charges`` out of a dump only when it is ``None`` (v0.5.0 bytes, R8).
 
         A wrap-mode ``model_serializer`` (documented in pydantic 2.6) rather than
@@ -454,7 +432,6 @@ class ChemicalAsset(FrozenModel):
         if not _is_seq(symbols):
             return cls(symbols=symbols, atomic_numbers=(), coords=coords, **kw)
         numbers = tuple(
-            symbol_to_z(s) if isinstance(s, str) and s in SYMBOLS else 0
-            for s in symbols
+            symbol_to_z(s) if isinstance(s, str) and s in SYMBOLS else 0 for s in symbols
         )
         return cls(symbols=tuple(symbols), atomic_numbers=numbers, coords=coords, **kw)

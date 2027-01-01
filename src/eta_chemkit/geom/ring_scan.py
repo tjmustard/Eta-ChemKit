@@ -132,9 +132,7 @@ class ScanFrame(FrozenModel):
 
 
 def _input_error(message: str, **fields: Any) -> ChemKitError:
-    return ChemKitError(
-        error_code=ErrorCode.INVALID_GEOMETRY_INPUT, message=message, **fields
-    )
+    return ChemKitError(error_code=ErrorCode.INVALID_GEOMETRY_INPUT, message=message, **fields)
 
 
 def _atoms(
@@ -158,12 +156,8 @@ def _check_targets(
     kind: str, targets: object, mode: object, strain_tolerance: object
 ) -> tuple[list[float], str, float]:
     """Step 4: targets, then ``mode``, then ``strain_tolerance`` (all ``INVALID_GEOMETRY_INPUT``)."""
-    if isinstance(targets, (str, bytes)) or not isinstance(
-        targets, (Sequence, np.ndarray)
-    ):
-        raise _input_error(
-            f"targets: needs a sequence of numbers, got {type(targets).__name__}"
-        )
+    if isinstance(targets, (str, bytes)) or not isinstance(targets, (Sequence, np.ndarray)):
+        raise _input_error(f"targets: needs a sequence of numbers, got {type(targets).__name__}")
     items = list(targets)
     if not items:
         raise _input_error("targets: needs at least one value")
@@ -191,9 +185,7 @@ def _check_targets(
 # ---- builders ------------------------------------------------------------------------------
 
 
-def _degenerate(
-    message: str, atoms: Sequence[int], measured: float | None = None
-) -> ChemKitError:
+def _degenerate(message: str, atoms: Sequence[int], measured: float | None = None) -> ChemKitError:
     return ChemKitError(
         error_code=ErrorCode.DEGENERATE_GEOMETRY,
         message=message,
@@ -239,9 +231,7 @@ class _Placement:
             if c is not None and c not in seen:
                 seen.add(c)
                 yield c
-        for c in sorted(
-            (v for v in self.adj[parent] if v in self.row_of), key=self.row_of.get
-        ):  # type: ignore[arg-type]
+        for c in sorted((v for v in self.adj[parent] if v in self.row_of), key=self.row_of.get):  # type: ignore[arg-type]
             if c not in seen:
                 seen.add(c)
                 yield c
@@ -347,9 +337,7 @@ def _finish_builder(
 ) -> ScanZMatrix:
     """Rows in work numbering; ``cut_bonds`` are the edges of ``G`` that no row holds."""
     w = permutation.orig_to_work
-    held = {
-        (min(a, p[0]), max(a, p[0])) for a, p in place.refs.items() if p[0] is not None
-    }
+    held = {(min(a, p[0]), max(a, p[0])) for a, p in place.refs.items() if p[0] is not None}
     unheld = sorted(e for e in graph.edges if e not in held)
 
     def conv(v: int | None) -> int | None:
@@ -432,9 +420,7 @@ def build_focused_zmatrix(
                     (angle_ref, bond_ref),
                     arm,
                 )
-            angle = _angle_deg(
-                xyz[atom] - xyz[bond_ref], xyz[angle_ref] - xyz[bond_ref]
-            )
+            angle = _angle_deg(xyz[atom] - xyz[bond_ref], xyz[angle_ref] - xyz[bond_ref])
             if m == 2:
                 place.add(atom, (bond_ref, angle_ref, None), (length, angle, None))
                 continue
@@ -446,9 +432,7 @@ def build_focused_zmatrix(
                     (dihedral_ref, angle_ref, bond_ref),
                 )
             dihedral = _dihedral_deg(a, b, c, xyz[atom])
-            place.add(
-                atom, (bond_ref, angle_ref, dihedral_ref), (length, angle, dihedral)
-            )
+            place.add(atom, (bond_ref, angle_ref, dihedral_ref), (length, angle, dihedral))
         cuts = forest_cut(graph, chosen)
         place.fill(chosen, _tree(graph, cuts))
     permutation = IndexPermutation.from_front_focus(n, chosen)
@@ -484,32 +468,24 @@ def build_double_ended_zmatrix(
         def arm(a: int, b: int) -> float:
             length = place.dist(a, b)
             if length < MIN_ARM_LENGTH:
-                raise _degenerate(
-                    f"atoms {a} and {b} are {length:.3g} A apart", (a, b), length
-                )
+                raise _degenerate(f"atoms {a} and {b} are {length:.3g} A apart", (a, b), length)
             return length
 
         place.add(j, (None, None, None), (None, None, None))
         place.add(k, (j, None, None), (arm(k, j), None, None))
         angle_i = _angle_deg(xyz[i] - xyz[j], xyz[k] - xyz[j])
         place.add(i, (j, k, None), (arm(i, j), angle_i, None))
-        dihedral = measure_dihedral(
-            asset, i, j, k, l
-        )  # raises DEGENERATE_GEOMETRY itself
+        dihedral = measure_dihedral(asset, i, j, k, l)  # raises DEGENERATE_GEOMETRY itself
         angle_l = _angle_deg(xyz[l] - xyz[k], xyz[j] - xyz[k])
         place.add(l, (k, j, i), (arm(l, k), angle_l, dihedral))
         roots = (j, k, i, l)
-        cuts = forest_cut(
-            graph, (i, j, k, l)
-        )  # chain pairs (i,j), (j,k), (k,l): the root rows
+        cuts = forest_cut(graph, (i, j, k, l))  # chain pairs (i,j), (j,k), (k,l): the root rows
         place.fill(roots, _tree(graph, cuts))
     mapping = {j: 0, k: 1, i: 2, l: 3}
     rest = [v for v in range(n) if v not in mapping]
     mapping.update({v: 4 + r for r, v in enumerate(rest)})
     permutation = IndexPermutation.from_mapping(mapping)
-    return _finish_builder(
-        place, permutation, graph, focus=(i, j, k, l), kind="double_ended"
-    )
+    return _finish_builder(place, permutation, graph, focus=(i, j, k, l), kind="double_ended")
 
 
 # ---- scans ---------------------------------------------------------------------------------
@@ -529,9 +505,7 @@ def _unit(v: np.ndarray) -> np.ndarray:
 def _rotation(axis: np.ndarray, angle_deg: float) -> np.ndarray:
     theta = math.radians(angle_deg)
     s, c = math.sin(theta), math.cos(theta)
-    k = np.array(
-        [[0.0, -axis[2], axis[1]], [axis[2], 0.0, -axis[0]], [-axis[1], axis[0], 0.0]]
-    )
+    k = np.array([[0.0, -axis[2], axis[1]], [axis[2], 0.0, -axis[0]], [-axis[1], axis[0], 0.0]])
     return np.eye(3) + s * k + (1.0 - c) * (k @ k)
 
 
@@ -608,9 +582,7 @@ def _scan(
     if kind == "bond":
         current = measure_distance(asset, *scan)
         if current < MIN_ARM_LENGTH:
-            raise _degenerate(
-                f"bond atoms {scan} are {current:.3g} A apart", scan, current
-            )
+            raise _degenerate(f"bond atoms {scan} are {current:.3g} A apart", scan, current)
     elif kind == "angle":
         current = measure_angle(asset, *scan)
         if not 1.0 <= current <= 179.0:
@@ -647,9 +619,7 @@ def _scan(
         frames: list[ScanFrame] = []
         for target in values:
             delta = _wrap(target - current) if kind == "dihedral" else target - current
-            shift_a, shift_b = (
-                (-delta / 2.0, delta / 2.0) if move == "double" else (0.0, delta)
-            )
+            shift_a, shift_b = (-delta / 2.0, delta / 2.0) if move == "double" else (0.0, delta)
             x = x0.copy()
             for index, amount in ((side_a, shift_a), (side_b, shift_b)):
                 if amount == 0.0 or index.size == 0:
@@ -665,14 +635,10 @@ def _scan(
             for (a, b), _tier in cuts:
                 dist = _scaled_norm(x[a] - x[b])
                 closures.append(
-                    RingClosure(
-                        bond=Bond(i=a, j=b), distance=dist, delta=dist - base[(a, b)]
-                    )
+                    RingClosure(bond=Bond(i=a, j=b), distance=dist, delta=dist - base[(a, b)])
                 )
             lead = None
-            for (
-                c
-            ) in closures:  # largest |delta|; ties keep the first, the smallest (a, b)
+            for c in closures:  # largest |delta|; ties keep the first, the smallest (a, b)
                 if lead is None or abs(c.delta) > abs(lead.delta):
                     lead = c
             frames.append(
@@ -711,9 +677,7 @@ def scan_bond(
     ``protected_bonds``, the other arguments, ``MISSING_ELEMENT_DATA``, degeneracy,
     ``NO_CUTTABLE_BOND``, ``INVALID_SCAN_DEFINITION``.
     """
-    return _scan(
-        "bond", asset, atoms, targets, mode, bonds, protected_bonds, strain_tolerance
-    )
+    return _scan("bond", asset, atoms, targets, mode, bonds, protected_bonds, strain_tolerance)
 
 
 def scan_angle(
@@ -734,9 +698,7 @@ def scan_angle(
     raises ``DEGENERATE_GEOMETRY``. Everything else is as ``scan_bond``: input numbering, ring
     closures per cut, no relaxation of the seam.
     """
-    return _scan(
-        "angle", asset, atoms, targets, mode, bonds, protected_bonds, strain_tolerance
-    )
+    return _scan("angle", asset, atoms, targets, mode, bonds, protected_bonds, strain_tolerance)
 
 
 def scan_dihedral(

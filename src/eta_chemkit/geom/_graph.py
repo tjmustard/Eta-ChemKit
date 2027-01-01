@@ -117,9 +117,7 @@ def _fmt(edges: Iterable[Edge]) -> str:
     return ", ".join(f"({i}, {j})" for i, j in listed) if listed else "none"
 
 
-def _no_cut(
-    message: str, protected: Iterable[Edge], excluded: Iterable[Edge]
-) -> ChemKitError:
+def _no_cut(message: str, protected: Iterable[Edge], excluded: Iterable[Edge]) -> ChemKitError:
     protected, excluded = sorted(set(protected)), sorted(set(excluded) - set(protected))
     atoms = sorted({v for e in (*protected, *excluded) for v in e})
     return ChemKitError(
@@ -141,18 +139,13 @@ def _pair(item: object, n: int, *, name: str) -> Edge:
         i: object = item.i
         j: object = item.j
     elif (
-        isinstance(item, (list, tuple))
-        or (isinstance(item, np.ndarray) and item.ndim == 1)
+        isinstance(item, (list, tuple)) or (isinstance(item, np.ndarray) and item.ndim == 1)
     ) and len(item) == 2:
         i, j = item[0], item[1]
     else:
-        raise _bond_error(
-            f"{name}: a pair is a Bond or a sequence of two integers, got {item!r}"
-        )
+        raise _bond_error(f"{name}: a pair is a Bond or a sequence of two integers, got {item!r}")
     if not (_is_int(i) and _is_int(j)):
-        raise _bond_error(
-            f"{name}: pair indices must be integers (bool is not): {item!r}"
-        )
+        raise _bond_error(f"{name}: pair indices must be integers (bool is not): {item!r}")
     a, b = int(i), int(j)  # type: ignore[call-overload]
     if a == b:
         raise _bond_error(f"{name}: a pair joins two different atoms, got ({a}, {b})")
@@ -170,9 +163,7 @@ def normalise_pairs(pairs: object, n: int, *, name: str) -> tuple[Edge, ...]:
     ``INVALID_BOND``; an index outside ``0..n-1`` raises ``INVALID_ATOM_INDEX``.
     """
     if isinstance(pairs, (str, bytes, Mapping)) or not isinstance(pairs, Iterable):
-        raise _bond_error(
-            f"{name}: needs a sequence of atom pairs, got {type(pairs).__name__}"
-        )
+        raise _bond_error(f"{name}: needs a sequence of atom pairs, got {type(pairs).__name__}")
     return tuple(sorted({_pair(item, n, name=name) for item in pairs}))
 
 
@@ -266,9 +257,7 @@ def blocks(n: int, edges: Iterable[Edge]) -> tuple[frozenset[Edge], ...]:
             continue
         disc[root] = low[root] = clock
         clock += 1
-        stack: list[tuple[int, int, int]] = [
-            (root, -1, 0)
-        ]  # vertex, parent, next neighbour slot
+        stack: list[tuple[int, int, int]] = [(root, -1, 0)]  # vertex, parent, next neighbour slot
         while stack:
             v, parent, slot = stack[-1]
             row = adj[v]
@@ -377,15 +366,10 @@ def _path_blocks(
         chain.append(node)
         node = parent[node]
     chain.reverse()  # a, block, vertex, block, ..., b
-    return [
-        (parts[chain[k] - n], chain[k - 1], chain[k + 1])
-        for k in range(1, len(chain), 2)
-    ]
+    return [(parts[chain[k] - n], chain[k - 1], chain[k + 1]) for k in range(1, len(chain), 2)]
 
 
-def _path_block_edges(
-    n: int, edges: Iterable[Edge], a: int, b: int
-) -> frozenset[Edge] | None:
+def _path_block_edges(n: int, edges: Iterable[Edge], a: int, b: int) -> frozenset[Edge] | None:
     """Edges of the blocks on the block-cut-tree path from ``a`` to ``b``; ``None`` if apart."""
     path = _path_blocks(n, edges, a, b)
     if path is None:
@@ -425,9 +409,7 @@ def stereocentres(graph: BondGraph, atomic_numbers: Sequence[int]) -> frozenset[
     return frozenset(
         v
         for v in range(n)
-        if z[v] not in METAL_Z
-        and len(adj[v]) == 4
-        and len({colour[w] for w in adj[v]}) == 4
+        if z[v] not in METAL_Z and len(adj[v]) == 4 and len({colour[w] for w in adj[v]}) == 4
     )
 
 
@@ -437,9 +419,7 @@ def stereocentres(graph: BondGraph, atomic_numbers: Sequence[int]) -> frozenset[
 class _Ranking:
     """The shared cut key. Tiers and distances are computed on first use, from ``G`` only."""
 
-    def __init__(
-        self, graph: BondGraph, targets: Sequence[int], pivot: Edge | None = None
-    ) -> None:
+    def __init__(self, graph: BondGraph, targets: Sequence[int], pivot: Edge | None = None) -> None:
         self._graph = graph
         self._targets = tuple(targets)
         self._tset = frozenset(targets)
@@ -454,9 +434,7 @@ class _Ranking:
         edges = g.edges | {self._pivot} if self._pivot is not None else g.edges
         self._hop = hop_distance(g.n, edges, self._targets)
         if len(g.atomic_numbers) == g.n:
-            self._metal = frozenset(
-                v for v, z in enumerate(g.atomic_numbers) if z in METAL_Z
-            )
+            self._metal = frozenset(v for v, z in enumerate(g.atomic_numbers) if z in METAL_Z)
             self._stereo = stereocentres(g, g.atomic_numbers)
         self._ready = True
 
@@ -464,9 +442,7 @@ class _Ranking:
         if not self._ready:
             self._prepare()
         i, j = edge
-        return 2 * (i in self._metal or j in self._metal) + (
-            i in self._stereo or j in self._stereo
-        )
+        return 2 * (i in self._metal or j in self._metal) + (i in self._stereo or j in self._stereo)
 
     def key(self, edge: Edge) -> tuple[int, int, int, int, int]:
         if not self._ready:
@@ -536,9 +512,7 @@ def _fewest_cuts(
     if path is None:
         return [], frozenset()
     path_edges = frozenset(e for blk, _, _ in path for e in blk)
-    usable = frozenset(
-        e for e in path_edges if e not in graph.protected and e not in excluded
-    )
+    usable = frozenset(e for e in path_edges if e not in graph.protected and e not in excluded)
     best: list[tuple[Edge, int]] | None = None
     best_rank: tuple[int, list[tuple[int, int, int, int, int]]] | None = None
     for blk, entry, exit_ in path:
@@ -651,9 +625,7 @@ def forest_cut(graph: BondGraph, roots: Sequence[int]) -> tuple[tuple[Edge, int]
         ring_edges = working - bridges(graph.n, working)
         if not ring_edges:
             break
-        usable = [
-            e for e in ring_edges if e not in graph.protected and e not in excluded
-        ]
+        usable = [e for e in ring_edges if e not in graph.protected and e not in excluded]
         if not usable:
             raise _no_cut(
                 "a cycle remains whose every bond is protected or joins adjacent focus atoms",
@@ -748,6 +720,4 @@ def scan_sides(
                 ),
                 offending_atom_indices=(atom,),
             )
-    return ScanSides(
-        cuts=tuple(sorted(kept)), side_a=side_a, side_b=side_b, fixed=fixed
-    )
+    return ScanSides(cuts=tuple(sorted(kept)), side_a=side_a, side_b=side_b, fixed=fixed)

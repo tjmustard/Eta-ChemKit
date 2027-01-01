@@ -91,9 +91,7 @@ def _zfail(
 
 
 def _is_int(value: object) -> bool:
-    return isinstance(value, (int, np.integer)) and not isinstance(
-        value, (bool, np.bool_)
-    )
+    return isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_))
 
 
 def _is_real(value: object) -> bool:
@@ -139,27 +137,21 @@ class ZMatrixRow(FrozenModel):
         if not _is_int(raw_idx) or int(raw_idx) < 0:
             raise fail("atom_idx", f"must be a non-negative integer, got {raw_idx!r}")
         if not isinstance(data["symbol"], str):
-            raise fail(
-                "symbol", f"must be a string, got {type(data['symbol']).__name__}"
-            )
+            raise fail("symbol", f"must be a string, got {type(data['symbol']).__name__}")
         out: dict[str, Any] = {"atom_idx": int(raw_idx), "symbol": data["symbol"]}
 
         for name in _REF_FIELDS:
             ref = data.get(name)
             if ref is not None:
                 if not _is_int(ref) or int(ref) < 0:
-                    raise fail(
-                        name, f"must be a non-negative integer or None, got {ref!r}"
-                    )
+                    raise fail(name, f"must be a non-negative integer or None, got {ref!r}")
                 ref = int(ref)
             out[name] = ref
         for name in ("bond_len", "angle_deg", "dihedral_deg"):
             val = data.get(name)
             if val is not None:
                 if not _is_real(val):
-                    raise fail(
-                        name, f"must be a real number or None, got {type(val).__name__}"
-                    )
+                    raise fail(name, f"must be a real number or None, got {type(val).__name__}")
                 try:
                     val = float(val)
                 except OverflowError:
@@ -191,9 +183,7 @@ class ZMatrixRow(FrozenModel):
             )
         refs = [out[name] for name in _REF_FIELDS if out[name] is not None]
         if len(set(refs)) != len(refs):
-            raise fail(
-                "bond_ref", f"references must be distinct from each other, got {refs}"
-            )
+            raise fail("bond_ref", f"references must be distinct from each other, got {refs}")
         if out["atom_idx"] in refs:
             raise fail("bond_ref", "a reference must differ from atom_idx")
         return out
@@ -215,9 +205,7 @@ def _bend_sine(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> float:
     u, v = _unit_arm(a - b), _unit_arm(c - b)
     if u is None or v is None:
         return 0.0
-    return float(
-        np.linalg.norm(np.cross(u, v)) / (np.linalg.norm(u) * np.linalg.norm(v))
-    )
+    return float(np.linalg.norm(np.cross(u, v)) / (np.linalg.norm(u) * np.linalg.norm(v)))
 
 
 def _frame_defined(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> bool:
@@ -230,9 +218,7 @@ def _angle_deg(u: np.ndarray, v: np.ndarray) -> float:
     su, sv = _unit_arm(u), _unit_arm(v)
     if su is None or sv is None:
         return 0.0
-    return float(
-        np.degrees(np.arctan2(float(np.linalg.norm(np.cross(su, sv))), float(su @ sv)))
-    )
+    return float(np.degrees(np.arctan2(float(np.linalg.norm(np.cross(su, sv))), float(su @ sv))))
 
 
 def _dihedral_deg(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> float:
@@ -276,9 +262,7 @@ def _place(
     m = np.cross(n, bc_hat)
     cos_t, sin_t = _trig(angle)
     phi = math.radians(dihedral)
-    return c + length * (
-        -cos_t * bc_hat + sin_t * (math.cos(phi) * m + math.sin(phi) * n)
-    )
+    return c + length * (-cos_t * bc_hat + sin_t * (math.cos(phi) * m + math.sin(phi) * n))
 
 
 def _trig(angle_deg: float) -> tuple[float, float]:
@@ -294,9 +278,7 @@ def _trig(angle_deg: float) -> tuple[float, float]:
 # ---- writer ------------------------------------------------------------------------------
 
 
-def xyz_to_zmatrix(
-    asset: ChemicalAsset, order: Sequence[int] | None = None
-) -> list[ZMatrixRow]:
+def xyz_to_zmatrix(asset: ChemicalAsset, order: Sequence[int] | None = None) -> list[ZMatrixRow]:
     """The Z-matrix of ``asset``, one row per atom in ``order`` (default ``0..n-1``).
 
     ``order`` must be a permutation of ``0..n-1``. The references follow the module docstring.
@@ -324,9 +306,7 @@ def xyz_to_zmatrix(
                 rows.append(ZMatrixRow(atom_idx=atom, symbol=symbol))
                 continue
             earlier = chosen[:r]
-            bond = min(
-                earlier, key=lambda p: dist(atom, p)
-            )  # first minimum: the earliest row
+            bond = min(earlier, key=lambda p: dist(atom, p))  # first minimum: the earliest row
             if r == 1:
                 rows.append(
                     ZMatrixRow(
@@ -351,9 +331,7 @@ def xyz_to_zmatrix(
                 a, b, c = xyz[dihedral_ref], xyz[angle_ref], xyz[bond]
                 row["dihedral_ref"] = dihedral_ref
                 row["dihedral_deg"] = (
-                    _dihedral_deg(a, b, c, xyz[atom])
-                    if _frame_defined(a, b, c)
-                    else 0.0
+                    _dihedral_deg(a, b, c, xyz[atom]) if _frame_defined(a, b, c) else 0.0
                 )
             rows.append(ZMatrixRow(**row))
     return rows
@@ -389,9 +367,7 @@ def _pick_dihedral_ref(xyz, earlier, bond, angle_ref, dist) -> int:
 def _check_rows(rows: object) -> tuple[ZMatrixRow, ...]:
     """The cross-row faults of item 6, in the documented order."""
     if isinstance(rows, (str, bytes)) or not isinstance(rows, Sequence):
-        raise _zfail(
-            f"rows must be a sequence of ZMatrixRow, got {type(rows).__name__}"
-        )
+        raise _zfail(f"rows must be a sequence of ZMatrixRow, got {type(rows).__name__}")
     if len(rows) == 0:
         raise _zfail("a Z-matrix needs at least one row")
     for pos, row in enumerate(rows):
@@ -404,9 +380,7 @@ def _check_rows(rows: object) -> tuple[ZMatrixRow, ...]:
         raise _zfail(f"rows: atom_idx values must be exactly 0..{n - 1}, got {idx}")
     seen: set[int] = set()
     for pos, row in enumerate(items):
-        refs = [
-            getattr(row, name) for name in _REF_FIELDS if getattr(row, name) is not None
-        ]
+        refs = [getattr(row, name) for name in _REF_FIELDS if getattr(row, name) is not None]
         if len(refs) != min(pos, 3):
             raise _zfail(
                 f"row {pos}: atom {row.atom_idx} has {len(refs)} references, needs {min(pos, 3)}",
@@ -459,6 +433,4 @@ def zmatrix_to_xyz(
     for row in items:
         symbols[row.atom_idx] = row.symbol
     coords = tuple((float(x), float(y), float(z)) for x, y, z in pos)
-    return ChemicalAsset.from_symbols(
-        symbols, coords, charge=charge, multiplicity=multiplicity
-    )
+    return ChemicalAsset.from_symbols(symbols, coords, charge=charge, multiplicity=multiplicity)

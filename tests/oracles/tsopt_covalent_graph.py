@@ -35,9 +35,7 @@ def _positions(symbols: Sequence[str], x: object, name: str) -> NDArray[np.float
     if arr.shape == (3 * n,):
         arr = arr.reshape(n, 3)
     elif arr.shape != (n, 3):
-        raise ValueError(
-            f"{name} has shape {arr.shape}; expected ({3 * n},) or ({n}, 3)"
-        )
+        raise ValueError(f"{name} has shape {arr.shape}; expected ({3 * n},) or ({n}, 3)")
     if not np.isfinite(arr).all():
         raise ValueError(f"{name} is not finite")
     return arr
@@ -56,9 +54,7 @@ def _graph(symbols: Sequence[str], pos: NDArray[np.float64]) -> frozenset[Edge]:
     dist = np.linalg.norm(pos[i_idx] - pos[j_idx], axis=1)
     limit = COVALENT_FACTOR * (radii[i_idx] + radii[j_idx])
     hit = dist <= limit
-    return frozenset(
-        (int(i), int(j)) for i, j in zip(i_idx[hit], j_idx[hit], strict=True)
-    )
+    return frozenset((int(i), int(j)) for i, j in zip(i_idx[hit], j_idx[hit], strict=True))
 
 
 def covalent_graph(symbols: Sequence[str], x: object) -> frozenset[Edge]:

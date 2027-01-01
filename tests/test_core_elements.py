@@ -21,9 +21,7 @@ from eta_chemkit.core.io_xyz import read_xyz
 pytestmark = pytest.mark.filterwarnings("error")
 
 
-@pytest.mark.parametrize(
-    "text", ["1" * 5000, "0" * 5000 + "1" * 5000, "1000", "0119", "119"]
-)
+@pytest.mark.parametrize("text", ["1" * 5000, "0" * 5000 + "1" * 5000, "1000", "0119", "119"])
 def test_c1_long_or_large_digit_runs_are_invalid_element(text):
     with pytest.raises(ChemKitError) as info:
         normalise_symbol(text)
@@ -69,9 +67,9 @@ HEADER = "z,symbol,quantity,source,variant,is_default,value,unit,locator"
 
 
 def _csv_text() -> str:
-    return (
-        resources.files("eta_chemkit.core") / "data" / "element_data.csv"
-    ).read_text(encoding="utf-8")
+    return (resources.files("eta_chemkit.core") / "data" / "element_data.csv").read_text(
+        encoding="utf-8"
+    )
 
 
 def _rows() -> list[dict[str, str]]:
@@ -119,9 +117,7 @@ def test_covalent_radius_matches_its_csv_row(row):
 
 
 def test_variant_labels_are_exactly_the_agreed_rows():
-    variants = {
-        (int(r["z"]), r["source"], r["variant"]) for r in _rows() if r["variant"]
-    }
+    variants = {(int(r["z"]), r["source"], r["variant"]) for r in _rows() if r["variant"]}
     assert variants == {
         (6, "cordero2008", "Csp3"),
         (25, "cordero2008", "h.s."),
@@ -292,12 +288,8 @@ MALFORMED = {
     "empty_locator": _mutated(0, 8, ""),
     "unknown_source": _mutated(0, 3, "nobody2000"),
     "missing_z": _text(_good_rows()[:-1]),
-    "cordero_gap": _text(
-        [r for r in _good_rows() if not (r[0] == "50" and r[3] == "cordero2008")]
-    ),
-    "pyykko_gap": _text(
-        [r for r in _good_rows() if not (r[0] == "7" and r[3] == "pyykko2009")]
-    ),
+    "cordero_gap": _text([r for r in _good_rows() if not (r[0] == "50" and r[3] == "cordero2008")]),
+    "pyykko_gap": _text([r for r in _good_rows() if not (r[0] == "7" and r[3] == "pyykko2009")]),
     "pyykko_two_defaults": _text(
         _good_rows() + [_good_rows()[-1][:4] + ["alt"] + _good_rows()[-1][5:]]
     ),
@@ -400,9 +392,5 @@ def test_wheel_carries_the_data_file(tmp_path):
         "assert e.covalent_radius(6) == float(sys.argv[2]);"
         "assert e.covalent_radius(118, source='pyykko2009') == 1.57"
     )
-    carbon = next(
-        r["value"] for r in _rows() if r["z"] == "6" and r["source"] == "cordero2008"
-    )
-    subprocess.run(
-        [sys.executable, "-I", "-c", code, str(wheels[0]), carbon], check=True
-    )
+    carbon = next(r["value"] for r in _rows() if r["z"] == "6" and r["source"] == "cordero2008")
+    subprocess.run([sys.executable, "-I", "-c", code, str(wheels[0]), carbon], check=True)

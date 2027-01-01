@@ -208,7 +208,9 @@ def test_runnable_example_runs_and_its_imports_resolve(skill_text: str, tmp_path
         if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "eta_chemkit":
             imported += [(node.module or "", alias.name) for alias in node.names]
         elif isinstance(node, ast.Import):
-            imported += [(a.name, None) for a in node.names if a.name.split(".")[0] == "eta_chemkit"]
+            imported += [
+                (a.name, None) for a in node.names if a.name.split(".")[0] == "eta_chemkit"
+            ]
     assert {name for _, name in imported} >= {"preflight", "kabsch_align", "diff_topology"}
     for module_name, name in imported:
         module = importlib.import_module(module_name)

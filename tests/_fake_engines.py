@@ -114,7 +114,9 @@ class FakeEngine(RunnerContract):
     def _probe_argv(self, path: str) -> list[str]:
         return [path, "--version"]
 
-    def _read_probe(self, exit_code: int, stdout: str) -> tuple[bool, str | None, Mapping[str, Any]]:
+    def _read_probe(
+        self, exit_code: int, stdout: str
+    ) -> tuple[bool, str | None, Mapping[str, Any]]:
         if exit_code != 0 or not stdout.startswith("fake-engine"):
             return False, None, {}
         parts = stdout.split()
@@ -205,9 +207,7 @@ PYSCF_PROBE_OK = '{"pyscf": "2.15.1"}'
 PYSCF_PROBE_MISSING = '{"pyscf": null}'
 
 
-def pyscf_result(
-    asset: ChemicalAsset, task: str = "energy", **over: Any
-) -> dict[str, Any]:
+def pyscf_result(asset: ChemicalAsset, task: str = "energy", **over: Any) -> dict[str, Any]:
     """A canned ``result.json`` for a converged run."""
     base: dict[str, Any] = {"scf_converged": True, "energy_hartree": -76.0}
     base.update(over)

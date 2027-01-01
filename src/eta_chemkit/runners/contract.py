@@ -375,7 +375,9 @@ class RunnerContract:
     def _probe_argv(self, path: str) -> list[str]:
         raise NotImplementedError
 
-    def _read_probe(self, exit_code: int, stdout: str) -> tuple[bool, str | None, Mapping[str, Any]]:
+    def _read_probe(
+        self, exit_code: int, stdout: str
+    ) -> tuple[bool, str | None, Mapping[str, Any]]:
         raise NotImplementedError
 
     def _probe_gap(self, task: str, extra: Mapping[str, Any]) -> str | None:
@@ -719,13 +721,15 @@ class RunnerContract:
                     )
                 ],
             )
-        energy = (
-            float(outcome.energy_hartree) if _finite(outcome.energy_hartree) else None
-        )
+        energy = float(outcome.energy_hartree) if _finite(outcome.energy_hartree) else None
         if outcome.failure == "SCF":  # row 6
             return _Result(
                 "SCF_FAILED",
-                [_payload(ErrorCode.SCF_FAILED, f"the SCF did not converge (exit code {exit_code})")],
+                [
+                    _payload(
+                        ErrorCode.SCF_FAILED, f"the SCF did not converge (exit code {exit_code})"
+                    )
+                ],
             )
         if outcome.failure == "MAX_STEPS":  # row 7
             result = _Result(
@@ -763,7 +767,9 @@ class RunnerContract:
             return unparseable(f"exit 0 without a success signal; missing: {what}")
         # row 10 needs every required value, present and finite.
         if energy is None:
-            return unparseable(f"required value missing or not finite: {outcome.missing or 'energy'}")
+            return unparseable(
+                f"required value missing or not finite: {outcome.missing or 'energy'}"
+            )
         result = _Result("CONVERGED", [], energy=energy)
         if task == "gradient":
             grad = self._gradient(outcome.gradient, asset.n_atoms)
@@ -781,8 +787,7 @@ class RunnerContract:
                 or not all(_finite(f) for f in freqs)
             ):
                 return unparseable(
-                    "required value missing or malformed: "
-                    f"{outcome.missing or 'frequencies'}"
+                    f"required value missing or malformed: {outcome.missing or 'frequencies'}"
                 )
             threshold = float(self._settings().get("imag_threshold_cm1", 10.0))
             result.n_imag = sum(1 for f in freqs if f < -threshold)
@@ -804,21 +809,20 @@ class RunnerContract:
             return None
         rows: list[tuple[float, float, float]] = []
         for row in value:
-            if (
-                isinstance(row, (str, bytes))
-                or len(row) != 3
-                or not all(_finite(x) for x in row)
-            ):
+            if isinstance(row, (str, bytes)) or len(row) != 3 or not all(_finite(x) for x in row):
                 return None
             rows.append((float(row[0]), float(row[1]), float(row[2])))
         return rows
 
     @staticmethod
-    def _read_geometry(
-        asset: ChemicalAsset, scratch: Path, name: str
-    ) -> ChemicalAsset | str:
+    def _read_geometry(asset: ChemicalAsset, scratch: Path, name: str) -> ChemicalAsset | str:
         """R19: the engine's final geometry as a bond-less asset with the input's state."""
-        if not isinstance(name, str) or not name or name != os.path.basename(name) or name in (".", ".."):
+        if (
+            not isinstance(name, str)
+            or not name
+            or name != os.path.basename(name)
+            or name in (".", "..")
+        ):
             return "the geometry file name is not a plain scratch-relative name"
         try:
             read = read_xyz(scratch / name)
@@ -848,9 +852,7 @@ class RunnerContract:
         extra = list(result.extra)
         if output is not None:  # R21: outside timeout_s and wall_time_s
             try:
-                diff = diff_topology(
-                    asset, output, bonds="infer", search_budget=self._diff_budget
-                )
+                diff = diff_topology(asset, output, bonds="infer", search_budget=self._diff_budget)
             except ChemKitError as exc:
                 extra.append(exc.payload.model_copy(update={"severity": "WARNING"}))
         return self._record(

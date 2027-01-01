@@ -103,10 +103,7 @@ def test_cyclopentane_h_swap_is_equivalent_relabeled_with_a_moiety_note():
     assert dict(r.permutation_map)[a] == b and dict(r.permutation_map)[b] == a
     assert r.moiety_note == f"H {a} (on C 0) <-> H {b} (on C 1): equivalent sites"
     assert _codes(r) == ["ATOMS_RELABELED"]
-    assert (
-        r.issues[0].offending_atom_indices == (a, b)
-        and r.issues[0].severity == "WARNING"
-    )
+    assert r.issues[0].offending_atom_indices == (a, b) and r.issues[0].severity == "WARNING"
     assert r.offending_atom_indices == ()  # the relabelled atoms are not offending
     _relabel_checks(before, after, r)
 
@@ -159,11 +156,7 @@ def test_a_water_box_h_swap_is_matched_fragment_by_fragment():
     # water 0 is atoms 0-2 and water 1 atoms 3-5: H 1 and H 4 trade oxygens
     bonds = [(b.i, b.j, b.order) for b in box.bonds]
     swapped = [
-        (0, 4, 1.0)
-        if (i, j) == (0, 1)
-        else (3, 1, 1.0)
-        if (i, j) == (3, 4)
-        else (i, j, o)
+        (0, 4, 1.0) if (i, j) == (0, 1) else (3, 1, 1.0) if (i, j) == (3, 4) else (i, j, o)
         for i, j, o in bonds
     ]
     after = fx.bonded_asset(list(box.symbols), list(box.atomic_numbers), swapped)
@@ -181,18 +174,13 @@ def test_engine_reorders_are_equivalent_relabeled_with_heavy_atoms_moved():
         r = diff_topology(asset, after)
         _relabel_checks(asset, after, r)
         n = len(asset.symbols)
-        assert (
-            r.moiety_note
-            == f"atom order changed: {len(r.moved_atoms)} of {n} atoms moved"
-        )
+        assert r.moiety_note == f"atom order changed: {len(r.moved_atoms)} of {n} atoms moved"
         heavy = [i for i in r.moved_atoms if asset.symbols[i] != "H"]
         assert heavy  # heavy atoms may move here (R4)
     for asset in (fx.neopentane(), fx.alkane(20), fx.decalin()):
         after = fx.relabel(asset, 2)
         assert tuple(after.atomic_numbers) != tuple(asset.atomic_numbers)
-        _relabel_checks(
-            asset, after, diff_topology(asset, after, bonds="asset"), "asset"
-        )
+        _relabel_checks(asset, after, diff_topology(asset, after, bonds="asset"), "asset")
 
 
 def test_relabelled_result_keeps_its_tier_for_every_relabelling():
@@ -208,9 +196,7 @@ def test_relabelled_result_keeps_its_tier_for_every_relabelling():
 
 
 def test_glycine_proton_transfer_is_chemically_changed_with_the_bond_pairs():
-    r = diff_topology(
-        fx.to_asset(fx.glycine()), fx.to_asset(fx.glycine(zwitterion=True))
-    )
+    r = diff_topology(fx.to_asset(fx.glycine()), fx.to_asset(fx.glycine(zwitterion=True)))
     assert (r.tier, r.severity, r.permutation_map) == (
         "CHEMICALLY_CHANGED",
         "ERROR",
@@ -242,9 +228,7 @@ def test_semibullvalene_like_cope_is_chemically_changed_with_index_level_bonds()
     # the graphs are isomorphic through a heavy-atom automorphism: the engine finds one unpinned
     from eta_chemkit.validators._isomorphism import find_isomorphism
 
-    g = lambda a: Graph.from_parts(
-        a.atomic_numbers, [(b.i, b.j, b.order) for b in a.bonds]
-    )
+    g = lambda a: Graph.from_parts(a.atomic_numbers, [(b.i, b.j, b.order) for b in a.bonds])
     assert find_isomorphism(g(before), g(after)) is not None
 
 
@@ -267,26 +251,15 @@ def test_composition_returns_at_once_without_comparing_graphs():
     r = diff_topology(glycine, fewer)
     assert (r.tier, r.severity) == ("CHEMICALLY_CHANGED", "ERROR")
     assert _codes(r) == ["COMPOSITION_CHANGED"] and r.graph_compared is False
-    assert (
-        r.broken_bonds
-        == r.formed_bonds
-        == r.changed_orders
-        == r.offending_atom_indices
-        == ()
-    )
+    assert r.broken_bonds == r.formed_bonds == r.changed_orders == r.offending_atom_indices == ()
     assert r.moved_atoms == () and r.permutation_map is None
     # the same count with another element multiset is a composition change too
     other = fx.bonded_asset(["N", "H", "H"], [7, 1, 1], [(0, 1, 1.0), (0, 2, 1.0)])
-    assert _codes(diff_topology(fx.water(), other, bonds="asset")) == [
-        "COMPOSITION_CHANGED"
-    ]
+    assert _codes(diff_topology(fx.water(), other, bonds="asset")) == ["COMPOSITION_CHANGED"]
     # with a charge change too it carries both codes and still returns at once
     charged = fx.with_state(fewer, 1, 2)
     r2 = diff_topology(glycine, charged)
-    assert (
-        _codes(r2) == ["CHARGE_STATE_CHANGED", "COMPOSITION_CHANGED"]
-        and not r2.graph_compared
-    )
+    assert _codes(r2) == ["CHARGE_STATE_CHANGED", "COMPOSITION_CHANGED"] and not r2.graph_compared
 
 
 def test_charge_and_multiplicity_changes_are_their_own_code():
@@ -321,22 +294,12 @@ def test_charge_and_multiplicity_changes_are_their_own_code():
 def test_decalin_vs_bicyclopentyl_at_equal_order_and_reordered():
     r = diff_topology(fx.decalin(), fx.bicyclopentyl(), bonds="asset")
     assert (r.tier, r.permutation_map) == ("CHEMICALLY_CHANGED", None)
-    assert (
-        r.broken_bonds
-        and r.formed_bonds
-        and _codes(r) == ["BOND_BROKEN", "BOND_FORMED"]
-    )
+    assert r.broken_bonds and r.formed_bonds and _codes(r) == ["BOND_BROKEN", "BOND_FORMED"]
     reordered = fx.bicyclopentyl_reordered(1)
     assert tuple(reordered.atomic_numbers) != tuple(fx.decalin().atomic_numbers)
     r = diff_topology(fx.decalin(), reordered, bonds="asset")
     assert (r.tier, _codes(r)) == ("CHEMICALLY_CHANGED", ["TOPOLOGY_CHANGED"])
-    assert (
-        r.broken_bonds
-        == r.formed_bonds
-        == r.changed_orders
-        == r.offending_atom_indices
-        == ()
-    )
+    assert r.broken_bonds == r.formed_bonds == r.changed_orders == r.offending_atom_indices == ()
     assert "no isomorphism" in r.issues[0].message and "asset" in r.issues[0].message
 
 
@@ -357,9 +320,7 @@ def test_an_asset_order_change_is_in_changed_orders():
     assert r.broken_bonds == r.formed_bonds == ()
     # under inferred bonds every order is 1.0 and nothing is reported as an order change
     assert (
-        diff_topology(
-            fx.ethane_geometry(), fx.ethane_geometry(), bonds="infer"
-        ).changed_orders
+        diff_topology(fx.ethane_geometry(), fx.ethane_geometry(), bonds="infer").changed_orders
         == ()
     )
 
@@ -370,9 +331,7 @@ def test_a_homonuclear_reorder_is_chemically_changed_by_r4():
     after = fx.relabel(c60, 1)
     assert tuple(after.atomic_numbers) == tuple(c60.atomic_numbers)
     r = diff_topology(c60, after, bonds="asset")
-    assert (
-        r.tier == "CHEMICALLY_CHANGED" and r.broken_bonds and r.permutation_map is None
-    )
+    assert r.tier == "CHEMICALLY_CHANGED" and r.broken_bonds and r.permutation_map is None
 
 
 def test_fragment_matching_reports_unmatched_fragments_and_pins_across_fragments():
@@ -444,15 +403,11 @@ def test_stereo_hook_is_empty_here_and_called_once_on_the_tier_pi(monkeypatch):
     monkeypatch.setattr(td, "_stereo_findings", hook)
     before, after = fx.ethane_geometry(), fx.ethane_methyl_exchange()
     r = diff_topology(before, after)
-    assert (
-        len(calls) == 1 and calls[0][0] == dict(r.permutation_map) and calls[0][2] == 8
-    )
+    assert len(calls) == 1 and calls[0][0] == dict(r.permutation_map) and calls[0][2] == 8
     assert isinstance(calls[0][1], Budget)
     diff_topology(before, before)
     assert len(calls) == 2 and calls[1][0] == {v: v for v in range(8)}  # the identity
-    diff_topology(
-        fx.to_asset(fx.glycine()), fx.to_asset(fx.glycine(True))
-    )  # no pi: no call
+    diff_topology(fx.to_asset(fx.glycine()), fx.to_asset(fx.glycine(True)))  # no pi: no call
     assert len(calls) == 2
 
 
@@ -466,9 +421,7 @@ def test_a_hook_finding_turns_the_result_into_stereo_inverted(monkeypatch):
         None,
     )
     assert _codes(r) == ["ATOMS_RELABELED", "STEREO_INVERTED"]
-    assert r.issues[1].offending_atom_indices == (0,) and r.offending_atom_indices == (
-        0,
-    )
+    assert r.issues[1].offending_atom_indices == (0,) and r.offending_atom_indices == (0,)
     assert r.stereo_unjudged == (2, 3)
     # and with nothing to invert, judged-or-not centres alone leave the tier alone
     monkeypatch.setattr(td, "_stereo_findings", lambda *a: ((), (4,)))
@@ -500,23 +453,12 @@ def test_argument_faults_raise_invalid_validation_input():
         _raises(bad, before, after)
     # R8, for either side: a multi-atom asset with no bonds under bonds="asset"
     nobonds = fx.to_asset(fx.h2o())
-    assert _raises(bad, nobonds, fx.water(), bonds="asset").payload.message.startswith(
-        "before"
-    )
-    assert _raises(bad, fx.water(), nobonds, bonds="asset").payload.message.startswith(
-        "after"
-    )
-    assert (
-        "use bonds='infer'"
-        in _raises(bad, nobonds, nobonds, bonds="asset").payload.message
-    )
+    assert _raises(bad, nobonds, fx.water(), bonds="asset").payload.message.startswith("before")
+    assert _raises(bad, fx.water(), nobonds, bonds="asset").payload.message.startswith("after")
+    assert "use bonds='infer'" in _raises(bad, nobonds, nobonds, bonds="asset").payload.message
     one = fx.bonded_asset(["H"], [1], [])
-    assert (
-        diff_topology(one, one, bonds="asset").tier == "IDENTICAL_INDEXED"
-    )  # one atom is valid
-    assert (
-        diff_topology(nobonds, nobonds).tier == "IDENTICAL_INDEXED"
-    )  # inference needs no bonds
+    assert diff_topology(one, one, bonds="asset").tier == "IDENTICAL_INDEXED"  # one atom is valid
+    assert diff_topology(nobonds, nobonds).tier == "IDENTICAL_INDEXED"  # inference needs no bonds
 
 
 def test_an_inference_failure_raises_its_own_error_and_never_falls_back():
@@ -533,14 +475,10 @@ def test_an_inference_failure_raises_its_own_error_and_never_falls_back():
 
 def test_bond_rule_and_scale_are_passed_through_and_the_source_is_named():
     a, b = fx.ethane_geometry(), fx.ethane_methyl_exchange()
-    assert (
-        diff_topology(a, b, rule="cordero_scaled", scale=1.2).bond_source
-        == "cordero_scaled"
-    )
+    assert diff_topology(a, b, rule="cordero_scaled", scale=1.2).bond_source == "cordero_scaled"
     assert diff_topology(a, b, rule="pyykko_scaled").bond_source == "pyykko_scaled"
     assert (
-        diff_topology(a, b, bonds="asset" if a.bonds else "infer").bond_source
-        == "cordero_scaled"
+        diff_topology(a, b, bonds="asset" if a.bonds else "infer").bond_source == "cordero_scaled"
     )
 
 
@@ -561,9 +499,7 @@ def test_results_are_immutable_and_pickle():
     with pytest.raises(TypeError):
         r.permutation_map[0] = 1
     assert pickle.loads(pickle.dumps(r)) == r
-    assert hash(r.permutation_map) == hash(
-        pickle.loads(pickle.dumps(r)).permutation_map
-    )
+    assert hash(r.permutation_map) == hash(pickle.loads(pickle.dumps(r)).permutation_map)
     assert TopologyDiffResult.model_validate(r.model_dump()) == r
     assert r.permutation is not r.permutation or r.permutation == r.permutation
 
@@ -624,9 +560,7 @@ def test_a_thousand_atom_alkane_relabel_is_equivalent_and_its_time_and_peak_are_
     tracemalloc.stop()
     print(f"alkane-1001 diff: {wall:.3f} s, tracemalloc peak {peak / 1e6:.1f} MB")
     _relabel_checks(alkane, after, r, "asset")
-    assert (
-        wall < 30.0
-    )  # the < 1 s target is informational (mission §8); this only guards a hang
+    assert wall < 30.0  # the < 1 s target is informational (mission §8); this only guards a hang
 
 
 def test_a_water_box_relabel_is_matched_fragment_by_fragment_within_the_lane():

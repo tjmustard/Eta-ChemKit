@@ -36,9 +36,7 @@ from eta_chemkit.geom.transforms import _with_coords
 
 __all__ = ["KABSCH_RANK_TOL", "AlignmentResult", "kabsch_align"]
 
-KABSCH_RANK_TOL = (
-    1e-6  # relative singular-value gap below which a fit is flagged degenerate
-)
+KABSCH_RANK_TOL = 1e-6  # relative singular-value gap below which a fit is flagged degenerate
 
 MIN_PAIRS = 3
 

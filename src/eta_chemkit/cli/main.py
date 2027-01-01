@@ -173,7 +173,9 @@ COMMANDS: tuple[Command, ...] = (
             ),
             Opt("--start", "First target, degrees.", type="float", required=True, metavar="S"),
             Opt("--end", "Last target, degrees.", type="float", required=True, metavar="E"),
-            Opt("--step", "Step between targets, degrees.", type="float", required=True, metavar="D"),
+            Opt(
+                "--step", "Step between targets, degrees.", type="float", required=True, metavar="D"
+            ),
             Opt(
                 "--mode",
                 "How the rotation is shared (default: double). "
@@ -346,8 +348,12 @@ def build_app(sink: dict[str, Any] | None = None) -> Any:
             group = spec.path[0]
             if group not in groups:
                 groups[group] = typer.Typer(
-                    name=group, add_completion=False, rich_markup_mode=None,
-                    pretty_exceptions_enable=False, no_args_is_help=False, help=GROUP_HELP[group],
+                    name=group,
+                    add_completion=False,
+                    rich_markup_mode=None,
+                    pretty_exceptions_enable=False,
+                    no_args_is_help=False,
+                    help=GROUP_HELP[group],
                 )
                 app.add_typer(groups[group], name=group, help=GROUP_HELP[group])
             host = groups[group]
@@ -358,9 +364,7 @@ def build_app(sink: dict[str, Any] | None = None) -> Any:
 def _leaf(spec: Command, sink: dict[str, Any], inspect: Any, typer: Any) -> Any:
     """One command's function, its signature and annotations built from ``spec``."""
     params = [
-        inspect.Parameter(
-            "ctx", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=typer.Context
-        )
+        inspect.Parameter("ctx", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=typer.Context)
     ]
     for arg in spec.args:
         kind, parser = _annotation(arg.type, arg.choices)

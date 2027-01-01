@@ -49,9 +49,7 @@ MIN_ARM_LENGTH = 1e-8  # angstrom: a shorter bond vector has no usable direction
 DIHEDRAL_MIN_SIN = 1e-3  # a dihedral needs |sin| of both bond-pair angles at least this
 
 
-def _degenerate(
-    message: str, measured: float, indices: tuple[int, ...]
-) -> ChemKitError:
+def _degenerate(message: str, measured: float, indices: tuple[int, ...]) -> ChemKitError:
     return ChemKitError(
         error_code=ErrorCode.DEGENERATE_GEOMETRY,
         message=message,
@@ -67,9 +65,7 @@ def _with_coords(asset: ChemicalAsset, array: np.ndarray) -> ChemicalAsset:
     return asset.model_copy(update={"coords": coords})
 
 
-def centroid(
-    coords: ChemicalAsset | ArrayLike, indices: Sequence[int] | None = None
-) -> np.ndarray:
+def centroid(coords: ChemicalAsset | ArrayLike, indices: Sequence[int] | None = None) -> np.ndarray:
     """The unweighted mean position, a new ``(3,)`` ``float64`` array.
 
     ``coords`` is an asset or an ``(n, 3)`` real array with ``n >= 1``; ``indices`` limits the
@@ -149,9 +145,7 @@ def rotate_quaternion(
     """Rotate by the quaternion ``(w, x, y, z)`` (Hamilton, ``v' = q v q*``), normalised."""
     asset = as_asset(asset, name="asset")
     chosen = check_indices(subset, asset.n_atoms, name="subset")
-    w, x, y, z = (
-        float(c) for c in as_nonzero_direction(quat_wxyz, 4, name="quat_wxyz")
-    )
+    w, x, y, z = (float(c) for c in as_nonzero_direction(quat_wxyz, 4, name="quat_wxyz"))
     with numeric_guard():
         matrix = np.array(
             [
@@ -233,8 +227,6 @@ def measure_dihedral(asset: ChemicalAsset, i: int, j: int, k: int, l: int) -> fl
                 low,
                 idx,
             )
-        phi = float(
-            np.degrees(np.arctan2(float(np.dot(u1, c23)), float(np.dot(c12, c23))))
-        )
+        phi = float(np.degrees(np.arctan2(float(np.dot(u1, c23)), float(np.dot(c12, c23)))))
     require_finite(phi, name="dihedral")
     return 180.0 if phi == -180.0 else phi

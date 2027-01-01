@@ -161,10 +161,7 @@ def test_a_sum_that_differs_from_charge_is_invalid_charge_naming_both():
 
 def test_invalid_charge_step_10_runs_after_the_older_steps():
     # A step 9 fault (repeated atom map) still wins over a step 10 fault.
-    assert (
-        code_of(atom_map_ids=(1, 1, 2), charge=0, formal_charges=(1, 0, 0))
-        == "INVALID_ATOM_MAP"
-    )
+    assert code_of(atom_map_ids=(1, 1, 2), charge=0, formal_charges=(1, 0, 0)) == "INVALID_ATOM_MAP"
     # A step 2 fault wins over step 10.
     assert code_of(charge=0, formal_charges=(1, 0)) == "LENGTH_MISMATCH"
 
@@ -199,9 +196,7 @@ def test_model_copy_carries_the_charges():
 def test_the_v050_asset_literal_is_reproduced_byte_for_byte():
     a = ChemicalAsset(**BASE)
     assert a.model_dump_json() == V050_ASSET_JSON
-    assert ChemicalAsset.model_validate_json(V050_ASSET_JSON).model_dump_json() == (
-        V050_ASSET_JSON
-    )
+    assert ChemicalAsset.model_validate_json(V050_ASSET_JSON).model_dump_json() == (V050_ASSET_JSON)
 
 
 def test_the_v050_record_literal_is_reproduced_byte_for_byte():
@@ -340,9 +335,7 @@ def test_a_schema_3_line_is_refused_as_unknown_naming_its_line(tmp_path):
     future = json.loads(V050_RECORD_JSON)
     future["record_schema"] = "ck-record/3"
     path = tmp_path / "log.jsonl"
-    path.write_bytes(
-        V050_RECORD_JSON.encode() + b"\n" + json.dumps(future).encode() + b"\n"
-    )
+    path.write_bytes(V050_RECORD_JSON.encode() + b"\n" + json.dumps(future).encode() + b"\n")
     err = _invalid(path)
     assert "line 2" in err.payload.message
     assert "ck-record/3" in err.payload.message

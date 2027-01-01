@@ -97,7 +97,9 @@ class _Quiet:
         self._blocker = self._rd.base.BlockLogs()
 
     def __exit__(self, *exc: object) -> None:
-        self._blocker = None  # the blocker restores the caller's log state when it goes out of scope
+        self._blocker = (
+            None  # the blocker restores the caller's log state when it goes out of scope
+        )
 
 
 def _atom_name(atom: Any) -> str:
@@ -166,13 +168,21 @@ def _stereo_mismatches(rd: _Rd, mol: Any, conf_id: int, specified: list[Any]) ->
     found: list[str] = []
     for item in specified:
         if item.type == chem.StereoType.Atom_Tetrahedral:
-            want, got = reference.GetAtomWithIdx(item.centeredOn), from_geometry.GetAtomWithIdx(item.centeredOn)
+            want, got = (
+                reference.GetAtomWithIdx(item.centeredOn),
+                from_geometry.GetAtomWithIdx(item.centeredOn),
+            )
             where = f"stereocentre at atom {item.centeredOn}"
         elif item.type == chem.StereoType.Bond_Double:
-            want, got = reference.GetBondWithIdx(item.centeredOn), from_geometry.GetBondWithIdx(item.centeredOn)
+            want, got = (
+                reference.GetBondWithIdx(item.centeredOn),
+                from_geometry.GetBondWithIdx(item.centeredOn),
+            )
             where = f"double bond {item.centeredOn}"
         else:
-            found.append(f"stereo element of type {item.type} at {item.centeredOn} cannot be checked")
+            found.append(
+                f"stereo element of type {item.type} at {item.centeredOn} cannot be checked"
+            )
             continue
         if _label(want) != _label(got):
             found.append(f"{where}: input {_label(want)}, geometry {_label(got)}")
@@ -294,7 +304,11 @@ def _convert(
             errors = getattr(exc, "errors", None)
             if callable(errors):
                 try:
-                    fields = " (field " + ", ".join(sorted({str(e["loc"][0]) for e in errors() if e.get("loc")})) + ")"
+                    fields = (
+                        " (field "
+                        + ", ".join(sorted({str(e["loc"][0]) for e in errors() if e.get("loc")}))
+                        + ")"
+                    )
                 except Exception:
                     fields = ""
             raise _fail(
@@ -338,7 +352,9 @@ def from_smiles(smiles: str, embed_3d: bool = True, *, seed: int = 61453) -> Che
             "pass an int from 0 to 2**31 - 1",
         )
     if not smiles:
-        raise _fail(ErrorCode.INVALID_SMILES, "the SMILES string is empty", "pass a non-empty SMILES")
+        raise _fail(
+            ErrorCode.INVALID_SMILES, "the SMILES string is empty", "pass a non-empty SMILES"
+        )
     if len(smiles) > _MAX_SMILES:
         raise _fail(
             ErrorCode.INVALID_SMILES,
@@ -419,7 +435,9 @@ def _parse(rd: _Rd, smiles: str) -> Any:
     return mol
 
 
-_FRAGMENT_GAP = 4.0  # angstrom between the x extents of consecutive fragments (lead ruling 01-01 08:56Z)
+_FRAGMENT_GAP = (
+    4.0  # angstrom between the x extents of consecutive fragments (lead ruling 01-01 08:56Z)
+)
 
 
 def _separate_fragments(rd: _Rd, mol: Any, conf_id: int) -> int:
@@ -449,7 +467,9 @@ def _from_smiles(rd: _Rd, smiles: str, embed_3d: bool, seed: int) -> ChemicalAss
     mol = _parse(rd, smiles)
     _check_atoms(mol, who="calling from_smiles")
     _check_bonds(rd, mol)
-    specified, _ = _guard(ErrorCode.UNSUPPORTED_STRUCTURE, "finding stereo elements", lambda: _stereo_scan(rd, mol))
+    specified, _ = _guard(
+        ErrorCode.UNSUPPORTED_STRUCTURE, "finding stereo elements", lambda: _stereo_scan(rd, mol)
+    )
     if not embed_3d and specified:
         raise _fail(
             ErrorCode.UNSUPPORTED_STRUCTURE,
@@ -467,7 +487,9 @@ def _from_smiles(rd: _Rd, smiles: str, embed_3d: bool, seed: int) -> ChemicalAss
             params.numThreads = 1
             return int(rd.dist.EmbedMolecule(mol, params))
 
-        conf_id = _guard(ErrorCode.EMBED_FAILED, f"embedding with {_EMBED_METHOD} (seed {seed})", embed)
+        conf_id = _guard(
+            ErrorCode.EMBED_FAILED, f"embedding with {_EMBED_METHOD} (seed {seed})", embed
+        )
         if conf_id < 0:
             raise _fail(
                 ErrorCode.EMBED_FAILED,
@@ -475,7 +497,9 @@ def _from_smiles(rd: _Rd, smiles: str, embed_3d: bool, seed: int) -> ChemicalAss
                 "try another seed, or check that the structure is geometrically possible",
             )
         n_fragments = _guard(
-            ErrorCode.EMBED_FAILED, "placing fragments", lambda: _separate_fragments(rd, mol, conf_id)
+            ErrorCode.EMBED_FAILED,
+            "placing fragments",
+            lambda: _separate_fragments(rd, mol, conf_id),
         )
         if n_fragments > 1:
             extra["fragment_gap"] = str(_FRAGMENT_GAP)
@@ -604,7 +628,13 @@ def _from_rdkit_mol(rd: _Rd, mol: Any, conf_id: int) -> ChemicalAsset:
     specified, unspecified = _guard(
         ErrorCode.UNSUPPORTED_STRUCTURE, "finding stereo elements", lambda: _stereo_scan(rd, mol)
     )
-    is_3d = bool(_guard(ErrorCode.UNSUPPORTED_STRUCTURE, "reading the conformer", lambda: mol.GetConformer(conf_id).Is3D()))
+    is_3d = bool(
+        _guard(
+            ErrorCode.UNSUPPORTED_STRUCTURE,
+            "reading the conformer",
+            lambda: mol.GetConformer(conf_id).Is3D(),
+        )
+    )
     if specified and not is_3d:
         raise _fail(
             ErrorCode.UNSUPPORTED_STRUCTURE,
@@ -623,8 +653,16 @@ def _from_rdkit_mol(rd: _Rd, mol: Any, conf_id: int) -> ChemicalAsset:
                 f"the stereo tags disagree with the conformer's geometry: {'; '.join(wrong)}",
                 "re-assign the stereo tags from the conformer, or fix the geometry",
             )
-    inherited = _guard(ErrorCode.UNSUPPORTED_STRUCTURE, "reading the provenance property", lambda: _inherited_provenance(mol))
-    gap = _guard(ErrorCode.UNSUPPORTED_STRUCTURE, "reading fragment placement", lambda: _placed_gap(rd, mol, conf_id))
+    inherited = _guard(
+        ErrorCode.UNSUPPORTED_STRUCTURE,
+        "reading the provenance property",
+        lambda: _inherited_provenance(mol),
+    )
+    gap = _guard(
+        ErrorCode.UNSUPPORTED_STRUCTURE,
+        "reading fragment placement",
+        lambda: _placed_gap(rd, mol, conf_id),
+    )
     return _convert(
         rd,
         mol,
@@ -704,7 +742,9 @@ def _build_mol(rd: _Rd, asset: ChemicalAsset) -> Any:
             "check the asset's bonds, charges and formal_charges against the valences of its elements",
         ) from None
     if not depiction:
-        chem.AssignStereochemistryFrom3D(mol, confId=mol.GetConformer().GetId(), replaceExistingTags=True)
+        chem.AssignStereochemistryFrom3D(
+            mol, confId=mol.GetConformer().GetId(), replaceExistingTags=True
+        )
     mol.SetProp("eta_chemkit_charge", str(asset.charge))
     mol.SetProp(_MULTIPLICITY_PROP, str(asset.multiplicity))
     mol.SetProp(_PROVENANCE_PROP, json.dumps(dict(asset.provenance), sort_keys=True))
