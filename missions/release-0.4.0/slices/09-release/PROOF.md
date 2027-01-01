@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: red 3 failed; lane p1 604 pass 26.4s, p2 998 pass 32.4s; acceptance 131 pass; licence gate exit 0; ruff 0.17.8 MIT, ruff check exit 0
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

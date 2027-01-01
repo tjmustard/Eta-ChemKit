@@ -5,6 +5,98 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
+### Added
+- **`eta_chemkit.validators`**, pure Python and numpy with no RDKit, and its seven public names,
+  re-exported lazily from `eta_chemkit` so `import eta_chemkit` still loads neither `validators`
+  nor `geom`: `preflight`, `ValidationReport`, `PROFILES`, `diff_topology`, `TopologyDiffResult`,
+  `TIERS` and `graph_key`.
+- **`preflight(asset, profile="organic", *, active_bonds=, active_bond_range=(1.40, 2.60),
+  bonds="infer", rule=, scale=)`.** Tier 1 (`NUCLEAR_CLASH` under 0.50 A, capped at 50 payloads per
+  code with a `REPORT_TRUNCATED` INFO; `CHARGE_MULTIPLICITY_MISMATCH`) always runs. Tier 2 depends
+  on the profile (`organic`, `organometallic`, `ts_guess`): `VALENCE_EXCEEDED` from ChemKit's own
+  textbook valence table, `METAL_IN_ORGANIC_PROFILE`, `COORDINATION_IMPLAUSIBLE` (over 12 haptic
+  sites) and `ACTIVE_BOND_OUT_OF_RANGE`. A chemistry fault is reported, never raised; a caller
+  fault raises `INVALID_VALIDATION_INPUT` or `INVALID_ATOM_INDEX`.
+- **`diff_topology(before, after, *, bonds=, rule=, scale=, search_budget=)`** with three tiers:
+  `IDENTICAL_INDEXED`, `EQUIVALENT_RELABELED` (with `permutation_map` and the `permutation`
+  property, an `IndexPermutation`) and `CHEMICALLY_CHANGED` (with `BOND_BROKEN`, `BOND_FORMED`,
+  `BOND_ORDER_CHANGED`, `COMPOSITION_CHANGED`, `CHARGE_STATE_CHANGED`, `FRAGMENT_COUNT_CHANGED`,
+  `TOPOLOGY_CHANGED` and `STEREO_INVERTED`). The search is budgeted and raises
+  `TOPOLOGY_SEARCH_LIMIT` instead of guessing.
+- **`graph_key(asset, *, bonds=, rule=, scale=, with_state=True, search_budget=)`**: an exact key,
+  `"ck1:"` plus 64 hex digits, equal for isomorphic bond graphs under any atom order. The graph
+  engine is individualisation-refinement written from McKay and Piperno 2014 only.
+- **19 new `ErrorCode` members** (47 in all): `INVALID_VALIDATION_INPUT`, `NUCLEAR_CLASH`,
+  `CHARGE_MULTIPLICITY_MISMATCH`, `REPORT_TRUNCATED`, `VALENCE_EXCEEDED`, `VDW_CLASH`,
+  `METAL_IN_ORGANIC_PROFILE`, `COORDINATION_IMPLAUSIBLE`, `ACTIVE_BOND_OUT_OF_RANGE`,
+  `ATOMS_RELABELED`, `BOND_BROKEN`, `BOND_FORMED`, `BOND_ORDER_CHANGED`, `TOPOLOGY_CHANGED`,
+  `COMPOSITION_CHANGED`, `CHARGE_STATE_CHANGED`, `FRAGMENT_COUNT_CHANGED`, `STEREO_INVERTED` and
+  `TOPOLOGY_SEARCH_LIMIT`. `VDW_CLASH` is registered but never emitted in this release.
+- **ruff** as a development dependency (`[dependency-groups] dev`), MIT, with the project's
+  sources brought to ruff's defaults in a separate style commit.
+
+### Changed
+- `ChemKitError(x)` with a positional argument that is not an `ErrorPayload` now raises
+  `TypeError` (M3).
+- The element-data loader is keyed by `(quantity, source)`, so a later source of another quantity
+  needs only a rule and rows; the covalent tables and `ELEMENT_DATA_SOURCES` behave as before.
+- `__version__` is `"0.4.0"`. The top-level `eta_chemkit.__all__` gains the seven validators names;
+  `eta_chemkit.core.__all__` is unchanged.
+
+### Notes
+- **R6, the methyl reinterpretation (T-1, TJ to confirm).** The handoff's "methyl H-swap" is
+  realised as one hydrogen exchanged between ethane's two methyl groups, which is
+  `EQUIVALENT_RELABELED`. A pure 120-degree methyl rotation is `IDENTICAL_INDEXED`, because the
+  tiers read the bond graph, not a rotor angle. TJ confirms this reading, or asks for a geometric
+  rotor check (a later release).
+- **R4, heavy atoms never move at equal element order (T-2, TJ to confirm).** `diff_topology` is
+  index-anchored for heavy atoms: at equal element order only hydrogens and degree-1 atoms may
+  move in `EQUIVALENT_RELABELED`. Any reorder that moves heavy atoms (a renumbered benzene or C60,
+  a heavy-atom automorphism such as semibullvalene's) is `CHEMICALLY_CHANGED`. When the element
+  sequences differ by index (an engine reorder), any isomorphism is admissible. Order-independent
+  identity is `graph_key`'s job. TJ confirms, or asks for the alternative (any isomorphism plus a
+  `HEAVY_ATOMS_RELABELED` warning).
+- **The graph key is component-wise** (the sorted sequence of the components' canonical forms), so
+  `graph_key` is fast on a box of 1,000 waters; single-component keys are unchanged.
+- **Slice 08, the van der Waals clash warning, is deferred.** TJ's source for van der Waals radii
+  is pending, so v0.4.0 ships without the organic `VDW_CLASH` warning and the handoff's van der
+  Waals clause is unmet. It is a later version's work once TJ approves a source; `VDW_CLASH` stays
+  registered and is never emitted. No van der Waals value is shipped.
+- **Boron under inferred bonds.** A boron count above its charged maximum (diborane's bridging
+  hydrogens) is a WARNING that names possible multicentre bonding, so B2H6 passes `preflight`; with
+  caller-given bonds it is an ERROR. TJ was told and may override.
+- **Restyle.** Every project `.py` file was formatted with ruff in one commit with no semantic
+  change (the AST is identical apart from import order and a few named hand edits).
+
+### Known limitations
+- **H-transfer transition-state guesses** need a caller `active_bond_range` such as `(1.10, 2.60)`;
+  the default `(1.40, 2.60)` flags an X...H contact near 1.25 A.
+- **Inferred metal-ligand edges flicker.** A slipped Cp can drop one Fe-C edge under
+  `bonds="infer"`, which the diff reports as `BOND_BROKEN`; use `bonds="asset"` for
+  organometallics. The inferred graph also joins two carbon atoms at 1.77 A that a chemist would
+  not draw as bonded.
+- **Keys of different bond sources differ:** `graph_key` of inferred bonds and of supplied bonds
+  need not match.
+- **Nitro.** Under `bonds="asset"` a nitro group drawn as N(=O)=O is a `VALENCE_EXCEEDED` ERROR by
+  design; draw it charge-separated. Elements outside the valence table (H, B, C, N, O, F, Si, P,
+  S, Cl, Br, I) are not checked.
+- **Stereo.** Only tetrahedral centres are judged, and only when the signed volume is at least 0.2
+  before and after; others are listed in `stereo_unjudged`. A centre whose image is flat (for
+  example in a transition state) is not reported as inverted, and a stereocentre that is itself a
+  twin can be missed (an engine twin-assignment limit).
+- **The diff is index-anchored for heavy atoms** (see R4 above).
+- **No van der Waals clash warning** in this release (see above).
+
+### Data licence
+`python3 .agents/scripts/hyper_data.py release-lines` output:
+
+It prints no line for this release: no data file changed. `src/eta_chemkit/core/data/element_data.csv`
+keeps its v0.3.1 content (`SOURCES.yml` verdict `own`), and no van der Waals value, Eta-TSOpt or
+Eta-RxnCat structure is added. The new test geometries are built in code from construction
+parameters and are not experimental values.
+
 ## [0.3.1] - 2027-01-01
 
 ### Added

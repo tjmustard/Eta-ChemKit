@@ -1723,13 +1723,23 @@ def test_public_exports_match_on_both_levels():
         "read_xyz_trajectory",
         "write_xyz",
     }
+    validators_names = {
+        "PROFILES",
+        "ValidationReport",
+        "preflight",
+        "diff_topology",
+        "TopologyDiffResult",
+        "TIERS",
+        "graph_key",
+    }
+    assert set(core.__all__) == names
+    assert set(eta_chemkit.__all__) == names | validators_names
     for module in (eta_chemkit, core):
-        assert set(module.__all__) == names
         assert all(hasattr(module, n) for n in names)
     assert eta_chemkit.ChemicalAsset is ChemicalAsset is core.ChemicalAsset
     assert eta_chemkit.read_xyz is read_xyz
     assert eta_chemkit.ERROR_CODES is ERROR_CODES
-    assert eta_chemkit.__version__ == "0.3.1"
+    assert eta_chemkit.__version__ == "0.4.0"
 
 
 def test_version_equals_the_installed_metadata_version():

@@ -21,7 +21,7 @@ oin = []
 rdkit = []
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pytest", "ruff"]
 
 [tool.hatch.version]
 path = "src/eta_chemkit/__init__.py"

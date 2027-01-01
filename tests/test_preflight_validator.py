@@ -461,7 +461,15 @@ def test_core_geom_and_top_level_do_not_import_validators():
     for sub in ("core", "geom"):
         for path in (root / sub).glob("*.py"):
             assert "validators" not in path.read_text(), path.name
-    assert "validators" not in (root / "__init__.py").read_text()
+    # The top level re-exports the validators names lazily (R18): a module-level import would
+    # load `geom`, so only an import inside `__getattr__` may name `validators`.
+    tree = ast.parse((root / "__init__.py").read_text())
+    for node in tree.body:
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.ImportFrom | ast.Import) and not isinstance(
+                node, ast.FunctionDef
+            ):
+                assert "validators" not in ast.dump(sub), ast.dump(sub)
 
 
 # ---- slice 02: graph source, profiles, haptic sites, the ts_guess window -----------------

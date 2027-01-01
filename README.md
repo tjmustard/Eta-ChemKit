@@ -16,7 +16,8 @@
 - an immutable, validated structure, a reversible atom reordering and strict XYZ I/O, with one structured error taxonomy (v0.1.0);
 - rigid-body geometry on a structure: transforms, measures, Kabsch alignment, a conserved-core overlay, bond inference and covalent radii (v0.2.0);
 - Z-matrix round trips and ring-aware bond, angle and dihedral scans, with ring-closure reports, a fewest-cut selector and six structured error codes (v0.3.0);
-- a selectable, closed set of named bond rules for `infer_bonds`, so each caller keeps its own bond graphs: ChemKit's own, Eta-TSOpt's and Eta-RxnCat's RDKit-compatible one (v0.3.1).
+- a selectable, closed set of named bond rules for `infer_bonds`, so each caller keeps its own bond graphs: ChemKit's own, Eta-TSOpt's and Eta-RxnCat's RDKit-compatible one (v0.3.1);
+- a pre-flight validator that reports physical and chemical faults before an engine run, a three-tier topology diff that tells a harmless relabelling from a real change, and an exact graph key, all in pure Python and numpy (v0.4.0).
 <!-- /hacf:pitch -->
 
 ---
@@ -123,6 +124,116 @@ Where `rdkit_connectivity` differs from RDKit:
 RDKit is a test-only check environment (`tools/rdkit_check/requirements.txt`, built outside the
 repository and never installed into the project environment), not a dependency of ChemKit.
 
+### Pre-flight validation & topology diff (v0.4.0)
+`eta_chemkit.validators` has seven public names, re-exported lazily from `eta_chemkit` (so
+`import eta_chemkit` still loads neither `validators` nor `geom`): `preflight`, `ValidationReport`,
+`PROFILES`, `diff_topology`, `TopologyDiffResult`, `TIERS` and `graph_key`. It is pure Python and
+numpy, with no RDKit. The graph engine is written from McKay and Piperno 2014 only.
+
+- **`preflight(asset, profile="organic", *, active_bonds=(), active_bond_range=(1.40, 2.60),
+  bonds="infer", rule="cordero_scaled", scale=None)`** returns a `ValidationReport`. A chemistry
+  fault is reported, never raised. Only a caller fault raises `ChemKitError`
+  (`INVALID_VALIDATION_INPUT`, or `INVALID_ATOM_INDEX` for an `active_bonds` index outside the
+  asset). `asset` may be a `ChemicalAsset` or a mapping of its fields; a mapping that fails the
+  asset's own checks is the report's only error and Tier 2 does not run.
+  - **Tier 1** (always run, `tiers_run == (1,)` or `(1, 2)`): `NUCLEAR_CLASH` (ERROR, a pair closer
+    than 0.50 A, at most 50 payloads per code, then one `REPORT_TRUNCATED` INFO with the omitted
+    count) and `CHARGE_MULTIPLICITY_MISMATCH` (ERROR, impossible electron count or parity).
+  - **Tier 2** depends on `PROFILES = ("organic", "organometallic", "ts_guess")`:
+    `VALENCE_EXCEEDED` (WARNING between the neutral and charged maximum, ERROR above the charged
+    maximum for heavy atoms; a hydrogen, and a boron under `bonds="infer"`, is a WARNING only,
+    and every valence finding is a WARNING under `ts_guess`),
+    `METAL_IN_ORGANIC_PROFILE` (WARNING, `organic` with a metal), `COORDINATION_IMPLAUSIBLE`
+    (WARNING, a metal with more than 12 haptic sites) and, for `ts_guess`,
+    `ACTIVE_BOND_OUT_OF_RANGE` for an `active_bonds` pair outside `active_bond_range`.
+  - **Bond source.** `bonds="infer"` builds the graph with `infer_bonds(rule=, scale=)` (`rule` is
+    any key of `BOND_RULES`); `bonds="asset"` uses the asset's own bonds and raises
+    `INVALID_VALIDATION_INPUT` when a multi-atom asset has none. `report.bond_source` names the
+    source, or is `None` when Tier 2 did not run.
+- **`diff_topology(before, after, *, bonds="infer", rule="cordero_scaled", scale=None,
+  search_budget=1_000_000)`** returns a `TopologyDiffResult` whose `tier` is one of
+  `TIERS = ("IDENTICAL_INDEXED", "EQUIVALENT_RELABELED", "CHEMICALLY_CHANGED")`, with severity
+  INFO, WARNING and ERROR in that order.
+  - `IDENTICAL_INDEXED`: the same element sequence, the same bond set (and, under
+    `bonds="asset"`, equal orders), the same charge and multiplicity.
+  - `EQUIVALENT_RELABELED`: the same molecule after a harmless relabelling; `permutation_map`
+    (old to new) and `moved_atoms` say which atoms moved, and `moiety_note` names the site.
+  - `CHEMICALLY_CHANGED`: a bond broken (`BOND_BROKEN`) or formed (`BOND_FORMED`), a bond order
+    changed (`BOND_ORDER_CHANGED`, under `bonds="asset"`), a different composition
+    (`COMPOSITION_CHANGED`, returned at once), a different charge or multiplicity
+    (`CHARGE_STATE_CHANGED`), a different fragment count (`FRAGMENT_COUNT_CHANGED`), a
+    non-isomorphic graph after an engine reorder (`TOPOLOGY_CHANGED`) or an inverted stereocentre
+    (`STEREO_INVERTED`). The search stops at `search_budget` with `TOPOLOGY_SEARCH_LIMIT`, never a
+    guessed tier.
+  - **Reordering `after`.** For `EQUIVALENT_RELABELED`, `result.permutation` is the
+    `IndexPermutation` of `permutation_map`; `result.permutation.apply(after)` lists `after`'s
+    atoms in `before`'s numbering.
+- **`graph_key(asset, *, bonds="infer", rule="cordero_scaled", scale=None, with_state=True,
+  search_budget=1_000_000)`** returns `"ck1:"` plus 64 hex digits, equal for isomorphic bond graphs
+  under any atom order (and, with `with_state`, the same charge and multiplicity). The canonical
+  form is component-wise: the sorted sequence of the components' forms, so the key of a box of
+  1,000 waters is fast. The key is of the graph the chosen source gives, so inferred bonds and
+  supplied bonds can give different keys for one molecule. Any change to what is hashed bumps the
+  `ck1` prefix.
+- **Tuples, not lists.** `ValidationReport` and `TopologyDiffResult` hold sequences as tuples
+  (`errors`, `warnings`, `broken_bonds`, `issues`, and so on), where the handoff sketched lists: the
+  models are frozen values, so a caller compares and hashes them. `active_bonds` may be any
+  sequence of integer pairs.
+
+**Limits (v0.4.0).** Each of these is on purpose or known, and none is silent:
+- **Index-anchored diff (T-2).** `diff_topology` is index-anchored for heavy atoms. At equal
+  element order only hydrogens and degree-1 atoms may move, so any reorder that moves heavy atoms
+  (a renumbered benzene or C60, or a heavy-atom automorphism) is `CHEMICALLY_CHANGED`. Order-free
+  identity is `graph_key`'s job. When the two element sequences differ by index (an engine reorder),
+  any isomorphism is admissible.
+- **Graph-only tiers, and the methyl reinterpretation (T-1).** The tiers read the bond graph, not
+  a rotor angle. The handoff's "methyl H-swap" is realised as one hydrogen exchanged between
+  ethane's two methyls (`EQUIVALENT_RELABELED`); a pure 120-degree methyl rotation is
+  `IDENTICAL_INDEXED`. This reading of the handoff is TJ's to confirm.
+- **Stereo (`STEREO_INVERTED`).** Tetrahedral inversion is judged at a centre whose four
+  neighbours give a signed volume of at least 0.2 both before and after; otherwise the centre is
+  listed in `stereo_unjudged`. A centre whose image is flat (for example in a transition state) is
+  not reported as inverted. A stereocentre that is itself one of a set of interchangeable atoms
+  (an engine twin-assignment limit) can be missed. Only tetrahedral centres are judged.
+- **H-transfer transition-state guesses** need a caller `active_bond_range` such as `(1.10, 2.60)`;
+  the default `(1.40, 2.60)` flags an X...H contact near 1.25 A.
+- **Inferred metal-ligand edges flicker.** A slipped Cp can drop one Fe-C edge under
+  `bonds="infer"`, and the diff then reports `BOND_BROKEN`. Callers with organometallics should
+  pass `bonds="asset"` with their own bonds. The inferred graph also joins two carbon atoms at
+  1.77 A (a congested contact) that a chemist would not draw as bonded.
+- **Keys of different sources differ.** `graph_key` of the inferred graph and of supplied bonds
+  need not match (see above).
+- **Valence table and nitro.** `VALENCE_EXCEEDED` uses ChemKit's own table, textbook valences, no
+  dataset copied, for H, B, C, N, O, F, Si, P, S, Cl, Br and I only; other elements are not
+  checked. Under `bonds="asset"`, draw a nitro group charge-separated (N+ and O-): N(=O)=O counts
+  5 on nitrogen, which is an ERROR by design. Under `bonds="infer"` a boron count above its charged
+  maximum, as in B2H6, is a WARNING that names possible multicentre bonding.
+- **Not in v0.4.0: the van der Waals clash warning.** Slice 08 (`VDW_CLASH`, for a non-bonded
+  contact closer than the sum of van der Waals radii) is deferred until TJ approves a radius
+  source, so the handoff's van der Waals clause is unmet in this release. `VDW_CLASH` is a
+  registered `ErrorCode` but is never emitted, and no van der Waals radius is shipped.
+  `preflight` checks for nuclear clashes only.
+- **Stereo is shipped:** `STEREO_INVERTED` is emitted by `diff_topology` (slice 07).
+
+```python
+from eta_chemkit import ChemicalAsset, diff_topology, graph_key, preflight
+
+water = ChemicalAsset.from_symbols(
+    ["O", "H", "H"],
+    [[0.0, 0.0, 0.1173], [0.0, 0.7572, -0.4692], [0.0, -0.7572, -0.4692]],
+)
+report = preflight(water)                    # profile "organic"; never raises for chemistry
+assert report.passed and report.tiers_run == (1, 2)
+
+swapped = ChemicalAsset.from_symbols(        # the two hydrogens trade places
+    ["O", "H", "H"],
+    [[0.0, 0.0, 0.1173], [0.0, -0.7572, -0.4692], [0.0, 0.7572, -0.4692]],
+)
+result = diff_topology(water, swapped)       # same bond graph on the same indices
+assert result.tier == "IDENTICAL_INDEXED"
+assert graph_key(water) == graph_key(swapped)
+```
+
 ## Get Started
 
 ### 1. Prerequisites
@@ -153,8 +264,8 @@ moved = perm.apply(water)
 assert perm.invert(moved) == water
 ```
 
-The public names (the same 12 in `eta_chemkit` and `eta_chemkit.core`) are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `ChemKitError`,
-`ErrorPayload`, `ErrorCode`, `ERROR_CODES`, `covalent_radius`, `read_xyz`, `read_xyz_trajectory` and `write_xyz`.
+The 12 names of `eta_chemkit.core` (also in `eta_chemkit`) are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `ChemKitError`,
+`ErrorPayload`, `ErrorCode`, `ERROR_CODES`, `covalent_radius`, `read_xyz`, `read_xyz_trajectory` and `write_xyz`. `eta_chemkit` adds the seven `validators` names, loaded on first access.
 
 > **Note:** XYZ carries only symbols, coordinates, charge, multiplicity and the `title`. Bonds,
 > `atom_map_ids` and other provenance are not written to XYZ. `ChemicalAsset.model_dump_json()`
@@ -165,7 +276,7 @@ The public names (the same 12 in `eta_chemkit` and `eta_chemkit.core`) are `Chem
 
 ## Directory Structure
 
-- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0) and the Z-matrix and ring-scan modules (v0.3.0).
+- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0) and the Z-matrix and ring-scan modules (v0.3.0); `validators/` holds the pre-flight validator, the graph engine, `graph_key` and the topology diff (v0.4.0).
 - `tests/` - the acceptance suite and the licence-gate test.
 - `tools/` - `licence_gate.py`, the exact licence check over the locked and installed environment, and `build_scan_fixtures.py`, which writes scan fixture candidates for review (v0.3.0).
 - `docs/` - the roadmap and the living master plan.
@@ -178,8 +289,8 @@ Pre-1.0: the public API may change between minor versions.
 v0.1.0 is tested on Linux with Python 3.12.16, in the locked environment and in a lowest-direct
 environment. Python 3.13 and macOS have not been run. v0.2.0 adds `eta_chemkit.geom`,
 covalent radii and bond inference. v0.3.0 adds the Z-matrix round trip, the ring-scan builders and
-scans, and the fewest-cut selector. v0.3.1 adds the selectable bond rules. Its known limitations are listed in `CHANGELOG.md`. Not yet
-included: `SystemState`, element masses, van der Waals radii, and the extended XYZ and trajectory
+scans, and the fewest-cut selector. v0.3.1 adds the selectable bond rules. v0.4.0 adds the pre-flight validator, the three-tier topology diff and `graph_key`; its limits are listed above and in `CHANGELOG.md`. Not yet
+included: `SystemState`, element masses, van der Waals radii (and so the van der Waals clash warning), and the extended XYZ and trajectory
 writers.
 
 ## Roadmap
@@ -192,9 +303,9 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
   - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j)
 - v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
 - v0.3.1: Selectable Bond Rule for `infer_bonds`
+- v0.4.0: Validation & Three-Tier Topology Diff (without the van der Waals clash warning, deferred)
 
 ### Planned
-- v0.4.0: Validation & Three-Tier Topology Diff
 - v0.5.0: Calculation Logging & External Runner Contract
 - v0.6.0: Optional Standalone Adapters
 - v0.7.0: Deterministic CLI & Agent CodeMode Skill
@@ -207,6 +318,8 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j). Covalent radii, Table 2.
 - Pyykkö P., Atsumi M., *Chem. Eur. J.* **2009**, *15*, 186–197, [doi:10.1002/chem.200800987](https://doi.org/10.1002/chem.200800987). Single-bond covalent radii, as transcribed in Eta-TSOpt.
+- McKay B. D., Piperno A., *J. Symb. Comput.* **2014**, *60*, 94–112, [doi:10.1016/j.jsc.2013.09.003](https://doi.org/10.1016/j.jsc.2013.09.003). The graph-isomorphism algorithm behind `graph_key` and `diff_topology`, implemented from the paper only.
+- No van der Waals source is cited: v0.4.0 ships no van der Waals radius.
 
 ## Licence
 

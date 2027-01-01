@@ -10,7 +10,7 @@ intent: "Release v0.4.0: lazy top-level re-export of the seven validators names 
 depends_on: [OPR.0.4.0.1, OPR.0.4.0.2, OPR.0.4.0.3, OPR.0.4.0.4, OPR.0.4.0.5, OPR.0.4.0.6, OPR.0.4.0.7]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_core_asset.py, tests/test_lazy_exports.py, README.md, CHANGELOG.md, docs/Living_Master_Plan.md, docs/ROADMAP.md, pyproject.toml, uv.lock, missions/release-0.4.0/NOTES.md]
@@ -75,12 +75,12 @@ none: release packaging (R17, R18, documentation); every user story is delivered
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Confirm the preconditions (item 1) from the ledger and the slice proofs.
-- [ ] Failing tests: the R18 amendment and the new lazy-export test (item 3) through the lane; record which fail.
-- [ ] Lazy `__getattr__`, `__all__` and `__version__` (item 2).
-- [ ] ruff licence first, then the dependency, the lock, the gate and `ruff check` (item 7). Stop on a non-safe notice entry.
-- [ ] README, CHANGELOG and the Living Master Plan (items 4-6).
-- [ ] The whole suite, the handoff's acceptance command and the licence gate through the lane; ledger update (`eta_chemkit`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Confirm the preconditions (item 1) from the ledger and the slice proofs.
+- [x] Failing tests: the R18 amendment and the new lazy-export test (item 3) through the lane; record which fail.
+- [x] Lazy `__getattr__`, `__all__` and `__version__` (item 2).
+- [x] ruff licence first, then the dependency, the lock, the gate and `ruff check` (item 7). Stop on a non-safe notice entry.
+- [x] README, CHANGELOG and the Living Master Plan (items 4-6).
+- [x] The whole suite, the handoff's acceptance command and the licence gate through the lane; ledger update (`eta_chemkit`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test and timing through the host heavy-job lane (`hacf-host.py job run`; the standing grant covers measured runs under 60 s and 300 MB). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 
