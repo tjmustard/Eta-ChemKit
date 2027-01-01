@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 35
+  ADR: 40
   STORY: 2
   CANON: 0
 nodes:
@@ -1535,3 +1535,211 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.5.0
+- id: ADR-0036
+  type: decision
+  title: ChemicalAsset carries optional per-atom formal_charges, omitted from dumps
+    when None and ignored by graph_key
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0036-chemicalasset-carries-optional-per-atom-formal-charges-omitt.md
+  content_sha256: a38388c665f275bed8ffe8833c07a8cb28aa54c7673943d6d956ae7ad4e1928a
+  anchors:
+    components:
+    - asset
+    - permutations
+    files:
+    - src/eta_chemkit/core/asset.py
+    - src/eta_chemkit/core/permutations.py
+    symbols: []
+  planned:
+    components: []
+    files:
+    - tests/test_formal_charges.py
+  relates_to:
+  - ADR-0001
+  - ADR-0026
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T08:21:12+00:00'
+    source: missions/release-0.6.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T08:21:12+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: missions/release-0.6.0
+- id: ADR-0037
+  type: decision
+  title: Records carrying formal_charges are ck-record/2; all others stay ck-record/1
+    and byte-identical
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0037-records-carrying-formal-charges-are-ck-record-2-all-others-s.md
+  content_sha256: 167619501c8c1ebb81ebde507a9c201efaac4743e7347a33db6020572d03b3f6
+  anchors:
+    components:
+    - logging
+    files:
+    - src/eta_chemkit/logging/records.py
+    symbols: []
+  planned:
+    components: []
+    files:
+    - tests/test_formal_charges.py
+  relates_to:
+  - ADR-0035
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T08:21:12+00:00'
+    source: missions/release-0.6.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T08:21:12+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: missions/release-0.6.0
+- id: ADR-0038
+  type: decision
+  title: The RDKit adapter checks only specified stereo and refuses stereo it cannot
+    keep
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0038-the-rdkit-adapter-checks-only-specified-stereo-and-refuses-s.md
+  content_sha256: f5f409e08d6a7804898bd761c053d82cde9d2417e87f980619bbbea2d55cbeb7
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - adapters
+    files:
+    - src/eta_chemkit/adapters/rdkit_adapter.py
+    - tests/rdkit_check/test_rdkit_adapter.py
+  relates_to:
+  - ADR-0030
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T08:21:13+00:00'
+    source: missions/release-0.6.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T08:21:13+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: missions/release-0.6.0
+- id: ADR-0039
+  type: decision
+  title: The RDKit adapter keeps the asset's Kekule bonds and refuses bond order 1.5
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0039-the-rdkit-adapter-keeps-the-asset-s-kekule-bonds-and-refuses.md
+  content_sha256: 4b1cfeb18bca15c94650274a94c66fb293acf4bb4ab2ed9a29d0f51e1a6e6659
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - adapters
+    files:
+    - src/eta_chemkit/adapters/rdkit_adapter.py
+  relates_to:
+  - ADR-0026
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T08:21:13+00:00'
+    source: missions/release-0.6.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T08:21:13+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: missions/release-0.6.0
+- id: ADR-0040
+  type: decision
+  title: Optional backends load lazily through one loader and never become dependencies
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0040-optional-backends-load-lazily-through-one-loader-and-never-b.md
+  content_sha256: 89bec835adb2db3ace26c7d0074e90cff83fe34ed6eb002aec3fa7a909aab984
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - src/eta_chemkit/__init__.py
+    - pyproject.toml
+    symbols: []
+  planned:
+    components:
+    - adapters
+    files:
+    - src/eta_chemkit/adapters/__init__.py
+    - src/eta_chemkit/adapters/_backend.py
+  relates_to:
+  - ADR-0020
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T08:21:13+00:00'
+    source: missions/release-0.6.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T08:21:13+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: missions/release-0.6.0
