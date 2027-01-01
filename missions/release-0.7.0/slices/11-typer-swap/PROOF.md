@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: red 26+2 failed then green; test_cli 370, parts 1-3 and gate exit 0 (part 3 + test_cli 34.7 s, split as part 4); licence tree = mission table; import budget holds; 0 usage-text edits
+- proof/02-guard.md - guard CLEAR: red 16 failed then 28 passed; lane parts 1-4 and gate rc0; help walk rejects unknown commands and dangling options (exit 2)
 
 ## Residue / caveats
 
