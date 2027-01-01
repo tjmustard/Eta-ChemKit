@@ -20,7 +20,7 @@
 | OPR.0.7.0.5 | 05-cli-shell | audited | OPR.0.7.0.4 | 2027-01-01T11:07:29+00:00 audited |
 | OPR.0.7.0.6 | 06-cli-read | audited | OPR.0.7.0.5 | 2027-01-01T11:24:06+00:00 audited |
 | OPR.0.7.0.7 | 07-cli-write | audited | OPR.0.7.0.6 | 2027-01-01T11:44:20+00:00 audited |
-| OPR.0.7.0.8 | 08-cli-run | compiled | OPR.0.7.0.7 | 2027-01-01T10:20:14+00:00 compiled |
+| OPR.0.7.0.8 | 08-cli-run | executed | OPR.0.7.0.7 | 2027-01-01T11:53:26+00:00 executed |
 | OPR.0.7.0.9 | 09-skill | compiled | OPR.0.7.0.11 | 2027-01-01T10:20:14+00:00 compiled |
 | OPR.0.7.0.10 | 10-release | compiled | OPR.0.7.0.3 | 2027-01-01T10:20:14+00:00 compiled |
 | OPR.0.7.0.11 | 11-typer-swap | compiled | OPR.0.7.0.8 | 2027-01-01T11:20:04+00:00 compiled |

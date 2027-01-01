@@ -10,13 +10,15 @@ commands load lazily from ``eta_chemkit.cli._commands`` once the arguments have 
 
 Exit codes (section 5.3): 0 and 1 carry the command's model; 2 is a usage error (argv shape
 only, R6); 3 a ``ChemKitError`` or an input or environment fault (R3); 4 a requested write failed
-after the result existed (R1 (d)); 70 an unexpected exception; 130 SIGINT; 141 stdout closed.
+after the result existed (R1 (d)); 70 an unexpected exception; 129, 130 and 143 SIGHUP, SIGINT and
+SIGTERM (R2); 141 stdout closed.
 """
 
 from __future__ import annotations
 
 import argparse
 import importlib
+import signal
 import sys
 import traceback
 from dataclasses import dataclass
@@ -39,6 +41,23 @@ EXIT_WRITE = 4
 EXIT_BUG = 70
 EXIT_SIGINT = 130
 EXIT_PIPE = 141
+
+
+class _Terminated(BaseException):
+    """SIGTERM or SIGHUP, raised in ``main``'s thread so the runner's ``finally`` kills the engine's
+    process group and removes its scratch before ``main`` returns ``128 + signum`` (R2). A
+    ``BaseException``, like ``KeyboardInterrupt``: no ``except Exception`` can swallow it."""
+
+    def __init__(self, signum: int) -> None:
+        super().__init__(signum)
+        self.signum = signum
+
+
+def _raise_terminated(signum: int, frame: object) -> None:
+    raise _Terminated(signum)
+
+
+_TERMINATING = (signal.SIGTERM, signal.SIGHUP)
 
 
 @dataclass(frozen=True)
@@ -469,8 +488,31 @@ def _flushed(status: int) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run one ``eta-chem`` command and return its exit status (never raises ``SystemExit``)."""
+    """Run one ``eta-chem`` command and return its exit status (never raises ``SystemExit``).
+
+    SIGTERM and SIGHUP are handled only while this function runs; the handlers in place before are
+    restored on every way out (R2).
+    """
     _io.setup_streams()
+    previous: dict[int, object] = {}
+    try:
+        for signum in _TERMINATING:
+            try:
+                previous[signum] = signal.signal(signum, _raise_terminated)
+            except ValueError:  # not the main thread: nothing to install
+                break
+        return _main(argv)
+    except _Terminated as exc:
+        print(f"terminated by {signal.Signals(exc.signum).name}", file=sys.stderr)
+        return 128 + exc.signum
+    except KeyboardInterrupt:
+        return EXIT_SIGINT
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)  # type: ignore[arg-type]
+
+
+def _main(argv: list[str] | None) -> int:
     try:
         parser, leaves = build_parser()
         try:
@@ -483,5 +525,3 @@ def main(argv: list[str] | None = None) -> int:
     except BrokenPipeError:
         _io.silence_stdout()
         return EXIT_PIPE
-    except KeyboardInterrupt:
-        return EXIT_SIGINT

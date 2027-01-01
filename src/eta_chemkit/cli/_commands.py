@@ -1,20 +1,21 @@
 """One function per ``eta-chem`` command. Each takes the parsed arguments and returns a
 ``CommandResult``; none prints, and a fault is a raised ``ChemKitError``.
 
-Slice 06 implements ``validate``, ``diff`` and ``zmat convert`` and slice 07 ``align`` and
-``scan dihedral``; ``run`` is registered and not yet implemented (slice 08). A stub ends as exit 70
-in ``main``; only tests reach one.
+Slice 06 implements ``validate``, ``diff`` and ``zmat convert``, slice 07 ``align`` and
+``scan dihedral`` and slice 08 ``run``.
 
 Output rules (mission release-0.7.0, R1): a command checks its input and every output target first
 (``_io.check_input``, ``_io.check_outputs``), computes, and only then returns its writes for
 ``main`` to run; it never writes before the result exists and never replaces a file without
-``--force``.
+``--force``. The one thing ``run`` prints is a single stderr note (no output structure), which is
+not a write.
 """
 
 from __future__ import annotations
 
 import math
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -242,5 +243,70 @@ def zmat_convert(args: Any) -> CommandResult:
     return CommandResult(model=output)
 
 
+DEFERRED_ENGINES = ("mace", "uma")  # R5: named in the parser, not yet runnable
+DEFAULT_TASK = {"xtb": "opt", "pyscf": "energy"}
+
+
+def _runner_options(args: Any) -> dict[str, Any]:
+    """The keyword arguments of the runner: only the options given, so every default stays the
+    runner's own (R17). ``--executable`` and ``--python`` pass through unchanged (ADR-0033)."""
+    given = {
+        "timeout_s": args.timeout,
+        "threads": args.threads,
+    }
+    if args.engine == "xtb":
+        given.update(executable=args.executable, gfn=args.gfn, opt_level=args.opt_level)
+    else:
+        given.update(python=args.python, method=args.method, basis=args.basis, xc=args.xc)
+    options = {name: value for name, value in given.items() if value is not None}
+    if args.no_preflight:
+        options["preflight"] = None
+    elif args.profile is not None:
+        options["preflight"] = args.profile
+    if args.active_bond:
+        options["preflight_active_bonds"] = tuple(args.active_bond)
+    return options
+
+
+def _record_writer(record: Any, path: str) -> Any:
+    def write() -> None:
+        from eta_chemkit.logging.records import append_jsonl
+
+        append_jsonl(record, path)
+
+    return write
+
+
 def run(args: Any) -> CommandResult:
-    raise NotImplementedError("eta-chem run is implemented in slice 08")
+    """US11: run ``xtb`` or ``pyscf`` on one structure; exit 0 iff the record is ``CONVERGED``.
+
+    ``mace`` and ``uma`` are refused first (R5), before any read. The input and both output targets
+    are checked before the runner is built (R1 (a)); ``--record`` and ``--out`` are written after the
+    record exists (R1 (d)). There is never a fall back to another engine.
+    """
+    if args.engine in DEFERRED_ENGINES:
+        raise _io.chemkit_error(
+            "MISSING_OPTIONAL_BACKEND",
+            f"the {args.engine} engine is not available from eta-chem run yet",
+            "Use xtb or pyscf",
+        )
+    path = _io.check_input(args.input)
+    _io.check_outputs(out=args.out, record=args.record, force=args.force)
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.runners import PyscfRunner, XtbRunner
+
+    asset = read_xyz(path)
+    runner_class = XtbRunner if args.engine == "xtb" else PyscfRunner
+    runner = runner_class(**_runner_options(args))
+    record = runner.run(asset, args.task or DEFAULT_TASK[args.engine])
+    writes: list[tuple[str, Any]] = []
+    if args.record is not None:
+        writes.append((_io.shown(args.record), _record_writer(record, args.record)))
+    if args.out is not None:
+        if record.output_asset is None:
+            print("no output structure in the record; nothing written to --out", file=sys.stderr)
+        else:
+            writes.append((_io.shown(args.out), _xyz_writer(args.out, record.output_asset, args.force)))
+    return CommandResult(
+        model=record, exit_code=0 if record.status == "CONVERGED" else 1, writes=tuple(writes)
+    )

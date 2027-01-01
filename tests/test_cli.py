@@ -450,21 +450,6 @@ def test_unexpected_exception_is_exit_70_with_a_traceback_and_empty_stdout(
     assert "Traceback" in captured.err and "ZeroDivisionError" in captured.err
 
 
-@pytest.mark.parametrize(
-    "argv",
-    [
-        ["run", "xtb", "a.xyz"],
-        ["run", "uma", "a.xyz"],
-    ],
-    ids=lambda a: " ".join(a[:2]),
-)
-def test_every_unimplemented_command_is_a_stub_that_ends_as_exit_70(capsys, argv):
-    assert _main()([*argv, "--json"]) == 70
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert "NotImplementedError" in captured.err
-
-
 def test_keyboard_interrupt_is_exit_130_with_empty_stdout(monkeypatch, capsys):
     def boom(args):
         raise KeyboardInterrupt
@@ -2165,3 +2150,591 @@ def test_already_written_line_and_every_path_line_have_no_raw_escape(
     assert code == 4
     assert "\x1b" not in captured.err and "\x1b" not in captured.out
     assert "already written:" in captured.err and "\\x1b" in captured.err.split("already written:")[1]
+
+
+# --------------------------------------------------------------------------------------
+# OPR.0.7.0.8: ``eta-chem run`` over the xtb and PySCF runners, with fakes only
+# --------------------------------------------------------------------------------------
+
+import signal  # noqa: E402
+import time  # noqa: E402
+
+import _fake_engines as fe  # noqa: E402
+
+def _water_asset():
+    from eta_chemkit.core import read_xyz
+
+    return read_xyz(WATER)
+
+
+def _fake_xtb(tmp_path, case="converged", **kw):
+    """One fake per case, in its own directory, so two cases in one test never overwrite each other."""
+    body = fe.xtb_fake(_water_asset(), case, **kw)
+    return str(fe.make_fake(tmp_path / f"bin-{case}", "xtb", body))
+
+
+def _fake_pyscf(tmp_path, **kw):
+    body = fe.pyscf_fake(fe.pyscf_result(_water_asset()), **kw)
+    return str(fe.make_fake(tmp_path / "pybin", "python", body))
+
+
+def _record(out):
+    from eta_chemkit.logging import CalculationRecord
+
+    return CalculationRecord.model_validate_json(_one_line(out))
+
+
+def _runner_outcome(engine, exe, *, task=None, **kw):
+    """What the runner itself gives for the same path, called directly (ADR-0033)."""
+    from eta_chemkit.core import ChemKitError
+    from eta_chemkit.runners import PyscfRunner, XtbRunner
+
+    asset = _water_asset()
+    try:
+        if engine == "xtb":
+            return XtbRunner(executable=exe, **kw).run(asset, task or "opt")
+        return PyscfRunner(python=exe, **kw).run(asset, task or "energy")
+    except ChemKitError as err:
+        return err
+
+
+def test_run_xtb_converged_is_a_calculation_record_and_exit_0(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, err = _run_json(capsys, ["run", "xtb", w, "--executable", _fake_xtb(tmp_path)])
+    rec = _record(out)
+    assert code == 0, err
+    assert rec.status == "CONVERGED" and rec.engine == "xtb" and rec.task == "opt"
+    assert rec.output_asset is not None
+
+
+def test_run_pyscf_default_task_is_energy_and_converged_is_exit_0(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, err = _run_json(capsys, ["run", "pyscf", w, "--python", _fake_pyscf(tmp_path)])
+    rec = _record(out)
+    assert code == 0, err
+    assert rec.engine == "pyscf" and rec.task == "energy" and rec.status == "CONVERGED"
+
+
+def test_run_not_converged_is_exit_1_with_the_record_on_stdout(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    exe = _fake_xtb(tmp_path, "max_line")
+    code, out, _ = _run_json(capsys, ["run", "xtb", w, "--executable", exe])
+    assert code == 1 and _record(out).status == "MAX_STEPS"
+
+
+def test_run_without_json_prints_the_record_and_keeps_the_exit_code(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    code = _main()(["run", "xtb", w, "--executable", _fake_xtb(tmp_path)])
+    captured = capsys.readouterr()
+    assert code == 0 and '"CONVERGED"' in captured.out
+
+
+@pytest.mark.parametrize("engine", ["mace", "uma"])
+@pytest.mark.parametrize("json_flag", [["--json"], []], ids=["json", "plain"])
+def test_run_mace_and_uma_are_a_structured_refusal_before_any_read(
+    tmp_path, capsys, monkeypatch, engine, json_flag
+):
+    from eta_chemkit.core import ErrorPayload
+
+    def no_process(*a, **k):
+        raise AssertionError("a process was started")
+
+    monkeypatch.setattr(subprocess, "Popen", no_process)
+    code = _main()(["run", engine, str(tmp_path / "missing.xyz"), *json_flag])
+    captured = capsys.readouterr()
+    assert code == 3
+    if json_flag:
+        payload = ErrorPayload.model_validate_json(_one_line(captured.out))
+        assert payload.error_code == "MISSING_OPTIONAL_BACKEND"
+    else:
+        assert "MISSING_OPTIONAL_BACKEND" in captured.err and captured.out == ""
+    assert "IO_ERROR" not in captured.out + captured.err
+
+
+@pytest.mark.parametrize("engine", ["mace", "uma"])
+def test_run_mace_and_uma_import_no_runner_module(tmp_path, engine):
+    done, modules = _modules_of(tmp_path, ["main", "run", engine, str(tmp_path / "x.xyz"), "--json"])
+    assert done.returncode == 3, done.stderr
+    assert "MISSING_OPTIONAL_BACKEND" in done.stdout
+    assert not [m for m in modules if m.startswith("eta_chemkit.runners")]
+
+
+def test_run_input_and_outputs_are_checked_before_the_engine_starts(tmp_path, capsys, monkeypatch):
+    from eta_chemkit.core import ErrorPayload
+
+    def no_process(*a, **k):
+        raise AssertionError("a process was started")
+
+    monkeypatch.setattr(subprocess, "Popen", no_process)
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    exe = _fake_xtb(tmp_path)
+    existing = tmp_path / "there.xyz"
+    existing.write_text("OLD")
+    for argv in (
+        ["run", "xtb", str(tmp_path / "missing.xyz"), "--executable", exe],
+        ["run", "xtb", w, "--executable", exe, "--out", str(existing)],
+        ["run", "xtb", w, "--executable", exe, "--out", str(tmp_path / "no" / "o.xyz")],
+        ["run", "xtb", w, "--executable", exe, "--record", str(tmp_path / "no" / "log.jsonl")],
+        ["run", "xtb", w, "--executable", exe, "--record", str(tmp_path)],
+    ):
+        code, out, _ = _run_json(capsys, argv)
+        assert code == 3
+        assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "IO_ERROR"
+    assert existing.read_text() == "OLD"
+
+
+def test_run_an_absent_xtb_is_the_runners_record_exit_1_not_exit_3(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, _ = _run_json(capsys, ["run", "xtb", w, "--executable", str(tmp_path / "nope" / "xtb")])
+    rec = _record(out)
+    assert code == 1 and rec.status == "MISSING_OPTIONAL_BACKEND"
+    assert [e.error_code for e in rec.errors] == ["MISSING_OPTIONAL_BACKEND"]
+
+
+def test_run_an_absent_pyscf_is_the_runners_record_exit_1(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, _ = _run_json(capsys, ["run", "pyscf", w, "--python", str(tmp_path / "nope" / "python")])
+    assert code == 1 and _record(out).status == "MISSING_OPTIONAL_BACKEND"
+
+
+@pytest.mark.parametrize(
+    "engine, flag", [("xtb", "--executable"), ("pyscf", "--python")], ids=["xtb", "pyscf"]
+)
+@pytest.mark.parametrize("kind", ["missing", "bare-name", "not-executable"])
+def test_run_passes_executable_and_python_through_unchanged_adr_0033(
+    tmp_path, capsys, engine, flag, kind
+):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    plain = tmp_path / "plain"
+    plain.write_text("x")
+    path = {
+        "missing": str(tmp_path / "nowhere" / "engine"),
+        "bare-name": "eta-no-such-engine",
+        "not-executable": str(plain),
+    }[kind]
+    direct = _runner_outcome(engine, path)
+    code, out, _ = _run_json(capsys, ["run", engine, w, flag, path])
+    if hasattr(direct, "status"):
+        rec = _record(out)
+        assert code == 1 and rec.status == direct.status
+        assert [e.error_code for e in rec.errors] == [e.error_code for e in direct.errors]
+        assert rec.command == direct.command and rec.settings == direct.settings
+    else:
+        from eta_chemkit.core import ErrorPayload
+
+        assert code == 3
+        assert ErrorPayload.model_validate_json(_one_line(out)).error_code == direct.payload.error_code
+
+
+def test_run_bad_task_is_the_runners_invalid_runner_input_exit_3(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    for argv in (
+        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--task", "bogus"],
+        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--task", "energy"],
+        ["run", "pyscf", w, "--python", _fake_pyscf(tmp_path), "--task", "opt"],
+    ):
+        code, out, _ = _run_json(capsys, argv)
+        assert code == 3
+        assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_RUNNER_INPUT"
+
+
+def _spy(monkeypatch, name):
+    import eta_chemkit.runners as runners
+
+    real = getattr(runners, name)
+    seen: dict = {}
+
+    class Spy(real):  # type: ignore[valid-type, misc]
+        def __init__(self, **kw):
+            seen.clear()
+            seen.update(kw)
+            super().__init__(**kw)
+
+    monkeypatch.setattr(runners, name, Spy)
+    return seen
+
+
+def test_run_builds_the_runner_with_only_the_options_given(tmp_path, capsys, monkeypatch):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    exe = _fake_xtb(tmp_path)
+    seen = _spy(monkeypatch, "XtbRunner")
+    assert _main()(["run", "xtb", w, "--executable", exe, "--json"]) == 0
+    assert seen == {"executable": exe}
+    capsys.readouterr()
+    args = [
+        "run", "xtb", w, "--executable", exe, "--gfn", "1", "--opt-level", "tight",
+        "--timeout", "30.5", "--threads", "2", "--profile", "ts_guess", "--active-bond", "0,1",
+        "--active-bond", "1,2", "--json",
+    ]
+    _main()(args)
+    assert seen == {
+        "executable": exe, "gfn": 1, "opt_level": "tight", "timeout_s": 30.5, "threads": 2,
+        "preflight": "ts_guess", "preflight_active_bonds": ((0, 1), (1, 2)),
+    }
+    capsys.readouterr()
+    assert _main()(["run", "xtb", w, "--executable", exe, "--no-preflight", "--json"]) == 0
+    assert seen == {"executable": exe, "preflight": None}
+
+
+def test_run_builds_the_pyscf_runner_with_its_own_options(tmp_path, capsys, monkeypatch):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    py = _fake_pyscf(tmp_path)
+    seen = _spy(monkeypatch, "PyscfRunner")
+    _main()(["run", "pyscf", w, "--python", py, "--method", "DFT", "--basis", "sto-3g",
+             "--xc", "b3lyp", "--json"])
+    assert seen == {"python": py, "method": "DFT", "basis": "sto-3g", "xc": "b3lyp"}
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["run", "xtb", "{w}", "--no-preflight", "--active-bond", "0,1"],
+        ["run", "xtb", "{w}", "--profile", "organic", "--no-preflight"],
+        ["run", "pyscf", "{w}", "--gfn", "2"],
+        ["run", "pyscf", "{w}", "--opt-level", "tight"],
+        ["run", "pyscf", "{w}", "--executable", "/x/xtb"],
+        ["run", "xtb", "{w}", "--method", "HF"],
+        ["run", "xtb", "{w}", "--basis", "sto-3g"],
+        ["run", "xtb", "{w}", "--xc", "b3lyp"],
+        ["run", "xtb", "{w}", "--python", "/x/python"],
+    ],
+    ids=lambda a: " ".join(a[1:2] + a[3:]),
+)
+def test_run_option_rules_are_usage_errors_exit_2_with_empty_stdout(tmp_path, capsys, argv):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    assert _main()([*[part.format(w=w) for part in argv], "--json"]) == 2
+    assert capsys.readouterr().out == ""
+
+
+def test_run_profile_with_an_active_bond_is_the_runners_own_check(tmp_path, capsys):
+    from eta_chemkit.core import ChemKitError, ErrorPayload
+
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    exe = _fake_xtb(tmp_path)
+    with pytest.raises(ChemKitError) as raised:
+        from eta_chemkit.runners import XtbRunner
+
+        XtbRunner(executable=exe, preflight="organic", preflight_active_bonds=((0, 1),)).run(
+            _water_asset(), "opt"
+        )
+    code, out, _ = _run_json(
+        capsys, ["run", "xtb", w, "--executable", exe, "--profile", "organic", "--active-bond", "0,1"]
+    )
+    assert code == 3
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == raised.value.payload.error_code
+
+
+@pytest.mark.parametrize("flag", ["--timeout", "--threads"])
+def test_run_negative_numbers_reach_the_runner_exit_3_not_a_usage_error(tmp_path, capsys, flag):
+    from eta_chemkit.core import ErrorPayload
+
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    exe = _fake_xtb(tmp_path)
+    for joined in ([flag, "-5"], [f"{flag}=-5"]):
+        code, out, _ = _run_json(capsys, ["run", "xtb", w, "--executable", exe, *joined])
+        assert code == 3
+        assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_RUNNER_INPUT"
+    code, out, _ = _run_json(capsys, ["run", "xtb", w, "--executable", exe, "--timeout", "-inf"])
+    assert code == 3
+
+
+def test_run_negative_active_bond_is_the_apis_code_not_a_usage_error(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    exe = _fake_xtb(tmp_path)
+    code, out, _ = _run_json(
+        capsys, ["run", "xtb", w, "--executable", exe, "--profile", "ts_guess", "--active-bond", "-1,2"]
+    )
+    assert code in (1, 3)
+    assert "Traceback" not in out
+
+
+def test_run_help_is_utf8_and_exit_0_in_any_locale():
+    for env in ({"PYTHONIOENCODING": "ascii"}, {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0"}):
+        done = _help_child({**env, "PYTHONPATH": os.pathsep.join(sys.path)}, ["run", "--help"])
+        assert done.returncode == 0, done.stderr
+        assert b"--record" in done.stdout and b"Traceback" not in done.stderr
+
+
+# ---- R1: --record and --out after the record exists ---------------------------------------
+
+
+def test_run_record_appends_one_line_and_out_writes_the_output_asset(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.logging import read_jsonl
+
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    log = tmp_path / "log.jsonl"
+    log.write_text("")
+    target = tmp_path / "o.xyz"
+    exe = _fake_xtb(tmp_path)
+    argv = ["run", "xtb", w, "--executable", exe, "--record", str(log), "--out", str(target)]
+    code, out, err = _run_json(capsys, argv)
+    rec = _record(out)
+    assert code == 0, err
+    from eta_chemkit.core import write_xyz
+
+    assert read_xyz(target) == read_xyz(write_xyz(rec.output_asset))
+    assert [r.run_id for r in read_jsonl(log)] == [rec.run_id]
+    # A second run appends: the log is never replaced, and --force does not apply to it.
+    code, out, _ = _run_json(
+        capsys, ["run", "xtb", w, "--executable", exe, "--record", str(log), "--out", str(target), "--force"]
+    )
+    assert code == 0
+    assert len(read_jsonl(log)) == 2
+
+
+def test_run_record_creates_a_missing_log(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    log = tmp_path / "new.jsonl"
+    code, _, _ = _run_json(
+        capsys, ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--record", str(log)]
+    )
+    assert code == 0 and len(log.read_text().splitlines()) == 1
+
+
+def test_run_out_without_force_never_replaces_an_existing_file(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    existing = tmp_path / "o.xyz"
+    existing.write_text("OLD")
+    code, _, _ = _run_json(
+        capsys, ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--out", str(existing)]
+    )
+    assert code == 3 and existing.read_text() == "OLD"
+    code, _, _ = _run_json(
+        capsys,
+        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--out", str(existing), "--force"],
+    )
+    assert code == 0 and existing.read_text() != "OLD"
+
+
+def test_run_out_with_no_output_asset_is_one_stderr_line_and_the_exit_is_unaffected(tmp_path, capsys):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    target = tmp_path / "o.xyz"
+    exe = _fake_xtb(tmp_path, "max_line")
+    code, out, err = _run_json(capsys, ["run", "xtb", w, "--executable", exe, "--out", str(target)])
+    assert code == 1 and _record(out).output_asset is None
+    assert not target.exists()
+    assert len([line for line in err.splitlines() if line]) == 1 and "output" in err
+
+
+def test_run_failed_record_write_prints_the_model_and_exits_4(tmp_path, capsys, monkeypatch):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    log = tmp_path / "log.jsonl"
+    target = tmp_path / "o.xyz"
+
+    def boom(record, path):
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr("eta_chemkit.logging.records.append_jsonl", boom)
+    code, out, err = _run_json(
+        capsys,
+        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--record", str(log), "--out", str(target)],
+    )
+    assert code == 4
+    assert _record(out).status == "CONVERGED"
+    assert err.count("[IO_ERROR]") == 1 and "already written" in err and target.exists()
+
+
+def test_run_failed_out_write_prints_the_model_and_exits_4(tmp_path, capsys, monkeypatch):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    log = tmp_path / "log.jsonl"
+
+    def boom(where, text):
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(_io(), "write_new", boom)
+    code, out, err = _run_json(
+        capsys,
+        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path), "--record", str(log),
+         "--out", str(tmp_path / "o.xyz")],
+    )
+    assert code == 4 and _record(out).status == "CONVERGED"
+    assert len(log.read_text().splitlines()) == 1  # the record write still happened
+
+
+def test_run_not_converged_with_a_failed_write_is_still_exit_4(tmp_path, capsys, monkeypatch):
+    w = _xyz(tmp_path, "w.xyz", WATER)
+
+    def boom(record, path):
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr("eta_chemkit.logging.records.append_jsonl", boom)
+    code, out, _ = _run_json(
+        capsys,
+        ["run", "xtb", w, "--executable", _fake_xtb(tmp_path, "max_line"), "--record", str(tmp_path / "l")],
+    )
+    assert code == 4 and _record(out).status == "MAX_STEPS"
+
+
+# ---- US5: the --json rows of run ---------------------------------------------------------------
+
+US5_RUN_ROWS = {
+    "run-converged": 0,
+    "run-not-converged": 1,
+    "run-absent-engine": 1,
+    "run-mace": 3,
+    "run-uma": 3,
+    "run-bad-task": 3,
+    "run-existing-out": 3,
+    "run-failed-out-write": 4,
+    "run-failed-record-write": 4,
+}
+
+
+@pytest.mark.parametrize("row", list(US5_RUN_ROWS), ids=list(US5_RUN_ROWS))
+def test_us5_run_rows_are_one_line_that_parses_with_the_model_the_exit_code_names(
+    row, tmp_path, capsys, monkeypatch
+):
+    import eta_chemkit.core as core
+    import eta_chemkit.logging as logging_pkg
+
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    ok = _fake_xtb(tmp_path)
+    existing = tmp_path / "existing.xyz"
+    existing.write_text("OLD")
+
+    def boom_write(where, text):
+        raise OSError(errno.EIO, "Input/output error")
+
+    def boom_append(record, path):
+        raise OSError(errno.EIO, "Input/output error")
+
+    base = ["run", "xtb", w, "--executable", ok]
+    argv, model_name = {
+        "run-converged": (base, "CalculationRecord"),
+        "run-not-converged": (
+            ["run", "xtb", w, "--executable", _fake_xtb(tmp_path, "max_line")], "CalculationRecord"),
+        "run-absent-engine": (
+            ["run", "xtb", w, "--executable", str(tmp_path / "none" / "xtb")], "CalculationRecord"),
+        "run-mace": (["run", "mace", w], "ErrorPayload"),
+        "run-uma": (["run", "uma", w], "ErrorPayload"),
+        "run-bad-task": ([*base, "--task", "bogus"], "ErrorPayload"),
+        "run-existing-out": ([*base, "--out", str(existing)], "ErrorPayload"),
+        "run-failed-out-write": ([*base, "--out", str(tmp_path / "o.xyz")], "CalculationRecord"),
+        "run-failed-record-write": ([*base, "--record", str(tmp_path / "l.jsonl")], "CalculationRecord"),
+    }[row]
+    if row == "run-failed-out-write":
+        monkeypatch.setattr(_io(), "write_new", boom_write)
+    if row == "run-failed-record-write":
+        monkeypatch.setattr("eta_chemkit.logging.records.append_jsonl", boom_append)
+    code, out, err = _run_json(capsys, argv)
+    assert code == US5_RUN_ROWS[row], err
+    assert out.endswith("\n") and out.count("\n") == 1
+    assert "Traceback" not in out and "Traceback" not in err
+    {**vars(logging_pkg), **vars(core)}[model_name].model_validate_json(out)
+
+
+# ---- R2: signals ---------------------------------------------------------------------------------
+
+SLEEPER = """
+with open(MARKER + '.tmp', 'w') as _f:
+    _f.write(str(os.getpgrp()))
+os.replace(MARKER + '.tmp', MARKER)
+time.sleep(60)
+"""
+
+
+def _wait_for(predicate, seconds):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        value = predicate()
+        if value:
+            return value
+        time.sleep(0.02)
+    return None
+
+
+def _start_run_child(tmp_path, marker, scratch):
+    body = fe.fake_body(None, pre=f"MARKER = {str(marker)!r}\n" + SLEEPER, probe=fe.XTB_BANNER)
+    exe = fe.make_fake(tmp_path / "bin", "xtb", body)
+    w = _xyz(tmp_path, "w.xyz", WATER)
+    env = {**os.environ, "TMPDIR": str(scratch), "PYTHONPATH": os.pathsep.join(sys.path)}
+    return subprocess.Popen(
+        [sys.executable, "-I", "-m", "eta_chemkit.cli", "run", "xtb", w, "--executable", str(exe),
+         "--json"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
+    )
+
+
+@pytest.mark.parametrize(
+    "signum, code",
+    [(signal.SIGTERM, 143), (signal.SIGHUP, 129), (signal.SIGINT, 130)],
+    ids=["SIGTERM", "SIGHUP", "SIGINT"],
+)
+def test_signal_mid_run_exits_128_plus_n_and_leaves_no_engine_or_scratch(tmp_path, signum, code):
+    marker = tmp_path / "pgid"
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    child = _start_run_child(tmp_path, marker, scratch)
+    pgid = None
+    try:
+        text = _wait_for(lambda: marker.read_text().strip() if marker.exists() else "", 20)
+        assert text, child.poll()
+        pgid = int(text)
+        assert os.killpg(pgid, 0) is None  # the engine's group is alive before the signal
+        child.send_signal(signum)
+        out, err = child.communicate(timeout=30)
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.communicate()
+    assert child.returncode == code, err
+    assert out == b""
+
+    def gone():
+        try:
+            os.killpg(pgid, 0)
+        except ProcessLookupError:
+            return True
+        return False
+
+    assert _wait_for(gone, 5), "the engine's process group is still alive 5 s after the signal"
+    assert os.listdir(scratch) == []
+    if signum != signal.SIGINT:
+        assert len([line for line in err.decode().splitlines() if line]) == 1
+
+
+def test_main_installs_its_signal_handlers_only_for_its_own_duration(tmp_path, capsys):
+    before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)}
+    seen = {}
+
+    def spy(args):
+        seen.update({s: signal.getsignal(s) for s in before})
+        return _io().CommandResult(text="")
+
+    import eta_chemkit.cli._commands as commands
+
+    original = commands.diff
+    commands.diff = spy
+    try:
+        assert _main()(["diff", "a.xyz", "b.xyz"]) == 0
+    finally:
+        commands.diff = original
+    assert seen[signal.SIGTERM] is not before[signal.SIGTERM]
+    assert seen[signal.SIGHUP] is not before[signal.SIGHUP]
+    assert {s: signal.getsignal(s) for s in before} == before
+
+
+def test_main_restores_the_handlers_after_a_usage_error_and_after_a_signal(monkeypatch, capsys):
+    before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
+    assert _main()(["diff"]) == 2
+    assert {s: signal.getsignal(s) for s in before} == before
+    capsys.readouterr()
+
+    def killed(args):
+        # Without main's handler the signal would end pytest itself: refuse to send it then.
+        assert signal.getsignal(signal.SIGTERM) != before[signal.SIGTERM]
+        os.kill(os.getpid(), signal.SIGTERM)
+        raise AssertionError("the handler should have raised")
+
+    _patch(monkeypatch, "diff", killed)
+    assert _main()(["diff", "a.xyz", "b.xyz", "--json"]) == 143
+    captured = capsys.readouterr()
+    assert captured.out == "" and len(captured.err.strip().splitlines()) == 1
+    assert {s: signal.getsignal(s) for s in before} == before

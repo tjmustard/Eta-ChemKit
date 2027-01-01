@@ -10,7 +10,7 @@ intent: "Implement eta-chem run over the existing xtb and PySCF runners with mis
 depends_on: [OPR.0.7.0.7]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py]
@@ -47,11 +47,11 @@ US11, US12, US5
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write the tests first (items 2-8) in `tests/test_cli.py`, with fakes from `make_fake` (the pattern of `tests/test_runners.py`, read only); run through the lane and record the failures.
-- [ ] `run` in `cli/_commands.py`: engine dispatch, the deferral first, option mapping, the runner call, `(record, exit_code, writes)` (items 1-5).
-- [ ] `main`: R1 (a) for `run` before the call, (b)-(d) after it; the signal handlers and `_Terminated`; SIGINT to 130 (items 6-7).
-- [ ] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice, with the R2 cases' times in the proof; the licence gate.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Write the tests first (items 2-8) in `tests/test_cli.py`, with fakes from `make_fake` (the pattern of `tests/test_runners.py`, read only); run through the lane and record the failures.
+- [x] `run` in `cli/_commands.py`: engine dispatch, the deferral first, option mapping, the runner call, `(record, exit_code, writes)` (items 1-5).
+- [x] `main`: R1 (a) for `run` before the call, (b)-(d) after it; the signal handlers and `_Terminated`; SIGINT to 130 (items 6-7).
+- [x] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice, with the R2 cases' times in the proof; the licence gate.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. A part killed at 120 s is a stop for the lead. Stage explicit paths only. No push. No `--no-verify`.
 
