@@ -1109,7 +1109,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: cli
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/cli/**
   - tests/test_cli.py
@@ -1119,23 +1119,25 @@ nodes:
     validate, diff, align, scan dihedral, zmat convert and run; build_parser() makes
     argparse (allow_abbrev off); _join_negative_numbers rewrites a float, I,J or I,J,K,L
     option followed by a negative value as --flag=value; _check_shape enforces exclusive
-    groups and engine-only options. main(argv) returns 0/1 (result), 2 (usage), 3
-    (ChemKitError: ErrorPayload JSON on stdout under --json, else [CODE] message on
-    stderr; all messages pass through _io.clean), 4 (a write failed after the result:
-    model still on stdout, one line per failure plus 'already written:'), 70 (bug),
-    130 (SIGINT), 141 (BrokenPipe). setup_streams makes stdout UTF-8 and stderr backslashreplace.
-    Commands load lazily from cli._commands, call _io.check_input and _io.check_outputs
-    first, compute, and return _io.CommandResult(model, exit_code, text, writes);
-    main runs the writes only after the result exists. validate: preflight -> ValidationReport.
-    diff: diff_topology, exit 1 iff CHEMICALLY_CHANGED. zmat convert: XYZ <-> ZMatrixOutput,
-    bad input INVALID_ZMATRIX without echo. align: kabsch_align -> AlignOutput; --out.
-    scan dihedral: scan_targets (R8: finite, nonzero step, sign, wrap-duplicate endpoint
-    dropped, other repeats and >1000 frames INVALID_SCAN_DEFINITION) then geom scan_dihedral(mode
-    double|single) -> ScanOutput; --out-dir gets frame_NNNN.xyz, stale frame_*.xyz
-    refused, a fresh directory made by os.mkdir after the scan. Writes: write_new
-    (O_EXCL temp + os.link) without --force, write_xyz atomic replace with it; each
-    file read back and compared. run: stub (slice 08). cli.models: AlignOutput, ScanOutput,
-    ZMatrixOutput.
+    groups and engine-only options. main(argv) installs SIGTERM/SIGHUP handlers raising
+    _Terminated (a BaseException) only for its own duration, restoring the previous
+    ones in a finally, and returns 0/1 (result), 2 (usage), 3 (ChemKitError: ErrorPayload
+    JSON on stdout under --json, else [CODE] message on stderr; messages pass through
+    _io.clean), 4 (a write failed after the result: model still on stdout, one line
+    per failure plus 'already written:'), 70 (bug), 129/143 (SIGHUP/SIGTERM, one stderr
+    line), 130 (SIGINT), 141 (BrokenPipe). Commands load lazily from cli._commands,
+    call _io.check_input and _io.check_outputs first, compute, and return _io.CommandResult(model,
+    exit_code, text, writes); main runs the writes only after the result exists. validate:
+    preflight -> ValidationReport. diff: diff_topology, exit 1 iff CHEMICALLY_CHANGED.
+    zmat convert: XYZ <-> ZMatrixOutput. align: kabsch_align -> AlignOutput; --out.
+    scan dihedral: R8 targets then geom scan_dihedral -> ScanOutput; --out-dir frame_NNNN.xyz.
+    run: mace/uma refused first (MISSING_OPTIONAL_BACKEND, exit 3, nothing read);
+    XtbRunner/PyscfRunner built with only the options given (--executable/--python
+    passed through, ADR-0033), runner.run(asset, task) (default opt for xtb, energy
+    for pyscf) -> CalculationRecord, exit 0 iff CONVERGED else 1; --record appends
+    via append_jsonl, --out writes output_asset (or one stderr line when there is
+    none). Writes: write_new (O_EXCL temp + os.link) without --force, write_xyz atomic
+    replace with it; each XYZ read back. cli.models: AlignOutput, ScanOutput, ZMatrixOutput.
   inputs:
   - data_type: command-line argv (eta-chem, python -m eta_chemkit.cli, main(argv))
     external: command_line
@@ -1145,25 +1147,28 @@ nodes:
   outputs:
   - data_type: one JSON document (model or ErrorPayload) or text, UTF-8 bytes on stdout
     external: stdout
-  - data_type: usage, [CODE] message lines, 'already written:' lists and tracebacks
-      on stderr
+  - data_type: usage, [CODE] message lines, 'already written:', terminated-by and
+      no-output-structure lines, tracebacks on stderr
     external: stderr
-  - data_type: process exit status per mission section 5.3 (0,1,2,3,4,70,130,141)
+  - data_type: process exit status per mission section 5.3 (0,1,2,3,4,70,129,130,141,143)
     external: exit_status
-  - data_type: XYZ files (align --out, scan --out-dir frame_NNNN.xyz) created by write_new
-      or replaced atomically under --force; a fresh --out-dir made by os.mkdir
+  - data_type: XYZ files (align --out, scan --out-dir frame_NNNN.xyz, run --out) created
+      by write_new or replaced atomically under --force; a fresh --out-dir made by
+      os.mkdir; run --record CalculationRecord lines appended to a JSONL log
     external: filesystem
   edges:
     depends_on:
     - core
     - geom
     - validators
+    - runners
+    - logging
     implements: []
     member_of:
     - eta_chemkit
   provenance:
     last_slice: OPR.0.7.0.8
   review:
-    reviewed_at: '2027-01-01T11:43:50+00:00'
-    reviewed_by: audit:OPR.0.7.0.7
-    summary: patched description, outputs
+    reviewed_at: '2027-01-01T11:58:55+00:00'
+    reviewed_by: audit:OPR.0.7.0.8
+    summary: patched description, outputs, edges.depends_on
