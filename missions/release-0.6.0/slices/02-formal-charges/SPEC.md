@@ -10,7 +10,7 @@ intent: "Add the optional ChemicalAsset.formal_charges (validated per R7, omitte
 depends_on: [OPR.0.6.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: asset
 parent: core
 hacf_touches: [src/eta_chemkit/core/asset.py, src/eta_chemkit/core/permutations.py, src/eta_chemkit/logging/records.py, src/eta_chemkit/runners/contract.py, tests/test_formal_charges.py]
@@ -45,13 +45,13 @@ US10, US11
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Capture the v0.5.0 asset and record JSON literals from the code at HEAD before any change; write `tests/test_formal_charges.py`; run through the lane and record which fail.
-- [ ] The field and validator steps (item 1), then the serializer (item 2).
-- [ ] `IndexPermutation.apply` (item 3).
-- [ ] The record schema rule and `read_jsonl` (item 4).
-- [ ] Parts 1, 2 (with the new file) and 3 and the licence gate through the lane; `tests/test_records.py` passes with no edit.
-- [ ] Licence checks, then the floor run (item 6).
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Capture the v0.5.0 asset and record JSON literals from the code at HEAD before any change; write `tests/test_formal_charges.py`; run through the lane and record which fail.
+- [x] The field and validator steps (item 1), then the serializer (item 2).
+- [x] `IndexPermutation.apply` (item 3).
+- [x] The record schema rule and `read_jsonl` (item 4).
+- [x] Parts 1, 2 (with the new file) and 3 and the licence gate through the lane; `tests/test_records.py` passes with no edit.
+- [x] Licence checks, then the floor run (item 6).
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Every run goes through the host heavy-job lane. Cite the pydantic documentation page for the serializer mechanism and its availability in 2.6. Stage explicit paths only.
 
@@ -66,10 +66,10 @@ US10, US11
 
 ## Proof contract
 
-- [ ] The new tests fail before the code exists (recorded); then parts 1, 2 (with `tests/test_formal_charges.py`) and 3 and the licence gate exit 0 through the lane, and `git diff` shows no change under `tests/` except the new file.
-- [ ] US10: each R7 fault gives its code; `None` is omitted and zeros are dumped; the v0.5.0 asset literal is reproduced byte for byte; `IndexPermutation.apply` permutes the charges; `graph_key` and `diff_topology` are unchanged by them.
-- [ ] US11: a record with charges is `ck-record/2` and round-trips; one without is byte-identical to the v0.5.0 record literal; mismatched stated schemas raise; `ck-record/3` is refused; `tests/test_records.py` passes unchanged.
-- [ ] R8: the floor run at pydantic 2.6.4 exits 0 through the lane, with each fetched package's licence recorded and `uv.lock` unchanged.
+- [x] The new tests fail before the code exists (recorded); then parts 1, 2 (with `tests/test_formal_charges.py`) and 3 and the licence gate exit 0 through the lane, and `git diff` shows no change under `tests/` except the new file.
+- [x] US10: each R7 fault gives its code; `None` is omitted and zeros are dumped; the v0.5.0 asset literal is reproduced byte for byte; `IndexPermutation.apply` permutes the charges; `graph_key` and `diff_topology` are unchanged by them.
+- [x] US11: a record with charges is `ck-record/2` and round-trips; one without is byte-identical to the v0.5.0 record literal; mismatched stated schemas raise; `ck-record/3` is refused; `tests/test_records.py` passes unchanged.
+- [x] R8: the floor run at pydantic 2.6.4 exits 0 through the lane, with each fetched package's licence recorded and `uv.lock` unchanged.
 
 ## Source material
 

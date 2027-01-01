@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: parts 1, 2 (with new file), 3 and licence gate exit 0 through the lane; pydantic 2.6.4 floor run exit 0; v0.5.0 bytes reproduced
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

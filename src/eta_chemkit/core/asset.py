@@ -20,7 +20,7 @@ from numbers import Real
 from typing import Any, Self
 
 import numpy as np
-from pydantic import model_validator
+from pydantic import SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from eta_chemkit.core.elements import SYMBOLS, symbol_to_z, z_to_symbol
 from eta_chemkit.core.errors import ChemKitError, ErrorCode
@@ -37,6 +37,7 @@ _ASSET_FIELDS = frozenset(
         "multiplicity",
         "bonds",
         "atom_map_ids",
+        "formal_charges",
         "provenance",
     }
 )
@@ -205,6 +206,9 @@ class ChemicalAsset(FrozenModel):
     """An immutable, internally consistent molecular structure.
 
     ``atom_map_ids`` holds ``>= 0`` values, non-zero values unique, ``0`` meaning unmapped.
+    ``formal_charges`` (optional) holds one integer per atom and sums to ``charge``; ``None``
+    (no charge sites) and a tuple of zeros are different values, and ``None`` is left out of
+    every dump so a v0.5.0 asset's JSON is unchanged.
     ``bonds`` are stored sorted by ``(i, j)``. Coordinates are in angstrom.
     """
 
@@ -215,6 +219,7 @@ class ChemicalAsset(FrozenModel):
     multiplicity: int = 1
     bonds: tuple[Bond, ...] = ()
     atom_map_ids: tuple[int, ...] | None = None
+    formal_charges: tuple[int, ...] | None = None
     provenance: FrozenMap[str, str] = FrozenMap()
 
     @model_validator(mode="before")
@@ -237,6 +242,12 @@ class ChemicalAsset(FrozenModel):
         raw_maps = data.get("atom_map_ids")
         if raw_maps is not None and not _is_seq(raw_maps):
             raise ValueError("atom_map_ids must be a sequence or None")
+        raw_charges = data.get("formal_charges")
+        if raw_charges is not None:
+            if not _is_seq(raw_charges):
+                raise ValueError("formal_charges must be a sequence or None")
+            if any(_as_int(c) is None for c in raw_charges):
+                raise ValueError("formal_charges must be integers (bool is not)")
         raw_bonds = data.get("bonds", ())
         if not _is_seq(raw_bonds):
             raise ValueError("bonds must be a sequence")
@@ -265,6 +276,8 @@ class ChemicalAsset(FrozenModel):
         lengths = {"symbols": n, "atomic_numbers": len(numbers), "coords": len(rows)}
         if raw_maps is not None:
             lengths["atom_map_ids"] = len(raw_maps)
+        if raw_charges is not None:
+            lengths["formal_charges"] = len(raw_charges)
         if len(set(lengths.values())) > 1:
             raise _fail(
                 ErrorCode.LENGTH_MISMATCH, f"per-atom lengths disagree: {lengths}"
@@ -382,6 +395,18 @@ class ChemicalAsset(FrozenModel):
                 ids.append(mid)
             maps = tuple(ids)
 
+        # Step 10: INVALID_CHARGE (formal charges must sum to the total charge)
+        charges: tuple[int, ...] | None = None
+        if raw_charges is not None:
+            charges = tuple(int(_as_int(c) or 0) for c in raw_charges)
+            if sum(charges) != charge:
+                raise _fail(
+                    ErrorCode.INVALID_CHARGE,
+                    f"formal_charges sum to {sum(charges)}, but charge is {charge}",
+                    measured=float(sum(charges)),
+                    expected=f"sum equal to charge ({charge})",
+                )
+
         return {
             "symbols": tuple(symbols),
             "atomic_numbers": tuple(numbers),
@@ -390,8 +415,23 @@ class ChemicalAsset(FrozenModel):
             "multiplicity": mult,
             "bonds": bonds,
             "atom_map_ids": maps,
+            "formal_charges": charges,
             "provenance": FrozenMap(dict(raw_prov)),
         }
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_formal_charges(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
+        """Leave ``formal_charges`` out of a dump only when it is ``None`` (v0.5.0 bytes, R8).
+
+        A wrap-mode ``model_serializer`` (documented in pydantic 2.6) rather than
+        ``exclude_none``, which would also drop ``atom_map_ids: null``.
+        """
+        dumped = handler(self)
+        if self.formal_charges is None:
+            dumped.pop("formal_charges", None)
+        return dumped  # type: ignore[no-any-return]
 
     @property
     def n_atoms(self) -> int:

@@ -14,7 +14,7 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.0.6.0.1 | 01-adapters-seam | audited |  | 2027-01-01T08:32:23+00:00 audited |
-| OPR.0.6.0.2 | 02-formal-charges | compiled | OPR.0.6.0.1 | 2027-01-01T08:20:19+00:00 compiled |
+| OPR.0.6.0.2 | 02-formal-charges | executed | OPR.0.6.0.1 | 2027-01-01T08:37:17+00:00 executed |
 | OPR.0.6.0.3 | 03-rdkit-from | compiled | OPR.0.6.0.1, OPR.0.6.0.2 | 2027-01-01T08:20:19+00:00 compiled |
 | OPR.0.6.0.4 | 04-rdkit-to | compiled | OPR.0.6.0.3 | 2027-01-01T08:20:19+00:00 compiled |
 | OPR.0.6.0.5 | 05-release | compiled | OPR.0.6.0.1, OPR.0.6.0.2, OPR.0.6.0.3, OPR.0.6.0.4 | 2027-01-01T08:20:19+00:00 compiled |

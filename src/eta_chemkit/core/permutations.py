@@ -187,7 +187,7 @@ class IndexPermutation(FrozenModel):
     def _permute(
         self, asset: ChemicalAsset, to_new: Mapping[int, int], to_old: Mapping[int, int]
     ) -> ChemicalAsset:
-        """Atom ``to_old[new]`` moves to index ``new``; charge, multiplicity, provenance stay."""
+        """Atom ``to_old[new]`` moves to index ``new``; charge, multiplicity, provenance stay; charges move with their atoms."""
         if not isinstance(asset, ChemicalAsset):
             raise _fail(f"expected a ChemicalAsset, got {type(asset).__name__}")
         if asset.n_atoms != self.n_atoms:
@@ -202,6 +202,7 @@ class IndexPermutation(FrozenModel):
             bonds.append(Bond(i=i, j=j, order=b.order))
         bonds.sort(key=lambda b: (b.i, b.j))
         maps = asset.atom_map_ids
+        charges = asset.formal_charges
         return ChemicalAsset(
             symbols=tuple(asset.symbols[o] for o in order),
             atomic_numbers=tuple(asset.atomic_numbers[o] for o in order),
@@ -210,5 +211,6 @@ class IndexPermutation(FrozenModel):
             multiplicity=asset.multiplicity,
             bonds=tuple(bonds),
             atom_map_ids=None if maps is None else tuple(maps[o] for o in order),
+            formal_charges=None if charges is None else tuple(charges[o] for o in order),
             provenance=asset.provenance,
         )

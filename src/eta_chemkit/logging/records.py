@@ -34,6 +34,9 @@ STATUSES: tuple[str, ...] = (
 )
 
 RECORD_SCHEMA = "ck-record/1"
+# ``ck-record/2`` is the schema of a record whose input or output asset carries
+# ``formal_charges`` (release-0.6.0, R4); a v0.5.0 reader refuses it as an unknown schema.
+RECORD_SCHEMAS: tuple[str, ...] = ("ck-record/1", "ck-record/2")
 
 # The seven codes a runner outcome owns (R1). A PREFLIGHT_FAILED record carries preflight's own
 # codes verbatim, so it may carry any registered code except these.
@@ -66,6 +69,11 @@ _STARTED_AT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 _SEVERITY_RANK = {"ERROR": 0, "WARNING": 1, "INFO": 2}
 
 
+def _carries_charges(asset: ChemicalAsset | None) -> bool:
+    """Whether an asset has ``formal_charges`` set (a tuple of zeros counts)."""
+    return asset is not None and asset.formal_charges is not None
+
+
 class CalculationRecord(FrozenModel):
     """The facts of one engine run, frozen and JSON-serialisable (mission 5.5)."""
 
@@ -91,7 +99,7 @@ class CalculationRecord(FrozenModel):
     output_asset: ChemicalAsset | None
     topology_diff: TopologyDiffResult | None
     errors: tuple[ErrorPayload, ...]
-    record_schema: Literal["ck-record/1"] = RECORD_SCHEMA
+    record_schema: Literal["ck-record/1", "ck-record/2"] = RECORD_SCHEMA
     task: Literal["energy", "gradient", "opt", "hess"]
     settings: FrozenMap[str, str | int | float | bool]
     started_at: str
@@ -159,6 +167,22 @@ class CalculationRecord(FrozenModel):
 
     @model_validator(mode="after")
     def _invariants(self) -> CalculationRecord:
+        derived = (
+            "ck-record/2"
+            if _carries_charges(self.input_asset)
+            or _carries_charges(self.output_asset)
+            else "ck-record/1"
+        )
+        if "record_schema" not in self.model_fields_set:
+            # Left out by the caller: take the value the assets imply (R4). Not a
+            # before-validator: one would hand JSON input to the strict fields as Python
+            # lists, which strict mode refuses.
+            object.__setattr__(self, "record_schema", derived)
+        elif self.record_schema != derived:
+            raise ValueError(
+                f"record_schema {self.record_schema!r} does not match its assets;"
+                f" they imply {derived!r}"
+            )
         self._check_status_codes()
         self._check_assets()
         if self.n_imag_freqs is not None and self.task != "hess":
@@ -300,13 +324,16 @@ def read_jsonl(path: str | os.PathLike[str]) -> tuple[CalculationRecord, ...]:
         if not isinstance(loaded, dict):
             raise _bad_line(number, "a record must be a JSON object")
         schema = loaded.get("record_schema")
-        if schema != RECORD_SCHEMA:
+        if not isinstance(schema, str) or schema not in RECORD_SCHEMAS:
             raise _bad_line(
                 number,
-                f"unknown record_schema {schema!r}; this reader understands {RECORD_SCHEMA!r} only",
+                f"unknown record_schema {schema!r}; this reader understands"
+                f" {' and '.join(repr(s) for s in RECORD_SCHEMAS)} only",
             )
         try:
             records.append(CalculationRecord.model_validate_json(text))
         except ValueError as exc:
-            raise _bad_line(number, f"not a valid CalculationRecord: {exc}") from None
+            raise _bad_line(
+                number, f"not a valid CalculationRecord ({schema}): {exc}"
+            ) from None
     return tuple(records)
