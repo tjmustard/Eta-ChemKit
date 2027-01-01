@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: 276 targeted pass; lane p1 604 pass 24.2s, p2 829 pass 16.1s; licence gate exit 0
+- proof/02-qa.md - qa PASS: independent c42d96b checksum match; split suite 604+829 pass exit 0; licence gate exit 0; 13 ledger nodes reconciled
 
 ## Residue / caveats
 

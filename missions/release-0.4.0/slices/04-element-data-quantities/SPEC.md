@@ -2,7 +2,7 @@
 id: OPR.0.4.0.4
 slice: 04-element-data-quantities
 mission: release-0.4.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Make the element-data loader check each row's range, unit and completen
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: elements
 parent: core
 hacf_touches: [src/eta_chemkit/core/elements.py, tests/test_element_data_quantities.py]

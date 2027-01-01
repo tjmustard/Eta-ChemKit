@@ -71,7 +71,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -121,12 +121,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
-    summary: patched description
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
+    summary: reviewed; nothing patched
 - id: asset
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -166,12 +166,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
 - id: permutations
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -211,12 +211,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
 - id: io_xyz
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -271,8 +271,8 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
 - id: frozen
   dimension: Atomic
@@ -349,7 +349,7 @@ nodes:
     summary: patched description
 - id: elements
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/elements.py
   - src/eta_chemkit/core/data/element_data.csv
@@ -361,25 +361,26 @@ nodes:
     src/eta_chemkit/core/elements.py: SYMBOLS, a literal tuple of the 118 element
     symbols (index + 1 = Z); symbol_to_z (canonical case only), z_to_symbol (int 1-118,
     bool rejected) and normalise_symbol (strips whitespace; any case; or an ASCII-digit
-    Z with leading zeros stripped, an all-zero string read as 0, and more than three
-    remaining digits rejected before int() - the C-1 fix) raise ChemKitError INVALID_ELEMENT
-    on anything else, with long input clipped in the message. covalent_radius(element,
-    *, source='cordero2008', variant=None) returns the covalent radius in angstrom
-    of a canonical symbol or int Z: the default row of the source (Cordero 2008, Dalton
-    Trans. 2832-2838, Z 1-96, C = Csp3, Mn, Fe, Co = high spin; or pyykko2009, Z 1-118,
-    Eta-TSOpt's transcription of Pyykko and Atsumi 2009 at 56a8b81) or a named variant
+    Z with leading zeros stripped, an all-zero string read as 0, more than three remaining
+    digits rejected before int() - C-1) raise INVALID_ELEMENT on anything else. covalent_radius(element,
+    *, source='cordero2008', variant=None) returns the covalent radius in angstrom:
+    the default row of the source (Cordero 2008, Z 1-96, C = Csp3, Mn/Fe/Co high spin;
+    or pyykko2009, Z 1-118, Eta-TSOpt's transcription at 56a8b81) or a named variant
     row (Cordero l.s. for Mn, Fe, Co); an unregistered source, a non-str variant,
-    a variant with no row or a Z beyond the source's range raise MISSING_ELEMENT_DATA.
-    The CSV is read lazily once through importlib.resources from core/data/element_data.csv
-    and validated (INVALID_ELEMENT_DATA); an unknown symbol or Z outside 1-118 raises
-    INVALID_ELEMENT. ELEMENT_DATA_SOURCES registers the cordero2008 and pyykko2009
-    citations; _parse_table (wrapped by _parse_element_data, which returns the default
-    Cordero radii) checks the exact 9-column header, z/symbol agreement, registered
-    source, is_default flag, finite value in 0.2-2.7 angstrom, unit, non-empty locator,
-    no duplicate (z, quantity, source, variant) row and exactly one default per (source,
-    z), and per source that Z 1-96 (cordero2008) and 1-118 (pyykko2009) all have a
-    default covalent_radius row, naming the line or the source and the missing Z.
-    covalent_radius is exported from eta_chemkit.core and eta_chemkit (OPR.0.2.0.4).
+    a missing variant or a Z beyond the source's range raise MISSING_ELEMENT_DATA.
+    The CSV is read lazily once (functools.cache) through importlib.resources. Since
+    OPR.0.4.0.4 (mission R2) _RULES maps (quantity, source) to _QuantityRule(range_lo,
+    range_hi, unit, last_z): (covalent_radius, cordero2008) 0.2-2.7 angstrom Z 1-96
+    and (covalent_radius, pyykko2009) 0.2-2.7 angstrom Z 1-118; _SOURCE_QUANTITY gives
+    each ELEMENT_DATA_SOURCES key its quantity; no vdW pair is registered. _parse_table
+    checks the 9-column header, z/symbol agreement, a rule for the row's (quantity,
+    source) (else INVALID_ELEMENT_DATA naming the line), is_default flag, finite value
+    in the rule's range, the rule's unit, non-empty locator, no duplicate (z, quantity,
+    source, variant), exactly one default per (quantity, source, z), a rule for every
+    registered source, and a default row for Z 1..last_z of every rule; it returns
+    rows keyed (quantity, source, z, variant) and defaults keyed (quantity, source,
+    z), non-covalent rows kept for slice 08. _parse_element_data returns the default
+    Cordero radii. covalent_radius is exported from eta_chemkit.core and eta_chemkit.
   inputs:
   - data_type: ChemKitError and ErrorCode
     source_id: errors
@@ -408,12 +409,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
+    summary: patched description
 - id: geom
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -467,12 +468,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
-    summary: patched description
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
+    summary: reviewed; nothing patched
 - id: transforms
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
     ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
@@ -519,12 +520,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
 - id: alignment
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/alignment.py (OPR.0.2.0.3): kabsch_align(mobile, reference,
     mobile_indices=None, ref_indices=None) -> (ChemicalAsset, AlignmentResult). Pairs
@@ -568,14 +569,14 @@ nodes:
   files:
   - src/eta_chemkit/geom/alignment.py
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.4.0.4
 - id: mapping
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/mapping.py: map_conserved_core(source, target, core_indices_source,
     core_indices_target) -> MappingResult (validation: as_asset, index rule, LENGTH_MISMATCH,
@@ -639,14 +640,14 @@ nodes:
   - tests/oracles/rxncat_perceive_bonds.py
   - tests/rdkit_check/test_rdkit_equivalence.py
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.4.0.4
 - id: zmatrix
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -696,12 +697,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -753,12 +754,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -806,12 +807,12 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -867,6 +868,6 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.4
   review:
-    reviewed_at: '2027-01-01T04:33:09+00:00'
-    reviewed_by: audit:OPR.0.4.0.3
-    summary: patched description
+    reviewed_at: '2027-01-01T04:39:19+00:00'
+    reviewed_by: audit:OPR.0.4.0.4
+    summary: reviewed; nothing patched
