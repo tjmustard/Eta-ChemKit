@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | OPR.0.7.0.1 | 01-ruff-pin | audited | OPR.0.7.0.9 | 2027-01-01T12:53:31+00:00 audited |
 | OPR.0.7.0.2 | 02-restyle | audited | OPR.0.7.0.1 | 2027-01-01T13:06:16+00:00 audited |
-| OPR.0.7.0.3 | 03-ruff-gate | executed | OPR.0.7.0.2 | 2027-01-01T13:11:17+00:00 executed |
+| OPR.0.7.0.3 | 03-ruff-gate | audited | OPR.0.7.0.2 | 2027-01-01T13:17:36+00:00 audited |
 | OPR.0.7.0.4 | 04-lazy-core | audited |  | 2027-01-01T10:44:27+00:00 audited |
 | OPR.0.7.0.5 | 05-cli-shell | audited | OPR.0.7.0.4 | 2027-01-01T11:07:29+00:00 audited |
 | OPR.0.7.0.6 | 06-cli-read | audited | OPR.0.7.0.5 | 2027-01-01T11:24:06+00:00 audited |

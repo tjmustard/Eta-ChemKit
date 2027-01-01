@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: ruff dev-only table + R12 six checks; 8 red then 36 green; gate 0 failures; lane parts 1-4 exit 0
+- proof/02-qa.md - qa PASS: R12 six checks + stale each fail on scratch mutation; real wheel ruff-free, gate 0 failures; parts 1-4 exit 0
 
 ## Residue / caveats
 

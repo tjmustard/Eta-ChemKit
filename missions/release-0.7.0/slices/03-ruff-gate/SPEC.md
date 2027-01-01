@@ -2,7 +2,7 @@
 id: OPR.0.7.0.3
 slice: 03-ruff-gate
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Add the licence gate's dev-only table with ruff's entry and mission R12
 depends_on: [OPR.0.7.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: [pyproject.toml, tools/licence_gate.py, tests/test_licence_gate.py]

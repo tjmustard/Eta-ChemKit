@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -25,39 +25,43 @@ nodes:
   - missions/release-0.7.0/NOTES.md
   description: >-
     Python package, public API and an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.6.0" eagerly; all 24 __all__ names load on first access
-    via the name-to-module map _LAZY (0.7.0 Q-2 A): the 12 core names, 7 validators,
-    3 logging and 2 runners names, plus a "core" entry returning the eta_chemkit.core
-    submodule. __getattr__ caches each resolved object in globals() and raises AttributeError
-    otherwise; __dir__ is sorted(__all__); an if TYPE_CHECKING: block imports every
-    lazy name for type checkers only. import eta_chemkit loads no numpy, pydantic
-    or subpackage. pyproject.toml builds with hatchling, reads the version from __init__.py,
-    needs Python >=3.12, runtime deps pydantic>=2.6 and numpy>=2.4.1, console script
+    sets __version__ = "0.6.0" eagerly; the 24 __all__ names (12 core, 7 validators,
+    3 logging, 2 runners, plus "core") load lazily via _LAZY (Q-2 A), cached in globals();
+    __dir__ is sorted(__all__); a TYPE_CHECKING block imports them for type checkers.
+    import eta_chemkit loads no numpy, pydantic or subpackage. pyproject.toml: hatchling,
+    version from __init__.py, Python >=3.12, deps pydantic>=2.6, numpy>=2.4.1, script
     eta-chem (cli.main:main), extra cli = typer>=0.35.0 (oin, rdkit empty), dev group
-    pytest + eta-chemkit[cli] + ruff==0.17.8 (dev-only, hashed), [tool.ruff] (mission
-    R4 config; 10 per-file ignores for the restyle's residuals), and holds [tool.eta-chemkit.licence-gate]:
-    allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase), licence
-    maps, admissions (typing-extensions PSF-2.0; shellingham ISC; numpy 0BSD/Zlib/CC0-1.0),
-    a lock-only entry (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec
-    1.1.1 MPL-2.0). uv.lock pins 20 packages. tools/licence_gate.py (adapted from
-    Eta-RxnCat) judges each installed dist (not eta-chemkit, pip) by License-Expression,
-    then exact classifiers, then an exact License field; denied, unnamed or duplicate
-    dists fail; every uv.lock package must be installed at its locked version or match
-    a non-stale passing lock-only entry; build-time packages fail if in uv.lock, the
-    env, any requirement or a --wheel Requires-Dist. Exit 0 pass, 1 fail, 2 config.
-    LICENSE is MIT; .gitignore excludes .venv, dist, __pycache__, HACF state and tests/candidate_outputs/OPR.0.3.0.*/.
-    tools/rdkit_check/requirements.txt: hashed pins for a scratch RDKit env only.
-    .git-blame-ignore-revs names the restyle commit.
+    pytest, eta-chemkit[cli], ruff==0.17.8, [tool.ruff] (R4; 10 per-file ignores),
+    and [tool.eta-chemkit.licence-gate]: allowed (MIT, BSD-2-Clause, BSD-3-Clause,
+    Apache-2.0), deny (ase), licence maps, admits (typing-extensions PSF-2.0; shellingham
+    ISC; numpy 0BSD/Zlib/CC0-1.0), lock-only (colorama 0.4.6), build-time (pathspec
+    1.1.1 MPL-2.0), dev-only (ruff 0.17.8 MIT, 25 admitted bundled crates with licences;
+    TJ ruff A, Q-R A). uv.lock pins 20 packages. tools/licence_gate.py (from Eta-RxnCat)
+    judges each installed dist (not eta-chemkit, pip) by License-Expression, then
+    exact classifiers, then an exact License field; denied, unnamed or duplicate dists
+    fail; each uv.lock package must be installed at its locked version or match a
+    passing lock-only entry; build-time packages fail if in uv.lock, the env, a requirement
+    or a --wheel Requires-Dist. A dev-only package (R12) passes only when uv.lock
+    holds it at exactly its version, a dependency group names it, it is in no project.dependencies
+    or extra, not in offline uv export --frozen --no-dev --all-extras, not in a --wheel's
+    Requires-Dist or files, and, when installed, its SBOM's non-safe crates equal
+    bundled. Exit 0/1/2. LICENSE is MIT; .gitignore excludes .venv, dist, __pycache__,
+    HACF state, tests/candidate_outputs/OPR.0.3.0.*/. tools/rdkit_check/requirements.txt
+    pins a scratch RDKit env. .git-blame-ignore-revs names the restyle commit.
   inputs:
-  - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
-      or --path)
+  - data_type: installed distribution metadata (*.dist-info METADATA and sboms/*.cyclonedx.json
+      via importlib.metadata or --path)
     external: python_environment
   - data_type: uv.lock TOML package name/version list
     external: uv_lock
   - data_type: pyproject.toml [tool.eta-chemkit.licence-gate] config and project dependencies
     external: pyproject_toml
-  - data_type: optional built wheel (.whl) Requires-Dist metadata via --wheel
+  - data_type: optional built wheel (.whl) Requires-Dist metadata and file list via
+      --wheel
     external: built_wheel
+  - data_type: uv export --frozen --offline --no-dev --all-extras requirements text
+      (runtime closure, dev-only check 4)
+    external: uv_export
   outputs:
   - data_type: licence gate report table and FAIL lines on stdout (errors on stderr)
     external: licence_report
@@ -76,9 +80,9 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.3
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
-    summary: patched description
+    reviewed_at: '2027-01-01T13:17:04+00:00'
+    reviewed_by: audit:OPR.0.7.0.3
+    summary: patched description, inputs
 - id: core
   dimension: Module
   status: clean
@@ -1173,7 +1177,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: agent_skill
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - tools/gen_api_reference.py
   - tests/test_api_reference.py
@@ -1212,6 +1216,6 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.3
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
+    reviewed_at: '2027-01-01T13:17:04+00:00'
+    reviewed_by: audit:OPR.0.7.0.3
     summary: reviewed; nothing patched
