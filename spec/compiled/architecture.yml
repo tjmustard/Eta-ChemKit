@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -22,30 +22,30 @@ nodes:
   - missions/release-0.5.0/NOTES.md
   - missions/release-0.6.0/NOTES.md
   description: >-
-    Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.6.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
-    ERROR_CODES, Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap,
-    IndexPermutation, covalent_radius, read_xyz, read_xyz_trajectory, write_xyz, and,
-    lazily via the name-to-module map _LAZY, 7 validators, 3 logging and 2 runners
-    names (24 in __all__, not "logging"/"runners"); import eta_chemkit loads no validators,
-    geom, logging or runners. pyproject.toml builds with hatchling, reads the version
-    from __init__.py, needs Python >=3.12, runtime deps pydantic>=2.6 and numpy>=2.4.1,
-    empty extras cli, oin, rdkit, dev group pytest, and holds the [tool.eta-chemkit.licence-gate]
-    table: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase),
-    classifier and License-field maps to SPDX ids, per-package admissions (typing-extensions
-    PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama 0.4.6 BSD-3-Clause)
-    and a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages.
-    tools/licence_gate.py, adapted from Eta-RxnCat, judges each installed distribution
-    except eta-chemkit and pip by the first licence source present: License-Expression
-    (SPDX parser), then exact License classifiers, then an exact or single-line SPDX
-    License field. Denied, unnamed or duplicate dists fail. Every uv.lock package
-    must be installed at its locked version or match a non-stale lock-only entry whose
-    licence passes. Build-time packages fail if found in uv.lock, the environment,
-    runtime, optional or group requirements, or an optional --wheel's Requires-Dist.
-    It prints a report table and FAIL lines; exit 0 pass, 1 fail, 2 config/usage error.
+    Python package, public API and an exact licence gate. src/eta_chemkit/__init__.py
+    sets __version__ = "0.6.0" eagerly; all 24 __all__ names load on first access
+    via the name-to-module map _LAZY (0.7.0 Q-2 A): the 12 core names (ERROR_CODES,
+    Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap, IndexPermutation,
+    covalent_radius, read_xyz, read_xyz_trajectory, write_xyz), 7 validators, 3 logging
+    and 2 runners names, plus a "core" entry returning the eta_chemkit.core submodule.
+    __getattr__ caches each resolved object in globals() and raises AttributeError
+    otherwise; __dir__ is sorted(__all__); an if TYPE_CHECKING: block imports every
+    lazy name for type checkers only. import eta_chemkit loads no numpy, pydantic,
+    core, validators, geom, logging or runners. pyproject.toml builds with hatchling,
+    reads the version from __init__.py, needs Python >=3.12, runtime deps pydantic>=2.6
+    and numpy>=2.4.1, empty extras cli, oin, rdkit, dev group pytest, and holds [tool.eta-chemkit.licence-gate]:
+    allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase), licence
+    maps, admissions (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only
+    entry (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec 1.1.1
+    MPL-2.0). uv.lock pins 13 packages. tools/licence_gate.py (adapted from Eta-RxnCat)
+    judges each installed dist except eta-chemkit and pip by License-Expression, then
+    exact License classifiers, then an exact SPDX License field; denied, unnamed or
+    duplicate dists fail; every uv.lock package must be installed at its locked version
+    or match a non-stale passing lock-only entry; build-time packages fail if in uv.lock,
+    the env, any requirement or a --wheel Requires-Dist. Exit 0 pass, 1 fail, 2 config/usage.
     LICENSE is MIT; .gitignore excludes .venv, dist, __pycache__, HACF state paths
-    and tests/candidate_outputs/OPR.0.3.0.*/. tools/rdkit_check/requirements.txt holds
-    hashed pins for a scratch RDKit check env, never the project env.
+    and tests/candidate_outputs/OPR.0.3.0.*/. tools/rdkit_check/requirements.txt:
+    hashed pins for a scratch RDKit env, never the project env.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -61,10 +61,11 @@ nodes:
     external: licence_report
   - data_type: process exit status 0 pass / 1 fail / 2 usage or config error
     external: exit_status
-  - data_type: 'eta_chemkit Python package (hatchling wheel) exposing __version__
+  - data_type: 'eta_chemkit Python package (hatchling wheel) exposing an eager __version__
       and a 24-name public API in __all__: the 12 core names (covalent_radius included)
       plus the seven validators names, the three logging names and the two runners,
-      the last twelve loaded lazily'
+      all loaded lazily and cached on first access; eta_chemkit.core reachable as
+      an attribute'
     external: eta_chemkit_package
   edges:
     depends_on: []
@@ -73,9 +74,9 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.4
   review:
-    reviewed_at: '2027-01-01T09:47:12+00:00'
-    reviewed_by: audit:OPR.0.6.0.5
-    summary: patched description
+    reviewed_at: '2027-01-01T10:43:47+00:00'
+    reviewed_by: audit:OPR.0.7.0.4
+    summary: patched description, outputs
 - id: core
   dimension: Module
   status: clean
@@ -840,7 +841,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -915,12 +916,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.4
   review:
-    reviewed_at: '2027-01-01T09:47:12+00:00'
-    reviewed_by: audit:OPR.0.6.0.5
+    reviewed_at: '2027-01-01T10:43:47+00:00'
+    reviewed_by: audit:OPR.0.7.0.4
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
@@ -972,12 +973,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.4
   review:
-    reviewed_at: '2027-01-01T09:47:12+00:00'
-    reviewed_by: audit:OPR.0.6.0.5
+    reviewed_at: '2027-01-01T10:43:47+00:00'
+    reviewed_by: audit:OPR.0.7.0.4
     summary: reviewed; nothing patched
 - id: runners
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1044,8 +1045,8 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.4
   review:
-    reviewed_at: '2027-01-01T09:47:12+00:00'
-    reviewed_by: audit:OPR.0.6.0.5
+    reviewed_at: '2027-01-01T10:43:47+00:00'
+    reviewed_by: audit:OPR.0.7.0.4
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module

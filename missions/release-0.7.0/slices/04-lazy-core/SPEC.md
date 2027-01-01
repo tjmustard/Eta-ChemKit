@@ -2,7 +2,7 @@
 id: OPR.0.7.0.4
 slice: 04-lazy-core
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Make the 12 core names of eta_chemkit/__init__.py lazy through the exis
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_lazy_exports.py, pyproject.toml]

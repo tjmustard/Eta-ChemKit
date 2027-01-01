@@ -6,9 +6,9 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: executed
-- status: active
-- last event: 2027-01-01T10:38:10+00:00 executed
+- hacf_status: audited
+- status: done
+- last event: 2027-01-01T10:44:27+00:00 audited
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -18,3 +18,4 @@
 - 2027-01-01T10:36:25+00:00 blocked - blocked: older test tests/test_preflight_validator.py::test_core_geom_and_top_level_do_not_import_validators rejects the SPEC-required TYPE_CHECKING block; edit needs lead ruling
 - 2027-01-01T10:38:10+00:00 executing - escape_tracking: v1
 - 2027-01-01T10:38:10+00:00 executed
+- 2027-01-01T10:44:27+00:00 audited

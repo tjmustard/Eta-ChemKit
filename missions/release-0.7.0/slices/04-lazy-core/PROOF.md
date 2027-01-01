@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: new tests red 3/9 then 9/9; parts 1-3 and gate exit 0; mutation A and B fail
+- proof/02-qa.md - qa PASS: audit PASS: parts 1-3 (604+1048+271) and gate exit 0; RDKit 263; mutations A/B fail; dir/__all__/star same as v0.6.0
 
 ## Residue / caveats
 
