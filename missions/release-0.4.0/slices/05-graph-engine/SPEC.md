@@ -2,7 +2,7 @@
 id: OPR.0.4.0.5
 slice: 05-graph-engine
 mission: release-0.4.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Build the private _isomorphism.py engine from McKay and Piperno 2014 al
 depends_on: [OPR.0.4.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/_isomorphism.py, src/eta_chemkit/validators/graph_key.py, src/eta_chemkit/validators/__init__.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/_validator_fixtures.py]
