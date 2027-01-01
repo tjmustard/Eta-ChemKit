@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: red 70 failed then 277/277; parts 1-3 and licence gate exit 0; R1 check-first, exclusive write, exit 4, R8 targets tested
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
