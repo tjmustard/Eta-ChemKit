@@ -214,7 +214,7 @@ def test_lookup_matrix_successes_and_no_new_error_code():
     assert covalent_radius(118, source="pyykko2009") == 1.57
     assert covalent_radius("Fe", source="pyykko2009", variant=None) == 1.16
     assert covalent_radius("Fe", source="cordero2008", variant="h.s.") == 1.52
-    assert len(ErrorCode) == 47
+    assert len(ErrorCode) == 52
 
 
 @pytest.mark.parametrize("z", [97, 118])

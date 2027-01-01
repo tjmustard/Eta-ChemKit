@@ -10,7 +10,7 @@ intent: "Append the five new error codes with mission R2's pin amendments and cr
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: logging
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/core/errors.py, "src/eta_chemkit/logging/*.py", tests/test_records.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_geom_transforms.py, tests/test_preflight_validator.py]
@@ -47,11 +47,11 @@ US1, US2
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `tests/test_records.py` and the pin edits first; run through the lane and record which fail.
-- [ ] Append the five codes (item 1).
-- [ ] `CalculationRecord` and its validator (items 3-5).
-- [ ] `append_jsonl` and `read_jsonl` (items 6-7).
-- [ ] Write the part-2 command line (mission R18: every `tests/test_*.py` except the three part-3 files, by explicit path, plus `tests/rdkit_check`) into the proof; run parts 1, 2 and 3 and the licence gate through the lane; `hyper_ledger.py ensure-node` for `logging` (Module, parent `eta_chemkit`); `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Write `tests/test_records.py` and the pin edits first; run through the lane and record which fail.
+- [x] Append the five codes (item 1).
+- [x] `CalculationRecord` and its validator (items 3-5).
+- [x] `append_jsonl` and `read_jsonl` (items 6-7).
+- [x] Write the part-2 command line (mission R18: every `tests/test_*.py` except the three part-3 files, by explicit path, plus `tests/rdkit_check`) into the proof; run parts 1, 2 and 3 and the licence gate through the lane; `hyper_ledger.py ensure-node` for `logging` (Module, parent `eta_chemkit`); `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test through the host heavy-job lane (`hacf-host.py job run`; CPU, under 60 s and 300 MB per run). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand. Stage explicit paths only.
 

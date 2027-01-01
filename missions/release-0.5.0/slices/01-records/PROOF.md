@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: 71 new tests pass; part 1 604 passed, part 2 998 passed, licence gate exit 0, all through the lane
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
