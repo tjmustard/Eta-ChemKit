@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: ruff 0.17.8 pinned dev-only; 17 wheels = 25 admitted crates; lock check, gate and lane parts 1-4 exit 0
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
