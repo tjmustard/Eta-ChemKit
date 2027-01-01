@@ -7,7 +7,7 @@ stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
 intent: "Write skills/eta-chemkit/SKILL.md for one-script CodeMode use with one runnable tested example, and generate API_REFERENCE.md from the live API and COMMANDS with tools/gen_api_reference.py, whose --check and tests/test_api_reference.py pass on the locked env, the lowest-direct floor env and CPython 3.13 and 3.14 (mission R11, R18, R19)."
-depends_on: [OPR.0.7.0.8]
+depends_on: [OPR.0.7.0.11]
 hacf_schema: 1
 hacf_type: MiniPRD
 hacf_status: compiled
@@ -58,7 +58,8 @@ US13, US14
 
 ## 4. The Negative Space (Constraints)
 
-- **DO NOT** hand-edit `API_REFERENCE.md`, or render from `str(inspect.signature(...))`, pydantic reprs or argparse private attributes.
+- **DO NOT** hand-edit `API_REFERENCE.md`, or render from `str(inspect.signature(...))`, pydantic reprs, or any framework object (argparse, typer or click); the CLI section comes from `COMMANDS` only.
+- **DO NOT** describe `eta-chem` without its install line: `SKILL.md`'s pointer to `eta-chem` says it needs `pip install 'eta-chemkit[cli]'` and that without it the command exits 3 with `MISSING_OPTIONAL_BACKEND` (R23).
 - **DO NOT** change `uv.lock`, `.venv` or `pyproject.toml` for R11's runs; build the other envs outside the repository.
 - **DO NOT** read any package's code before its licence is confirmed safe; record each check.
 - **DO NOT** change `core`, `geom`, `validators`, `runners`, `logging`, `adapters` or `cli` to make the reference render; a needed change there is a stop for the lead.
@@ -86,4 +87,4 @@ N/A (non-visual slice).
 
 ## Dependencies
 
-- OPR.0.7.0.8 (every command and option in `COMMANDS` is final).
+- OPR.0.7.0.11 (replan R23: the Typer front end is final and every command and option in `COMMANDS` is final, so the skill and the reference describe the released CLI).

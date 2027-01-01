@@ -45,7 +45,7 @@ Release v0.7.0: a deterministic `eta-chem` CLI whose `--json` output parses as C
 
 | Handoff item | This mission | Why |
 |---|---|---|
-| "Typer CLI" | argparse (standard library) until TJ answers Q-1; command layer framework-neutral. | Typer's required `shellingham` is ISC, outside the project's MIT/Apache/BSD rule (Q-1). |
+| "Typer CLI" | Typer behind the optional `[cli]` extra from slice 11 (TJ Q-1 A); slices 05-08 build on argparse first, behind the framework-neutral `COMMANDS` spec. | shellingham (ISC) needed TJ's word, given after the commands were under way (R23). |
 | `scan dihedral ... [--double-ended]` | `--mode double\|single`, default `double`. | The SDK's parameter is `mode`; "double-ended" names a different builder here (R7). |
 | `--start -180 --end 180 --step 15` gives both ends | 24 frames: the end target equal to the start modulo 360 is dropped. | No duplicate frame (R8). |
 | "Every subcommand emits valid JSON when `--json` is passed" | Exits 0, 1, 3 and 4 carry JSON; exit 2 (usage), 70 (bug), 129/130/143 (signals) and 141 (closed pipe) carry none. | No usage error code exists and D-1 adds none; Q-A asks TJ. |
@@ -57,7 +57,7 @@ Release v0.7.0: a deterministic `eta-chem` CLI whose `--json` output parses as C
 
 ### Settled (the lead's rulings, quoted from `lead-rulings.md` and the resolve row; do not re-ask)
 
-- **Q-1:** "letter to TJ; ISC is a licence exception beyond the project's MIT/Apache/BSD rule. Build as B (argparse) until TJ answers, with a framework-neutral command layer."
+- **Q-1:** "letter to TJ; ISC is a licence exception beyond the project's MIT/Apache/BSD rule. Build as B (argparse) until TJ answers, with a framework-neutral command layer." **TJ answered A** (advisor row `qitem-20270101111639-f7bb527ec8509637`): shellingham (ISC) is allowed for that one package, only through the optional `[cli]` extra; use Typer (R23).
 - **Q-2: A.** "Lazy core: `import eta_chemkit` loads no numpy or pydantic. The public names stay the same, through the existing _LAZY seam."
 - **Q-3: A.** "The existing model per command, plus AlignOutput, ScanOutput and ZMatrixOutput."
 - **Q-4: A.** "Double-ended by default, matching the SDK; the CLI flag mirrors it." (Named by R7.)
@@ -70,10 +70,10 @@ Release v0.7.0: a deterministic `eta-chem` CLI whose `--json` output parses as C
 
 ### Questions for TJ (lettered; the default is built and is first)
 
-- **Q-1 (licence; open since the draft).** `shellingham` 1.5.4 (required by typer) is ISC. **B (built):** argparse, `[cli]` stays `[]`. **A:** admit ISC for `shellingham` only and swap to Typer by R14's checklist. **C:** typer with shellingham removed (not recommended).
+- **Q-1 (answered A, R23).** shellingham (ISC) admitted for that package only, through `[cli]`; slice 11 swaps the front end to Typer.
 - **Q-A (handoff criterion 2, new; from RT-06).** **A (built):** usage errors exit 2 with empty stdout even under `--json`; the criterion is read as "every run that reaches the command". **B:** a 57th code `USAGE_ERROR`, and exit 2 prints an `ErrorPayload` when `--json` is in argv (a new code, against D-1).
 - **Q-6 (FYI).** macOS is unverified this release; slice 10 hands TJ a three-command check for a Mac.
-- **Q-R (ruff crates; TJ's letter sent by the lead, R22).** No ruff release bundles exactly the 23 crates of ruling A. **A:** extend ruling A to 25 crates (add `unicode-ident`, Unicode-3.0, and `ruff_unicode_names2`, Unicode-DFS-2016) and pin 0.17.8; slices 01-03 run after 09. **B:** no ruff this release; 01-03 close as deferred. *Until TJ answers, nothing is pinned and slices 04-09 run without ruff.*
+- **Q-R (answered A, 01-01 11:03Z, advisor row `qitem-20270101110346-28e86d8b28d45694`, under TJ's tool-use rule).** Extend ruling A to 25 crates (`unicode-ident`, Unicode-3.0; `ruff_unicode_names2`, Unicode-DFS-2016) and pin ruff 0.17.8. Slice 01 records the proof line (ruff is not in the wheel, the repository or any required runtime dependency; the two crates live only inside the ruff binary). The ruff slices stay after 09 (R22).
 
 ## 3. Scope
 
@@ -87,7 +87,7 @@ Release v0.7.0: a deterministic `eta-chem` CLI whose `--json` output parses as C
 
 ### Out of scope (v0.7.0)
 - Any new science, algorithm, error code, model field in `core`/`geom`/`validators`/`runners`/`logging`, or chemistry file format (D-1). The CLI models and the `ZMatrixOutput` JSON are CLI contract schemas (R13), not chemistry formats.
-- Typer and its tree (Q-1 B until TJ answers; R14 is the swap checklist, not built).
+- Typer's tree in the base install (only under `[cli]`, R23).
 - MACE/UMA runners, ASE, xtb tasks other than `opt`, PySCF tasks other than `energy`, PySCF `opt` (geomeTRIC, planned after v0.7.0).
 - Any real-engine run (v0.5.0 Q-3 A). GPU.
 - OIN-SMILES, `[oin]`, RDKit or SMILES commands. An MCP server or daemon. Windows. CI (v0.9.0). stdin input (R16). `py.typed` (R9).
@@ -109,6 +109,7 @@ Release v0.7.0: a deterministic `eta-chem` CLI whose `--json` output parses as C
 - **US13 (P0).** As an agent author, I want `SKILL.md` to teach one-script CodeMode use with an example that runs. *Acceptance:* frontmatter `name: eta-chemkit` (lowercase-hyphenated, equal to the directory) and a non-empty `description`; exactly one `<!-- runnable-example -->` marker, directly before a fenced `python` block, which runs under pytest against a fixture and exits 0; every `eta_chemkit` name it imports resolves; it states R5's joint exit rule and R7's `mode` meaning (R18).
 - **US14 (P0).** As an agent, I want `API_REFERENCE.md` to match the real API exactly. *Acceptance:* `tools/gen_api_reference.py --check` exits 0 on the locked env, the lowest-direct floor env and CPython 3.13 and 3.14 (R11); a test fails when a public name, signature, model field, `ERROR_CODES` entry or CLI option is added, removed or changed without regenerating.
 - **US15 (P0).** As TJ, I want the release documented and versioned. *Acceptance:* `__version__ == "0.7.0"` and its pin; README and CHANGELOG checked claim by claim against code, including every limit and deviation this mission names; the Living Master Plan working copy ticks v0.7.0 and lists the open items (Q-1, Q-A, Q-6); ROADMAP updated; `git diff v0.6.0 -- docs/handoff` empty; the Q-6 Mac check is written for TJ.
+- **US16 (P1).** As a user without the `[cli]` extra, I want `eta-chem` to tell me how to install it. *Acceptance:* with typer absent or failing to import, `eta-chem`, `python -m eta_chemkit.cli` and `main()` exit 3 with `MISSING_OPTIONAL_BACKEND` and `suggested_fix` naming `pip install 'eta-chemkit[cli]'`, as JSON on stdout when `--json` is in argv, else `[CODE] message` on stderr, `--help` and `--version` included; the base install (`uv export --frozen --no-dev --no-extras`) holds neither typer nor shellingham (R23).
 
 ## 5. Technical Specifications
 
@@ -129,15 +130,16 @@ Release v0.7.0: a deterministic `eta-chem` CLI whose `--json` output parses as C
 | R11 | RT-11 (medium) | resolved (lead) | **Reference stable across interpreters and floors.** The generator never uses `str(inspect.signature(...))` or pydantic reprs: it renders parameters from `inspect.signature` (names, kinds, defaults) and annotations from `typing.get_type_hints(include_extras=True)` through its own formatter (builtins and `typing` constructs by name, classes by `__qualname__`, `X \| None` for optionals, `Literal[...]` by values, sorted for sets), and defaults through its own formatter (None, bool, int, float `repr`, str `repr`, tuples, enums as `Enum.NAME`); any other value, or any rendering containing `0x`, makes the generator exit 2 naming the object. The CLI section is rendered from `main.py`'s framework-neutral command spec (R14), never from argparse's private attributes. **The project's Python range is CPython 3.12, 3.13 and 3.14** (`requires-python` stays `>=3.12`; 3.14 is the newest minor this release claims, and the README says "tested on 3.12-3.14"). `--check` and `tests/test_api_reference.py` must exit 0 on the locked env (3.12), on the ADR-0004 lowest-direct floor env (the "CI floor"; there is no CI until v0.9.0), and on 3.13 and 3.14 envs built in a scratch directory outside the repository from `uv export --frozen`; `uv.lock` and `.venv` unchanged. Interpreters come from `uv python` (CPython, PSF-2.0); any package version not in `uv.lock` has its licence read and recorded first. |
 | R12 | RT-12 (medium) | resolved | **Dev-only gate, stated checks.** `[[tool.eta-chemkit.licence-gate.dev-only]]`, one entry: `package`, `version`, `licence = "MIT"`, `bundled = [{crate, licence}, ...]` (the admitted set of Q-R), `decision`. `tools/licence_gate.py` passes a dev-only package only when: (1) `uv.lock` holds it at exactly `version`; (2) it is reachable only from `[dependency-groups]`; (3) it is absent from `project.dependencies` and every `optional-dependencies` extra; (4) it is absent from `uv export --frozen --no-dev --all-extras` (this is "the runtime environment", defined); (5) under `--wheel`, absent from the wheel's `Requires-Dist` and file list; (6) when installed in the env the gate runs in, the crate list in its `dist-info` SBOM equals `bundled` (names and licences). A stale entry (not locked, or another version) fails. One failing test per check. **Platforms:** slice 01 reads, as metadata only (the SBOM file inside each wheel, nothing else), the SBOM of every ruff wheel `uv.lock` lists for Linux x86_64/aarch64 and macOS x86_64/arm64; any crate set that differs from the admitted set (Q-R) stops the slice and the lead asks TJ. The `allowed` list does not widen. |
 | R13 | RT-13 (low) | resolved | **Contract schemas counted.** The `--json` contract is the five API models (`ValidationReport`, `TopologyDiffResult`, `CalculationRecord`, `ChemicalAsset`, `ErrorPayload`) plus three CLI models (`AlignOutput`, `ScanOutput`, `ZMatrixOutput`); `ZMatrixOutput` is also `--to-xyz`'s input. Q-3 A adds three schemas; B would have added one. The CHANGELOG names all eight as candidates for TJ's v1.0.0 freeze list (FYI). |
-| R14 | RT-14 (low) | resolved | **Swap checklist for Q-1 A (not built).** `main.py` exposes `COMMANDS`, a tuple of frozen dataclasses (command path, arguments, options with type, default, choices, help), read by both the argparse builder and the generator. Swapping to Typer then touches `main.py`'s builder, `pyproject.toml` (`[cli]`, dev group), the gate table (the ISC admit), and `uv.lock`; `API_REFERENCE.md` changes only if the spec changes. Before the swap: re-read §5.6's licence fields for the versions that land and for the lowest-direct resolution; any new dependency stops the swap for TJ. US-10 of the draft (missing extra) is added then. |
+| R14 | RT-14 (low) | resolved | **Swap checklist for Q-1 A (built by slice 11, R23).** `main.py` exposes `COMMANDS`, a tuple of frozen dataclasses (command path, arguments, options with type, default, choices, help), read by both the argparse builder and the generator. Swapping to Typer then touches `main.py`'s builder, `pyproject.toml` (`[cli]`, dev group), the gate table (the ISC admit), and `uv.lock`; `API_REFERENCE.md` changes only if the spec changes. Before the swap: re-read §5.6's licence fields for the versions that land and for the lowest-direct resolution; any new dependency stops the swap for TJ. US-10 of the draft (missing extra) is added then. |
 | R15 | RT-15 (low) | resolved | **Audit set from the diff.** The ledger has 19 nodes (`frozen` included). Slice 02's audit set is `hypergraph_updater.py --from-diff` over the restyle commit, reconciled node by node in one audit pass with a per-node checklist (mechanical change only). |
 | R16 | RT-16 (low) | resolved | **Paths.** No stdin: `-` is an ordinary path name. `--` ends options (argparse). Messages show a path as given on the command line (never `abspath`/`resolve`). `--force` on a symlinked `--out` replaces the link, never writes through it; without `--force` a symlink (even dangling) counts as an existing target. R3 (3)'s 64 MiB ceiling is the input size NFR. README states all four. |
 | R17 | RT-17 (low) | resolved | **Active bonds.** `validate --active-bond I,J` → `preflight(..., active_bonds=...)`. `run --active-bond I,J` → the runner's `preflight_active_bonds=` constructor argument (the draft's name was wrong). `run --no-preflight --active-bond` and `--profile` with `--no-preflight` are usage errors (exit 2, R6). `run --profile organic --active-bond 0,1`: the runner's own check decides (its code, exit 3); the test asserts the code the runner raises (`contract.py:355` region). |
 | R18 | RT-18 (low) | resolved | **Skill checks.** Exactly one `<!-- runnable-example -->` line directly before a fenced `python` block; zero or more than one fails the test. Frontmatter: `name` matches `^[a-z0-9]+(-[a-z0-9]+)*$`, equals the directory name `eta-chemkit`; `description` non-empty, at most 1,024 characters; tested. |
 | R19 | draft §3, RT §3 | resolved | **Lint scope.** ruff covers `src tests tools` only; `skills/` (including the example block) and generated `API_REFERENCE.md` are excluded (R4 config). The example block is executed by the test, not linted. |
 | R20 | lead direction | resolved | **Lane runs, never the whole suite.** Each part runs separately as `timeout -s KILL 120 /usr/bin/time -v uv run pytest <part> -q` through the host heavy-job lane; the proof records counts, wall time and max RSS. Part 1: `tests/test_geom_transforms.py tests/test_geom_graph.py tests/test_zmatrix_ring_scan.py`. Part 2: `tests/test_bond_rules.py tests/test_bond_rules_tsopt.py tests/test_core_asset.py tests/test_core_elements.py tests/test_element_data_quantities.py tests/test_formal_charges.py tests/test_graph_key.py tests/test_isomorphism.py tests/test_lazy_exports.py tests/test_licence_gate.py tests/test_preflight_valence.py tests/test_preflight_validator.py tests/test_scan_fixtures.py tests/test_topology_diff.py tests/test_topology_stereo.py tests/rdkit_check` (plus `tests/test_api_reference.py` from slice 09). Part 3: `tests/test_records.py tests/test_runner_contract.py tests/test_runners.py tests/test_adapters.py`. `tests/test_cli.py` joins part 3 only if part 3 with it measures under 30 s; otherwise it is part 4 alone. Slice 05 measures and records the choice; later slices use it. A part killed at 120 s is a stop for the lead. |
-| R21 | draft §5.2 | resolved | **Dev group.** Under Q-1 B `[cli]` is empty; the dev group does not self-reference `eta-chemkit[cli]` (a no-op). `uv run pytest tests/test_cli.py` passes after a plain `uv sync`. |
+| R21 | draft §5.2 | resolved; amended by R23 | **Dev group.** Under Q-1 B `[cli]` was empty and the dev group did not self-reference it. Under Q-1 A (slice 11): `cli = ["typer>=0.35.0"]`, and the dev group installs it as `eta-chemkit[cli]`; if uv refuses the self-reference, the typer pin is duplicated in the dev group and a test asserts the two strings are equal. `uv run pytest tests/test_cli.py` passes after a plain `uv sync`. |
 | R22 | replan (builder stops `qitem-20270101102304-a77a5b49`, `qitem-20270101102934-66fdd4ae`; lead ruling 10:30Z in `NOTES.md`) | replanned; Q-R to TJ | **The ruff slices move after slice 09.** No ruff release carries exactly TJ's 23 non-safe crates: every release with an SBOM (0.15.13-0.17.8) adds `unicode-ident` ((MIT OR Apache-2.0) AND Unicode-3.0) and a `unicode_names2` crate ((MIT OR Apache-2.0) AND Unicode-DFS-2016); older wheels ship no SBOM and cannot be verified. Nothing is pinned. New chain: 04 → 05 → 06 → 07 → 08 → 09 → 01 → 02 → 03 → 10. 04 depends on nothing; 01 on 09; 10 on 03 (on 09 under Q-R B). Slices 04-09 run without ruff and drop the ruff commands from their oracles; slice 02's restyle then also covers the CLI, the generator and their tests, and must leave `API_REFERENCE.md` byte-unchanged. Under Q-R A, 01-03 run with 0.17.8 and the 25-crate set; under B, a further replan closes 01-03 as deferred (`hyper_scope.py slice close`), marks US1 and US2 deferred, and slice 10 states ruff is not used. R4 and R12 stand, with "TJ's 23" read as the admitted set of Q-R. |
+| R23 | replan (TJ Q-1 = A, advisor row `qitem-20270101111639-f7bb527ec8509637`; lead plan 11:17Z in `NOTES.md`) | replanned | **Add slice 11-typer-swap (OPR.0.7.0.11) after 08; 09 depends on 11.** Slices 05-08 stay on argparse (07 and 08 unchanged); 11 swaps the whole front end once all six commands exist, so `SKILL.md` and `API_REFERENCE.md` (slice 09) describe the final CLI. R14's checklist is the content: licence-read typer's tree first (§5.6), `[cli] = ["typer>=0.35.0"]` pinned in `uv.lock`, the package-scoped shellingham ISC admit, the base install typer-free, Typer built from `COMMANDS` through its public API only, run in non-standalone mode so `main` keeps every exit of §5.3 (2 with empty stdout under `--json`, 141 on every stdout path including help and version, 130/143/129). **Missing extra:** without typer (absent, or its import raising anything), `main` writes `MISSING_OPTIONAL_BACKEND` as an `ErrorPayload` (JSON on stdout under `--json`, else `[CODE] message` on stderr) with `suggested_fix` `pip install 'eta-chemkit[cli]'`, exit 3: RT-05's one shape and code for "no backend" (R5). `python -m eta_chemkit.cli` behaves identically; no argparse fallback (two front ends would be two contracts to pin). **Import budget:** the §5.5 forbidden list is unchanged; typer, its vendored click, rich, markdown_it, mdurl, pygments and shellingham are allowed. Rich's cost is accepted (a text library; the budget is module-based): slice 11 records `-X importtime` and wall time for `--help` before and after, as information. **Tests:** `tests/test_cli.py` passes unchanged except assertions on usage or help text format, each listed in the proof; a behaviour Typer cannot keep is a stop for the lead, and argparse stays. Part 3 includes `tests/test_cli.py` (slice 05's measurement). |
 
 **Seed deviations (replan R22).**
 
@@ -149,6 +151,9 @@ Release v0.7.0: a deterministic `eta-chem` CLI whose `--json` output parses as C
 | OPR.0.7.0.4 | depends on nothing (was OPR.0.7.0.3); v0.6.0 counts as its baseline; ruff commands dropped. |
 | OPR.0.7.0.5-9 | ruff commands dropped from oracles, plans and proofs; the hook's "ruff not found" noted as expected. |
 | OPR.0.7.0.10 | depends on OPR.0.7.0.3 (was OPR.0.7.0.9); ruff commands moved out of the oracle into item 7's Q-R branch (A or B); item 8 records TJ's versioning rule from the lead's notes. |
+| OPR.0.7.0.11 | new (R23): the Typer swap, depends on OPR.0.7.0.8. |
+| OPR.0.7.0.9 | depends on OPR.0.7.0.11 (was OPR.0.7.0.8); the skill and reference describe the Typer CLI and `SKILL.md` gives the `[cli]` install line (R23). |
+| OPR.0.7.0.10 | README install line for `[cli]`, CHANGELOG (Typer behind `[cli]`, the shellingham ISC admit, US16), the gate table; Q-1 and Q-R recorded as answered A (R23). |
 
 ### 5.2 Architecture
 
@@ -206,7 +211,22 @@ Forbidden after `--help`/`--version`/each `<cmd> --help` (a key equal to `name` 
 
 ### 5.6 Licence record
 
-Under Q-1 B no runtime package enters the lock. Slice 01 records ruff per R12 (package, version, licence, how read, and the crate list per platform wheel). Slice 09 records any interpreter or package version it fetches for R11's runs that is not in `uv.lock`. The draft's §5.6 typer table stays as the Q-1 A record, re-read at the swap (R14).
+No package enters the base install. Slice 01 records ruff per R12 (package, version, licence, how read, and the crate list per platform wheel). Slice 09 records any interpreter or package version it fetches for R11's runs that is not in `uv.lock`. Slice 11 records typer's tree (R14, R23). The draft's read of 2027-01-01 (metadata and LICENSE files only, a scratch venv outside the repository; Python 3.12, linux and macos the same set), copied here as the reference the builder re-reads for the versions that land:
+
+| Package | Version | Licence | How read | Gate |
+|---|---|---|---|---|
+| typer | 0.35.0 | MIT | `License-Expression: MIT`; `dist-info/licenses/LICENSE` | pass |
+| (click, vendored in typer as `typer/_click/`) | — | BSD-3-Clause (Pallets) | `typer/_click/LICENSE.txt`, three numbered clauses | not a separate dist |
+| annotated-doc | 0.0.7 | MIT | `License-Expression: MIT`; LICENSE | pass |
+| rich | 15.0.0 | MIT | `License: MIT`, classifier MIT; LICENSE | pass |
+| markdown-it-py | 4.4.0 | MIT | classifier MIT; LICENSE, LICENSE.markdown-it | pass |
+| mdurl | 0.1.2 | MIT | classifier MIT; LICENSE | pass |
+| pygments | 2.21.1 | BSD-2-Clause | `License-Expression: BSD-2-Clause`; LICENSE | pass |
+| shellingham | 1.5.4 | ISC | `License: ISC License`, classifier `ISC License (ISCL)`; LICENSE (ISC permission notice) | pass by TJ's package-scoped admit (Q-1 A) |
+| pydantic, pydantic-core, annotated-types, typing-inspection, typing-extensions | locked | as today | already in `uv.lock` | pass (typing-extensions by its admit) |
+| colorama (Windows only) | 0.4.6 | BSD-3-Clause | existing `lock-only` entry | pass if the locked version is unchanged |
+
+typer's `Requires-Dist` (as read): pydantic>=2.5.3, shellingham>=1.3.0, rich>=13.8.0, annotated-doc>=0.0.2, typing-extensions (<3.13), colorama (Windows). A required dependency outside this table stops slice 11 for the lead.
 
 ### 5.7 Skill files
 
@@ -222,25 +242,26 @@ Slice 02's restyle (mechanical, R4); `tests/test_lazy_exports.py` and `tests/tes
 
 ### 5.10 Execution checklist (slice order)
 
-Execution order after replan R22 (slice ids and directories unchanged; `depends_on` carries the chain):
+Execution order after replans R22 and R23 (slice ids and directories unchanged; `depends_on` carries the chain):
 
 1. **04-lazy-core** (no dependency): Q-2 A with R9.
 2. **05-cli-shell:** `cli/` skeleton, `COMMANDS`, argparse, `--help`/`--version`, `_io` (R3 rules, emission, exit mapping), R10 budget, `[project.scripts]`, R20 part 3/4 measurement.
 3. **06-cli-read:** `validate`, `diff`, `zmat convert`, `ZMatrixOutput`.
 4. **07-cli-write:** `align`, `scan dihedral`, R1 writes, R7, R8, `AlignOutput`, `ScanOutput`.
 5. **08-cli-run:** `run`, R2, R5, R17, R1 post-run writes.
-6. **09-skill:** `SKILL.md`, the generator, `API_REFERENCE.md`, `tests/test_api_reference.py`, R11 runs, R18.
-7. **01-ruff-pin** (after 09; blocked on Q-R): ruff in the dev group and `uv.lock`, the R12 platform SBOM record against the admitted set, `[tool.ruff]` per R4. No `.py` file changes.
-8. **02-restyle:** R4 steps (0)-(6), now also over `src/eta_chemkit/cli/`, `tools/gen_api_reference.py`, `tests/test_cli.py` and `tests/test_api_reference.py`; R15 audit set. Mechanical only.
-9. **03-ruff-gate:** the dev-only table and gate checks R12 (1)-(6), tests.
-10. **10-release** (after 03, or after 09 under Q-R B): version, README, CHANGELOG, Living Master Plan, ROADMAP, Q-6 check, the Q-R branch, the versioning rule, all parts through the lane, the lowest-direct floor run, the wheel gate.
+6. **11-typer-swap** (after 08; R23): licence-read typer's tree, `[cli]` = typer, the shellingham admit, the Typer front end from `COMMANDS`, the missing-extra error (US16), every audited behaviour kept.
+7. **09-skill** (after 11): `SKILL.md`, the generator, `API_REFERENCE.md`, `tests/test_api_reference.py`, R11 runs, R18.
+8. **01-ruff-pin** (after 09; Q-R A: ruff 0.17.8, the 25-crate set): ruff in the dev group and `uv.lock`, the R12 platform SBOM record against the admitted set, `[tool.ruff]` per R4. No `.py` file changes.
+9. **02-restyle:** R4 steps (0)-(6), now also over `src/eta_chemkit/cli/`, `tools/gen_api_reference.py`, `tests/test_cli.py` and `tests/test_api_reference.py`; R15 audit set. Mechanical only.
+10. **03-ruff-gate:** the dev-only table and gate checks R12 (1)-(6), tests.
+11. **10-release** (after 03, or after 09 under Q-R B): version, README, CHANGELOG, Living Master Plan, ROADMAP, Q-6 check, the Q-R branch, the versioning rule, all parts through the lane, the lowest-direct floor run, the wheel gate.
 
 Per slice, each gate command: the slice's parts per R20; `uv run python -I tools/licence_gate.py`; from slice 09, `uv run python -I tools/gen_api_reference.py --check`; from slice 02 (after the restyle, Q-R A only), `uv run ruff format --check src tests tools` and `uv run ruff check src tests tools`; `python3 .agents/scripts/hyper_ledger.py validate` after audit. Slices 04-09 run with no ruff installed: the pre-commit hook's "ruff not found" skip is expected.
 
 ## 6. Negative Constraints
 
 - **DO NOT** read any dependency's code before its licence is confirmed safe; shellingham's code is not read under any answer to Q-1.
-- **DO NOT** add a runtime dependency; `[cli]` stays empty under Q-1 B.
+- **DO NOT** add a dependency to the base install; typer and its tree live only in `[cli]` (and the dev group that installs it).
 - **DO NOT** add science, error codes, model fields or chemistry file formats to `core`, `geom`, `validators`, `runners`, `logging` or `adapters`.
 - **DO NOT** import numpy, pydantic or any `eta_chemkit` subpackage at module level in `cli/main.py`, `cli/_io.py` or `cli/__init__.py`.
 - **DO NOT** fall back from one engine to another, or from a missing engine to anything; **DO NOT** fall back from an exclusive write to a replacing one.
@@ -294,6 +315,7 @@ Per slice, each gate command: the slice's parts per R20; `uv run python -I tools
 | OPR.0.7.0.8 | slices/08-cli-run | Implement eta-chem run over the existing xtb and PySCF runners with mission R5 joint exit rule and mace/uma deferral, R17 option rules, R1 post-run --record/--out writes with exit 4, R2 signal handling that leaves no engine or scratch behind, and ADR-0033 pass-through of --executable/--python. |
 | OPR.0.7.0.9 | slices/09-skill | Write skills/eta-chemkit/SKILL.md for one-script CodeMode use with one runnable tested example, and generate API_REFERENCE.md from the live API and COMMANDS with tools/gen_api_reference.py, whose --check and tests/test_api_reference.py pass on the locked env, the lowest-direct floor env and CPython 3.13 and 3.14 (mission R11, R18, R19). |
 | OPR.0.7.0.10 | slices/10-release | Release v0.7.0: set __version__ and its pin, document the release in README, CHANGELOG, the Living Master Plan working copy and ROADMAP with every limit, deviation and open question and the Q-6 Mac check for TJ, and prove it with every part through the lane, the floor run, uv build and the wheel gate, and an empty git diff v0.6.0 -- docs/handoff. |
+| OPR.0.7.0.11 | slices/11-typer-swap | Replace the argparse front end with Typer behind the optional [cli] extra (TJ Q-1 A), built from the unchanged COMMANDS spec by mission R14's checklist after licence-reading typer's required tree, keeping every audited behaviour tests/test_cli.py pins, the base install typer-free, and eta-chem without the extra failing with one clear MISSING_OPTIONAL_BACKEND. |
 <!-- END HACF GENERATED: slices -->
 
 ## Status
