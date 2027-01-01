@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: 71 new tests pass; part 1 604 passed, part 2 998 passed, licence gate exit 0, all through the lane
+- proof/02-qa.md - qa PASS: audit PASS: parts 1/2/3 rc 0 (604/998/71 passed), licence gate rc 0, 43 independent R1/R13/D-1 probes pass, pins exactly R2
 
 ## Residue / caveats
 

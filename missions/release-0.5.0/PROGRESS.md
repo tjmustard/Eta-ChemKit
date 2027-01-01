@@ -13,7 +13,7 @@
 <!-- BEGIN HACF GENERATED: slice-table -->
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
-| OPR.0.5.0.1 | 01-records | executed |  | 2027-01-01T06:34:42+00:00 executed |
+| OPR.0.5.0.1 | 01-records | audited |  | 2027-01-01T06:40:08+00:00 audited |
 | OPR.0.5.0.2 | 02-contract | compiled | OPR.0.5.0.1 | 2027-01-01T06:28:12+00:00 compiled |
 | OPR.0.5.0.3 | 03-xtb | compiled | OPR.0.5.0.2 | 2027-01-01T06:28:13+00:00 compiled |
 | OPR.0.5.0.4 | 04-pyscf | compiled | OPR.0.5.0.2 | 2027-01-01T06:28:13+00:00 compiled |
