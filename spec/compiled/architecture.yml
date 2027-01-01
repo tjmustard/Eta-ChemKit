@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -25,7 +25,7 @@ nodes:
   - missions/release-0.7.0/NOTES.md
   description: >-
     Python package, public API and an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.6.0" eagerly; the 24 __all__ names (12 core, 7 validators,
+    sets __version__ = "0.7.0" eagerly; the 24 __all__ names (12 core, 7 validators,
     3 logging, 2 runners, plus "core") load lazily via _LAZY (Q-2 A), cached in globals();
     __dir__ is sorted(__all__); a TYPE_CHECKING block imports them for type checkers.
     import eta_chemkit loads no numpy, pydantic or subpackage. pyproject.toml: hatchling,
@@ -80,12 +80,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:17:04+00:00'
-    reviewed_by: audit:OPR.0.7.0.3
-    summary: patched description, inputs
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
+    summary: patched description
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -116,7 +116,7 @@ nodes:
     ignored since OPR.0.3.0.1 (C-3); FloatingPointError to INVALID_GEOMETRY_INPUT)
     and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE); module
     docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py
-    (pins, since OPR.0.6.0.5, __version__ "0.6.0" and the 24-name __all__, and, since
+    (pins, since OPR.0.7.0.10, __version__ "0.7.0" and the 24-name __all__, and, since
     OPR.0.3.1.5, __version__ == importlib.metadata.version("eta-chemkit")), tests/test_core_elements.py
     (C-1; len(ErrorCode) 56), tests/test_geom_transforms.py (_checks section; the
     file is shared with node geom), the last two under filterwarnings(error).
@@ -137,9 +137,9 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
+    summary: patched description
 - id: asset
   dimension: Atomic
   status: clean
@@ -847,7 +847,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -922,12 +922,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
@@ -979,12 +979,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched
 - id: runners
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1051,12 +1051,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/adapters/__init__.py
   - src/eta_chemkit/adapters/_backend.py
@@ -1109,12 +1109,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched
 - id: cli
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/cli/**
   - tests/test_cli.py
@@ -1172,12 +1172,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:05:37+00:00'
-    reviewed_by: audit:OPR.0.7.0.2
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched
 - id: agent_skill
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - tools/gen_api_reference.py
   - tests/test_api_reference.py
@@ -1216,6 +1216,6 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.10
   review:
-    reviewed_at: '2027-01-01T13:17:04+00:00'
-    reviewed_by: audit:OPR.0.7.0.3
+    reviewed_at: '2027-01-01T13:35:10+00:00'
+    reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched

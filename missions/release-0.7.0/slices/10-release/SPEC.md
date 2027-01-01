@@ -2,7 +2,7 @@
 id: OPR.0.7.0.10
 slice: 10-release
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Release v0.7.0: set __version__ and its pin, document the release in RE
 depends_on: [OPR.0.7.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_core_asset.py, README.md, CHANGELOG.md, docs/Living_Master_Plan.md, docs/ROADMAP.md, "skills/eta-chemkit/**"]

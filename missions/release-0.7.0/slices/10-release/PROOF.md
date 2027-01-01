@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: lane parts 1-4 locked rc0; floor parts 1,2,4 rc0, part 3 one known pydantic 2.6.0 failure (lead ruling a); gate, wheel gate, ruff, --check rc0
+- proof/02-qa.md - qa PASS: locked parts 1-4 rc0; floor 1,2,4 rc0, part 3 only the known pydantic 2.6.0 test (ruling a); gates, wheel gate, ruff A rc0; docs checked against code
 
 ## Residue / caveats
 
