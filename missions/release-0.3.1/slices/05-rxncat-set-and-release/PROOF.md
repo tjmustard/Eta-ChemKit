@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: live RDKit 2026.9.2: 0 edge differences incl. 2 RxnCat structures, 12 passed 0 skipped; full suite 1308 passed
+- proof/05-qa.md - qa PASS: RxnCat allow-list + full RDKit gate: 12 passed, 0 skipped, 0 edge differences; suite, licence gate, wheel, data guard, readme check exit 0
 
 ## Residue / caveats
 
