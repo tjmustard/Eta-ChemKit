@@ -2,7 +2,7 @@
 id: OPR.0.3.1.2
 slice: 02-element-data
 mission: release-0.3.1
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Add the pyykko2009 covalent-radius column (Eta-TSOpt's transcription, a
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: elements
 parent: core
 hacf_touches: [src/eta_chemkit/core/elements.py, src/eta_chemkit/core/data/element_data.csv, src/eta_chemkit/core/__init__.py, tests/test_core_elements.py, tests/oracles/__init__.py, tests/oracles/tsopt_radii.py, SOURCES.yml, lore_hypergraph.yml, lore/MAP.md, lore/CANON.md]
