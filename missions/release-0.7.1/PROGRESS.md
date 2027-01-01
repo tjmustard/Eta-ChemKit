@@ -13,6 +13,6 @@
 <!-- BEGIN HACF GENERATED: slice-table -->
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
-| OPR.0.7.1.1 | 01-settings-bool | compiled |  | 2027-01-01T13:55:21+00:00 compiled |
+| OPR.0.7.1.1 | 01-settings-bool | executed |  | 2027-01-01T21:40:41+00:00 executed |
 | OPR.0.7.1.2 | 02-release | compiled | OPR.0.7.1.1 | 2027-01-01T13:55:22+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->

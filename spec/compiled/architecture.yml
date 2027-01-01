@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -78,7 +78,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.7.0.10
+    last_slice: OPR.0.7.1.1
   review:
     reviewed_at: '2027-01-01T13:35:10+00:00'
     reviewed_by: audit:OPR.0.7.0.10
@@ -927,10 +927,11 @@ nodes:
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
+  - src/eta_chemkit/logging/records.py
   description: >-
     Calculation records and their strict JSONL log (OPR.0.5.0.1; mission release-0.5.0
     R1, R13, 5.5; ck-record/2 slice OPR.0.6.0.2). Package eta_chemkit.logging, not
@@ -977,14 +978,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.7.0.10
+    last_slice: OPR.0.7.1.1
   review:
     reviewed_at: '2027-01-01T13:35:10+00:00'
     reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched
 - id: runners
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1049,7 +1050,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.7.0.10
+    last_slice: OPR.0.7.1.1
   review:
     reviewed_at: '2027-01-01T13:35:10+00:00'
     reviewed_by: audit:OPR.0.7.0.10
@@ -1114,7 +1115,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: cli
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/cli/**
   - tests/test_cli.py
@@ -1170,14 +1171,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.7.0.10
+    last_slice: OPR.0.7.1.1
   review:
     reviewed_at: '2027-01-01T13:35:10+00:00'
     reviewed_by: audit:OPR.0.7.0.10
     summary: reviewed; nothing patched
 - id: agent_skill
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - tools/gen_api_reference.py
   - tests/test_api_reference.py
@@ -1214,7 +1215,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.7.0.10
+    last_slice: OPR.0.7.1.1
   review:
     reviewed_at: '2027-01-01T13:35:10+00:00'
     reviewed_by: audit:OPR.0.7.0.10

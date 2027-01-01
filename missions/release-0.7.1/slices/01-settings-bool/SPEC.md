@@ -10,7 +10,7 @@ intent: "Make a bool, int, float and str in CalculationRecord.settings keep thei
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: logging
 parent: null
 hacf_touches: [src/eta_chemkit/logging/records.py, tests/test_records.py, pyproject.toml, uv.lock]
@@ -57,23 +57,23 @@ each under 60 s and 300 MB; any over 50 s is reported before it is repeated; a k
 retried (host queue, tell the lead). **H1** is the one host-queue job. File copies, `git`, `cmp`,
 `sha256sum` and `grep` are not lane jobs. The whole suite never runs at once.
 
-- [ ] Edit `pyproject.toml` (item 1). **L1** `uv lock` (first run = its measurement). Check the `uv.lock` diff.
-- [ ] Scratch `A` = `git archive HEAD` + working `pyproject.toml`; scratch `V` = `git archive v0.7.0`. Both outside the repo.
-- [ ] **H1** (host queue, `hacf-host.py job run --job chemkit-opr-0-7-1-1-floor -- bash <scratch>/floor-setup.sh`): in `A`, each step under `/usr/bin/time -v`: `uv lock --resolution lowest-direct`; `uv export --frozen`; `uv venv --python 3.12`; hashed install; editable project install; the licence gate in that env. Record each step's wall, max RSS and exit, and the resolved pydantic, pydantic-core, numpy, annotated-types and pytest versions (mission §5.6: a new version is a stop).
-- [ ] Write item 2's tests in the repo. Measure the subclass behaviour inside the red runs below (the test asserts what it sees; compare the two envs' outcomes).
-- [ ] Copy `tests/test_records.py` into `A`. **L2** floor red: `<A floor python> -m pytest -q tests/test_records.py` (cwd `A`): new type tests fail, the rest pass.
-- [ ] **L3** locked, before the fix: `uv run pytest -q tests/test_records.py`: all pass (the new tests guard the locked env).
-- [ ] Item 3, the serialiser.
-- [ ] Copy `src/eta_chemkit/logging/records.py` into `A`. Write `us3.py` in scratch.
-- [ ] **L4** locked-old: `<repo>/.venv/bin/python <scratch>/us3.py --out <scratch>/locked-old.txt` (cwd `V`, `PYTHONPATH=V/src`, no `-I`).
-- [ ] **L5** locked-new: `<repo>/.venv/bin/python <scratch>/us3.py --out <scratch>/locked-new.txt --read-back <scratch>/locked-old.txt` (cwd repo).
-- [ ] **L6** floor-old: `<A floor python> <scratch>/us3.py --out <scratch>/floor-old.txt` (cwd `V`, `PYTHONPATH=V/src`, no `-I`).
-- [ ] **L7** floor-new: `<A floor python> <scratch>/us3.py --out <scratch>/floor-new.txt` (cwd `A`).
-- [ ] Compare per mission §5.3 (`cmp`, `sha256sum`, provenance lines).
-- [ ] **L8** `uv run python -I tools/gen_api_reference.py --check`.
-- [ ] **L9** locked part 3: `uv run pytest -q tests/test_records.py tests/test_runner_contract.py tests/test_runners.py tests/test_adapters.py tests/test_api_reference.py`.
-- [ ] **L10** floor part 3, same files, `<A floor python> -m pytest -q ...` (cwd `A`, after the sha256 check of the copies). Pass and skip counts equal L9's.
-- [ ] Stage explicit paths (`src/eta_chemkit/logging/records.py`, `tests/test_records.py`, `pyproject.toml`, `uv.lock`, the ledger file and the slice's own files); `hypergraph_updater.py --from-diff`; proof with `hyper_spec.py proof`, with each job's command, wall, max RSS and exit.
+- [x] Edit `pyproject.toml` (item 1). **L1** `uv lock` (first run = its measurement). Check the `uv.lock` diff.
+- [x] Scratch `A` = `git archive HEAD` + working `pyproject.toml`; scratch `V` = `git archive v0.7.0`. Both outside the repo.
+- [x] **H1** (host queue, `hacf-host.py job run --job chemkit-opr-0-7-1-1-floor -- bash <scratch>/floor-setup.sh`): in `A`, each step under `/usr/bin/time -v`: `uv lock --resolution lowest-direct`; `uv export --frozen`; `uv venv --python 3.12`; hashed install; editable project install; the licence gate in that env. Record each step's wall, max RSS and exit, and the resolved pydantic, pydantic-core, numpy, annotated-types and pytest versions (mission §5.6: a new version is a stop).
+- [x] Write item 2's tests in the repo. Measure the subclass behaviour inside the red runs below (the test asserts what it sees; compare the two envs' outcomes).
+- [x] Copy `tests/test_records.py` into `A`. **L2** floor red: `<A floor python> -m pytest -q tests/test_records.py` (cwd `A`): new type tests fail, the rest pass.
+- [x] **L3** locked, before the fix: `uv run pytest -q tests/test_records.py`: all pass (the new tests guard the locked env).
+- [x] Item 3, the serialiser.
+- [x] Copy `src/eta_chemkit/logging/records.py` into `A`. Write `us3.py` in scratch.
+- [x] **L4** locked-old: `<repo>/.venv/bin/python <scratch>/us3.py --out <scratch>/locked-old.txt` (cwd `V`, `PYTHONPATH=V/src`, no `-I`).
+- [x] **L5** locked-new: `<repo>/.venv/bin/python <scratch>/us3.py --out <scratch>/locked-new.txt --read-back <scratch>/locked-old.txt` (cwd repo).
+- [x] **L6** floor-old: `<A floor python> <scratch>/us3.py --out <scratch>/floor-old.txt` (cwd `V`, `PYTHONPATH=V/src`, no `-I`).
+- [x] **L7** floor-new: `<A floor python> <scratch>/us3.py --out <scratch>/floor-new.txt` (cwd `A`).
+- [x] Compare per mission §5.3 (`cmp`, `sha256sum`, provenance lines).
+- [x] **L8** `uv run python -I tools/gen_api_reference.py --check`.
+- [x] **L9** locked part 3: `uv run pytest -q tests/test_records.py tests/test_runner_contract.py tests/test_runners.py tests/test_adapters.py tests/test_api_reference.py`.
+- [x] **L10** floor part 3, same files, `<A floor python> -m pytest -q ...` (cwd `A`, after the sha256 check of the copies). Pass and skip counts equal L9's.
+- [x] Stage explicit paths (`src/eta_chemkit/logging/records.py`, `tests/test_records.py`, `pyproject.toml`, `uv.lock`, the ledger file and the slice's own files); `hypergraph_updater.py --from-diff`; proof with `hyper_spec.py proof`, with each job's command, wall, max RSS and exit.
 
 ## 4. The Negative Space (Constraints)
 

@@ -367,6 +367,113 @@ def test_settings_int_float_and_bool_types_survive_a_round_trip():
         assert type(again.settings[key]) is kind
 
 
+# ---- v0.7.1: settings keep their runtime types through JSON, python mode and the JSONL log ----
+
+_MIXED = {"n": 2, "x": 1.0, "flag": True, "off": False, "name": "organic"}
+
+_TYPE_MAPS = [
+    {"t": True},
+    {"f": False},
+    {"z": 0, "o": 1, "x": 1.0, "b": True},
+    {"nz": -0.0},
+    {"big": 1e16},
+    {"tiny": 5e-324},
+    {"imax": 2**63 - 1, "imin": -(2**63)},
+    {"s1": "1", "st": "true"},
+    _MIXED,
+]
+
+
+def _assert_same_types(got, want):
+    assert list(got) == list(want)
+    for key, value in want.items():
+        assert type(got[key]) is type(value), key
+        assert repr(got[key]) == repr(value), key
+
+
+def _json_literals(text):
+    """The ``settings`` object of a dumped record, each number kept as its literal text."""
+    return json.loads(
+        text,
+        parse_int=lambda lit: ("int", lit),
+        parse_float=lambda lit: ("float", lit),
+    )["settings"]
+
+
+@pytest.mark.parametrize("settings", _TYPE_MAPS)
+def test_settings_json_literals_and_read_back_types(settings):
+    r = make(settings=settings)
+    dumped = r.model_dump_json()
+    literals = _json_literals(dumped)
+    assert list(literals) == list(settings)
+    for key, value in settings.items():
+        lit = literals[key]
+        if isinstance(value, bool):
+            assert lit is value, key  # the JSON literal true or false, never 1.0 or 0.0
+        elif isinstance(value, int):
+            assert lit == ("int", str(value)), key  # no decimal point, no exponent
+        elif isinstance(value, float):
+            kind, text = lit
+            assert kind == "float", key  # a float literal has a point or an exponent
+            assert repr(float(text)) == repr(value), key
+        else:
+            assert lit == value, key
+    again = CalculationRecord.model_validate_json(dumped)
+    assert again == r
+    _assert_same_types(again.settings, settings)
+
+
+def test_settings_python_mode_keeps_each_type():
+    r = make(settings=_MIXED)
+    dumped = r.model_dump()["settings"]
+    assert isinstance(dumped, dict)
+    _assert_same_types(dumped, _MIXED)
+
+
+def test_settings_keep_their_types_through_the_jsonl_log(tmp_path):
+    path = tmp_path / "log.jsonl"
+    r = make(settings=_MIXED)
+    append_jsonl(r, path)
+    line = path.read_text(encoding="utf-8")
+    assert '"settings":{"n":2,"x":1.0,"flag":true,"off":false,"name":"organic"}' in line
+    (again,) = read_jsonl(path)
+    assert again == r
+    _assert_same_types(again.settings, _MIXED)
+
+
+def test_an_old_floor_line_with_a_bool_written_as_1_0_reads_back_as_a_float(tmp_path):
+    # Lines written on Pydantic 2.6.0 before v0.7.1 hold "flag":1.0 for a bool (R8).
+    path = tmp_path / "log.jsonl"
+    append_jsonl(make(settings={"flag": True}), path)
+    line = path.read_text(encoding="utf-8")
+    old = line.replace('"flag":true', '"flag":1.0')
+    assert old != line
+    path.write_text(old, encoding="utf-8")
+    (again,) = read_jsonl(path)
+    assert type(again.settings["flag"]) is float
+    assert again.settings["flag"] == 1.0
+
+
+def test_enum_members_in_settings_are_accepted_and_stored_as_their_plain_type():
+    # Measured on Pydantic 2.6.0 (floor) and 2.14.4 (locked): strict validation accepts an
+    # IntEnum and a StrEnum member and stores the plain int and str; both envs agree.
+    import enum
+
+    class Level(enum.IntEnum):
+        THREE = 3
+
+    class Tag(enum.StrEnum):
+        ALPHA = "alpha"
+
+    r = make(settings={"level": Level.THREE, "tag": Tag.ALPHA})
+    assert type(r.settings["level"]) is int and type(r.settings["tag"]) is str
+    dumped = r.model_dump_json()
+    assert '"settings":{"level":3,"tag":"alpha"}' in dumped
+    again = CalculationRecord.model_validate_json(dumped)
+    assert type(again.settings["level"]) is int and type(again.settings["tag"]) is str
+    assert again == r
+
+
 # ---- US2: append_jsonl and read_jsonl (R13) -------------------------------------------
 
 

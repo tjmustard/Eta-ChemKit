@@ -14,7 +14,7 @@ import re
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import field_serializer, field_validator, model_validator
 
 from eta_chemkit.core.asset import ChemicalAsset
 from eta_chemkit.core.errors import ERROR_CODES, ChemKitError, ErrorCode, ErrorPayload
@@ -164,6 +164,12 @@ class CalculationRecord(FrozenModel):
             if isinstance(item, float) and not math.isfinite(item):
                 raise ValueError(f"settings[{key!r}] must be finite")
         return value
+
+    @field_serializer("settings")
+    def _settings_by_runtime_type(self, value: FrozenMap[str, Any]) -> dict[str, Any]:
+        # Dump each value by its runtime type: the declared union order made Pydantic 2.6 write
+        # a bool as 1.0 (v0.7.1). Returning Any values keeps bool, int, float and str exact.
+        return dict(value)
 
     @model_validator(mode="after")
     def _invariants(self) -> CalculationRecord:

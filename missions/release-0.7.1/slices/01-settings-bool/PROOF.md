@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: locked L3/L9 pass; floor L2 red 7 failed, L10 green 308 passed; US3 locked record lines cmp-identical sha256 fd8c2982; L8 exit 0
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
