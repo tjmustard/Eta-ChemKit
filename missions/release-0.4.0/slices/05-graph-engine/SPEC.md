@@ -10,7 +10,7 @@ intent: "Build the private _isomorphism.py engine from McKay and Piperno 2014 al
 depends_on: [OPR.0.4.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/_isomorphism.py, src/eta_chemkit/validators/graph_key.py, src/eta_chemkit/validators/__init__.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/_validator_fixtures.py]
@@ -61,12 +61,12 @@ US11, US12
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Read the paper (item 1); record the DOI and the algorithm sections used.
-- [ ] Fixtures, the relabelling formula and the failing tests (items 6-7) through the lane; record which fail.
-- [ ] Refinement and twins, then the search with its budget, then canonical labelling with orbit pruning (items 2-4).
-- [ ] `graph_key` (item 5), then pin the literal keys.
-- [ ] Gates (item 8) through the lane. If a gate fails, stop and report to the lead (R1's stop rule).
-- [ ] The whole suite and the licence gate through the lane; ledger update (`validators`) and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Read the paper (item 1); record the DOI and the algorithm sections used.
+- [x] Fixtures, the relabelling formula and the failing tests (items 6-7) through the lane; record which fail.
+- [x] Refinement and twins, then the search with its budget, then canonical labelling with orbit pruning (items 2-4).
+- [x] `graph_key` (item 5), then pin the literal keys.
+- [x] Gates (item 8) through the lane. If a gate fails, stop and report to the lead (R1's stop rule).
+- [x] The whole suite and the licence gate through the lane; ledger update (`validators`) and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test and gate through the host heavy-job lane (`hacf-host.py job run`; the standing grant covers measured runs under 60 s and 300 MB). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 

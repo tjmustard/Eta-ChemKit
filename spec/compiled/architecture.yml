@@ -812,7 +812,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -821,30 +821,31 @@ nodes:
   - tests/_validator_fixtures.py
   - src/eta_chemkit/validators/_valence.py
   - tests/test_preflight_valence.py
+  - src/eta_chemkit/validators/_isomorphism.py
+  - src/eta_chemkit/validators/graph_key.py
+  - tests/test_graph_key.py
+  - tests/test_isomorphism.py
   description: >-
-    Pre-flight validation package eta_chemkit.validators (v0.4.0, OPR.0.4.0.1-3);
-    imports core and geom only and is not imported by eta_chemkit, core or geom. __init__.py
-    exports PROFILES, ValidationReport and preflight. preflight.py: PROFILES ('organic',
-    'organometallic', 'ts_guess'); ValidationReport (passed, profile, errors, warnings,
-    tiers_run, bond_source), passed == no errors. preflight(asset, profile='organic',
-    *, active_bonds=(), active_bond_range=(1.40, 2.60), bonds='infer', rule='cordero_scaled',
-    scale=None) follows mission R7: argument faults raise INVALID_VALIDATION_INPUT;
-    a mapping's construction fault is the only error with tiers_run (1,); an out-of-range
-    active index raises INVALID_ATOM_INDEX; bonds='asset' with >1 atom and no bonds
-    raises INVALID_VALIDATION_INPUT (R8). Tier 1: NUCLEAR_CLASH (< 0.50 A, 128-row
-    blocks) and CHARGE_MULTIPLICITY_MISMATCH. Tier 2 runs unless a construction fault
-    or clash: _graph uses asset.bonds or infer_bonds (an inference ChemKitError is
-    the only Tier 2 error, no fallback); then METAL_IN_ORGANIC_PROFILE, ACTIVE_BOND_OUT_OF_RANGE
-    (ts_guess; active pairs then leave the graph), VALENCE_EXCEEDED, and COORDINATION_IMPLAUSIBLE
-    (> 12 haptic sites). _valence.py: VALENCE, R5's immutable 12-element (neutral,
-    charged) table, PROVENANCE "ChemKit's own table, textbook valences, no dataset
-    copied", and valence_severity. VALENCE_EXCEEDED (R5): count = bond-order sum (1
-    per inferred edge, asset orders under 'asset'), metal bonds not counted for non-metals
-    outside 'organic', metals and non-table elements unchecked; WARNING above neutral,
-    ERROR above charged, but WARNING for H and B under bonds='infer' (lead ruling,
-    B message names multicentre bonding) and for all under ts_guess. Each code capped
-    at 50 with a trailing REPORT_TRUNCATED INFO. Tests: tests/test_preflight_validator.py,
-    tests/test_preflight_valence.py; fixtures built in code in tests/_validator_fixtures.py.
+    Validation package eta_chemkit.validators (v0.4.0, OPR.0.4.0.1-3 and 5); imports
+    core and geom only, not imported by eta_chemkit, core or geom. Exports PROFILES,
+    ValidationReport, preflight and graph_key. preflight.py: preflight(asset, profile,
+    *, active_bonds, active_bond_range, bonds, rule, scale) follows mission R7: argument
+    faults raise INVALID_VALIDATION_INPUT, a construction fault is the only error
+    with tiers_run (1,), bonds='asset' with >1 atom and no bonds raises (R8). Tier
+    1: NUCLEAR_CLASH (< 0.50 A, 128-row blocks), CHARGE_MULTIPLICITY_MISMATCH. Tier
+    2: _graph (asset.bonds or infer_bonds, no fallback), METAL_IN_ORGANIC_PROFILE,
+    ACTIVE_BOND_OUT_OF_RANGE, VALENCE_EXCEEDED, COORDINATION_IMPLAUSIBLE (> 12 sites).
+    Each code capped at 50 with REPORT_TRUNCATED. _valence.py: R5's 12-element (neutral,
+    charged) table, WARNING for H and B under infer (lead ruling). _isomorphism.py
+    (private): individualisation-refinement engine from McKay and Piperno 2014 (doi
+    10.1016/j.jsc.2013.09.003) alone, no code read: Budget (a step is one candidate
+    individualisation; TOPOLOGY_SEARCH_LIMIT carries the steps used), Graph, canonical_form
+    (refinement after each individualisation, twin reduction, orbit pruning, smallest
+    R9 string) and find_isomorphism (joint, identity-first, pinned atoms, admissibility
+    predicate, histogram check). graph_key.py: graph_key(asset, *, bonds, rule, scale,
+    with_state, search_budget) is 'ck1:' + sha256 of R9's string. Tests: test_preflight_validator.py,
+    test_preflight_valence.py, test_graph_key.py, test_isomorphism.py; fixtures in
+    _validator_fixtures.py.
   inputs:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload and FrozenModel
       from core
@@ -866,7 +867,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.4.0.4
+    last_slice: OPR.0.4.0.5
   review:
     reviewed_at: '2027-01-01T04:39:19+00:00'
     reviewed_by: audit:OPR.0.4.0.4

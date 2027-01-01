@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: 116 targeted pass; lane p1 604 pass 26.9s, p2 945 pass 20.9s; gates C60 9 steps, C333 2 steps 0.8s; licence gate exit 0
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

@@ -35,6 +35,16 @@ __all__ = [
     "nh4_plus",
     "nitro_asset",
     "pentavalent_carbon",
+    "alkane",
+    "benzene",
+    "bicyclopentyl",
+    "bonded_asset",
+    "c60",
+    "decalin",
+    "ethane",
+    "neopentane",
+    "relabel",
+    "relabel_order",
 ]
 
 OH = 0.96  # angstrom
@@ -333,3 +343,151 @@ def nitro_asset() -> dict[str, Any]:
         coords,
         bonds=[{"i": i, "j": j, "order": o} for i, j, o in bonds],
     )
+
+
+# ---- slice 05: graph-engine constructions and the relabelling formula -------------------------
+
+
+def relabel_order(n: int, k: int) -> list[int]:
+    """Relabelling ``k`` of ``n`` atoms (mission slice 05 item 6, no RNG).
+
+    Returns the old indices in their new order: position ``p`` of the result is the old index of
+    the atom that becomes atom ``p``. Indices are sorted by ``frac((i + 1) * 0.6180339887498949 *
+    (k + 1))``, ties broken by index.
+    """
+    step = 0.6180339887498949 * (k + 1)
+
+    def key(i: int) -> tuple[float, int]:
+        t = (i + 1) * step
+        return (t - math.floor(t), i)
+
+    return sorted(range(n), key=key)
+
+
+def relabel(asset: ChemicalAsset, k: int) -> ChemicalAsset:
+    """``asset`` with its atoms reordered by relabelling ``k`` (bonds remapped, state kept)."""
+    order = relabel_order(len(asset.symbols), k)
+    new_of = {old: new for new, old in enumerate(order)}
+    bonds = []
+    for b in asset.bonds:
+        i, j = sorted((new_of[b.i], new_of[b.j]))
+        bonds.append({"i": i, "j": j, "order": b.order})
+    return ChemicalAsset.model_validate(
+        {
+            "symbols": [asset.symbols[o] for o in order],
+            "atomic_numbers": [asset.atomic_numbers[o] for o in order],
+            "coords": [asset.coords[o] for o in order],
+            "charge": asset.charge,
+            "multiplicity": asset.multiplicity,
+            "bonds": bonds,
+        }
+    )
+
+
+def bonded_asset(
+    symbols: list[str],
+    zs: list[int],
+    bonds: list[tuple[int, int, float]],
+    *,
+    charge: int = 0,
+    multiplicity: int = 1,
+) -> ChemicalAsset:
+    """A graph-level asset: caller-given bonds, atoms 2 angstrom apart on a line (no geometry).
+
+    Only ``bonds="asset"`` is meaningful for it; the coordinates exist to satisfy the asset.
+    """
+    return ChemicalAsset.model_validate(
+        {
+            "symbols": symbols,
+            "atomic_numbers": zs,
+            "coords": [(2.0 * i, 0.0, 0.0) for i in range(len(symbols))],
+            "charge": charge,
+            "multiplicity": multiplicity,
+            "bonds": [{"i": min(i, j), "j": max(i, j), "order": o} for i, j, o in bonds],
+        }
+    )
+
+
+def _hydrocarbon(carbon_edges: list[tuple[int, int]], n_carbon: int) -> ChemicalAsset:
+    """Carbons ``0..n_carbon-1`` joined by ``carbon_edges`` (single bonds), filled with H to valence 4.
+
+    The hydrogens follow the carbons, in carbon order.
+    """
+    degree = [0] * n_carbon
+    for i, j in carbon_edges:
+        degree[i] += 1
+        degree[j] += 1
+    bonds: list[tuple[int, int, float]] = [(i, j, 1.0) for i, j in carbon_edges]
+    nxt = n_carbon
+    for c in range(n_carbon):
+        for _ in range(4 - degree[c]):
+            bonds.append((c, nxt, 1.0))
+            nxt += 1
+    symbols = ["C"] * n_carbon + ["H"] * (nxt - n_carbon)
+    zs = [6] * n_carbon + [1] * (nxt - n_carbon)
+    return bonded_asset(symbols, zs, bonds)
+
+
+def ethane() -> ChemicalAsset:
+    return _hydrocarbon([(0, 1)], 2)
+
+
+def neopentane() -> ChemicalAsset:
+    """Carbon 0 is the quaternary centre, carbons 1-4 the methyls."""
+    return _hydrocarbon([(0, 1), (0, 2), (0, 3), (0, 4)], 5)
+
+
+def alkane(n_carbon: int) -> ChemicalAsset:
+    """The n-alkane ``C(n)H(2n+2)``: 20 carbons give C20, 333 give the 1,001-atom gate molecule."""
+    return _hydrocarbon([(i, i + 1) for i in range(n_carbon - 1)], n_carbon)
+
+
+def decalin() -> ChemicalAsset:
+    """Two fused six-rings sharing the bond 0-5: C10H18."""
+    ring_a = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)]
+    ring_b = [(5, 6), (6, 7), (7, 8), (8, 9), (9, 0)]
+    return _hydrocarbon(ring_a + ring_b, 10)
+
+
+def bicyclopentyl() -> ChemicalAsset:
+    """Two five-rings joined by the bond 0-5: C10H18. With decalin it is a 1-WL-equivalent pair."""
+    ring_a = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)]
+    ring_b = [(5, 6), (6, 7), (7, 8), (8, 9), (9, 5)]
+    return _hydrocarbon(ring_a + ring_b + [(0, 5)], 10)
+
+
+def c60() -> ChemicalAsset:
+    """The truncated icosahedron (C60) with 1.40 angstrom edges and caller-given single bonds.
+
+    The 60 vertices are the even permutations of ``(0, +-1, +-3 phi)``, ``(+-1, +-(2 + phi),
+    +-2 phi)`` and ``(+-phi, +-2, +-(2 phi + 1))`` (edge length 2), scaled by 0.7.
+    """
+    phi = (1.0 + math.sqrt(5.0)) / 2.0
+    base = [(0.0, 1.0, 3.0 * phi), (1.0, 2.0 + phi, 2.0 * phi), (phi, 2.0, 2.0 * phi + 1.0)]
+    points: list[tuple[float, float, float]] = []
+    for a, b, c in base:
+        for sa in (1, -1) if a else (1,):
+            for sb in (1, -1) if b else (1,):
+                for sc in (1, -1) if c else (1,):
+                    x, y, z = sa * a, sb * b, sc * c
+                    points += [(x, y, z), (y, z, x), (z, x, y)]
+    coords = [(0.7 * x, 0.7 * y, 0.7 * z) for x, y, z in points]
+    edges = []
+    for i in range(60):
+        for j in range(i + 1, 60):
+            if abs(math.dist(coords[i], coords[j]) - 1.40) < 1e-6:
+                edges.append((i, j, 1.0))
+    return ChemicalAsset.model_validate(
+        {
+            "symbols": ["C"] * 60,
+            "atomic_numbers": [6] * 60,
+            "coords": coords,
+            "bonds": [{"i": i, "j": j, "order": o} for i, j, o in edges],
+        }
+    )
+
+
+def benzene() -> ChemicalAsset:
+    """Benzene with caller-given orders: ring bonds 1.5 (atoms 0-5), C-H bonds 1.0 (atoms 6-11)."""
+    bonds = [(i, (i + 1) % 6, 1.5) for i in range(6)] + [(i, 6 + i, 1.0) for i in range(6)]
+    return bonded_asset(["C"] * 6 + ["H"] * 6, [6] * 6 + [1] * 6, bonds)
