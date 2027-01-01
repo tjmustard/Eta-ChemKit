@@ -6,6 +6,7 @@
 - v0.2.0: Rigid Geometry & Conserved-Core Overlay
   - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j)
 - v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
+- v0.3.1: Selectable Bond Rule for `infer_bonds`
 
 ## Planned
 

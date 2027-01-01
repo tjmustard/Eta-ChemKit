@@ -10,7 +10,7 @@ intent: "Prove rdkit_connectivity live on an Eta-RxnCat allow-list built under t
 depends_on: [OPR.0.3.1.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: ["tests/rdkit_check/*", src/eta_chemkit/__init__.py, tests/test_core_asset.py, CHANGELOG.md, README.md, docs/Living_Master_Plan.md]
@@ -54,10 +54,10 @@ US8, US1
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Build the RxnCat allow-list from metadata (item 1); record inclusions and exclusions.
-- [ ] Extend the live module (item 2); run it through the lane in the check env.
-- [ ] Version, M9 test, CHANGELOG, README, Living Master Plan (items 3-6).
-- [ ] Release gates through the lane (item 7); ledger; proof.
+- [x] Build the RxnCat allow-list from metadata (item 1); record inclusions and exclusions.
+- [x] Extend the live module (item 2); run it through the lane in the check env.
+- [x] Version, M9 test, CHANGELOG, README, Living Master Plan (items 3-6).
+- [x] Release gates through the lane (item 7); ledger; proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -69,11 +69,11 @@ US8, US1
 
 ## Proof contract
 
-- [ ] The RxnCat allow-list is recorded with the pinned commit, each entry's oid and provenance quote, and each excluded candidate with its reason (or "empty" with why).
-- [ ] `pytest tests/rdkit_check -q` in the check env through the lane with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` and both repository variables set: exit 0, zero edge differences, per-set counts, 0 skipped, platform and rdkit version recorded.
-- [ ] `uv run pytest -q`, the licence gate, the wheel build and the data guard exit 0 through the lane; `git diff 4274c03 -- uv.lock` is empty.
-- [ ] `__version__` is `0.3.1` and equals the installed metadata version (test); CHANGELOG `[0.3.1]` and the README "Bond rules" section exist; `hyper_readme.py check --release v0.3.1` exits 0.
-- [ ] The Living Master Plan working copy has the v0.3.1 line; `git diff 4274c03 -- docs/handoff/` is empty.
+- [x] The RxnCat allow-list is recorded with the pinned commit, each entry's oid and provenance quote, and each excluded candidate with its reason (or "empty" with why).
+- [x] `pytest tests/rdkit_check -q` in the check env through the lane with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` and both repository variables set: exit 0, zero edge differences, per-set counts, 0 skipped, platform and rdkit version recorded.
+- [x] `uv run pytest -q`, the licence gate, the wheel build and the data guard exit 0 through the lane; `git diff 4274c03 -- uv.lock` is empty.
+- [x] `__version__` is `0.3.1` and equals the installed metadata version (test); CHANGELOG `[0.3.1]` and the README "Bond rules" section exist; `hyper_readme.py check --release v0.3.1` exits 0.
+- [x] The Living Master Plan working copy has the v0.3.1 line; `git diff 4274c03 -- docs/handoff/` is empty.
 
 ## Source material
 

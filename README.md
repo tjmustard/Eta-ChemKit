@@ -15,7 +15,8 @@
 
 - an immutable, validated structure, a reversible atom reordering and strict XYZ I/O, with one structured error taxonomy (v0.1.0);
 - rigid-body geometry on a structure: transforms, measures, Kabsch alignment, a conserved-core overlay, bond inference and covalent radii (v0.2.0);
-- Z-matrix round trips and ring-aware bond, angle and dihedral scans, with ring-closure reports, a fewest-cut selector and six structured error codes (v0.3.0).
+- Z-matrix round trips and ring-aware bond, angle and dihedral scans, with ring-closure reports, a fewest-cut selector and six structured error codes (v0.3.0);
+- a selectable, closed set of named bond rules for `infer_bonds`, so each caller keeps its own bond graphs: ChemKit's own, Eta-TSOpt's and Eta-RxnCat's RDKit-compatible one (v0.3.1).
 <!-- /hacf:pitch -->
 
 ---
@@ -49,8 +50,11 @@ and every failure carries a machine-readable error code.
   `rule="rdkit_connectivity"` reproduces RDKit's `DetermineConnectivity` graph in pure numpy for
   Z 1-96 on Linux x86-64, except V and Ra: ChemKit keeps Cordero 2008's 1.53 and 2.21 where RDKit
   holds 1.52 and 2.20, so a pair with V or Ra within about 0.01 A of the limit can differ.
-- **`covalent_radius`**: the Cordero 2008 covalent radius, in angstrom, for elements Z 1-96.
-  The data is packaged with the library and loaded on first use.
+- **`covalent_radius(element, *, source=, variant=)`**: the covalent radius, in angstrom. The
+  default `source="cordero2008"` is the Cordero 2008 column for Z 1-96; `source="pyykko2009"` is
+  the Pyykko and Atsumi 2009 column for Z 1-118, as transcribed in Eta-TSOpt; `variant="l.s."`
+  selects the Cordero low-spin rows for Mn, Fe and Co. The data is packaged with the library and
+  loaded on first use. `covalent_radius` is importable from `eta_chemkit` and from `eta_chemkit.core`.
 
 `eta_chemkit.geom` is a separate import: `import eta_chemkit` does not load it.
 
@@ -86,6 +90,38 @@ bonds = infer_bonds(fragment)             # bonds from the covalent radii
 - **Errors and warnings**: `INVALID_ZMATRIX`, `NO_CUTTABLE_BOND` and `INVALID_SCAN_DEFINITION` are
   raised as `ChemKitError`. `RING_CLOSURE_STRAIN`, `CUT_BOND_FALLBACK` and `ISOLATED_ATOM` are
   returned in `ScanFrame.warnings` and never raised.
+
+### Bond rules (v0.3.1)
+`infer_bonds(asset, scale=None, *, rule="cordero_scaled")` takes a rule from the closed set
+`eta_chemkit.geom.BOND_RULES` (each a `BondRule`). An unknown rule, or a `scale` with
+`rdkit_connectivity`, raises `INVALID_GEOMETRY_INPUT`; an element with no radius in the rule's
+source raises `MISSING_ELEMENT_DATA` before any distance is computed. Every rule returns order-1.0
+bonds with `i < j`, sorted, and ignores `asset.bonds`. `scale=None` means the rule's own factor.
+
+| Rule | Matches | Radii | Bond when | Z |
+|---|---|---|---|---|
+| `cordero_scaled` (default) | ChemKit v0.3.0, bit for bit | Cordero 2008 | `d <= 1.20 * (r_i + r_j)` | 1-96 |
+| `pyykko_scaled` | Eta-TSOpt `covalent_graph` | Pyykko and Atsumi 2009, as transcribed in Eta-TSOpt | `d <= 1.30 * (r_i + r_j)` | 1-118 |
+| `rdkit_connectivity` | Eta-RxnCat `perceive_bonds`, i.e. RDKit's `DetermineConnectivity` | Cordero 2008, low-spin rows for Mn, Fe, Co | `d <= r_i + r_j + 0.45`, with RDKit's floor (0.40 A), cap (5.45 A) and hydrogen passes | 1-96 |
+
+Citations: Cordero B. et al., *Dalton Trans.* **2008**, 2832-2838,
+[doi:10.1039/b801115j](https://doi.org/10.1039/b801115j); Pyykko P., Atsumi M., *Chem. Eur. J.*
+**2009**, *15*, 186-197, [doi:10.1002/chem.200800987](https://doi.org/10.1002/chem.200800987);
+RDKit, release 2026.09.2 (BSD-3-Clause), whose behaviour `rdkit_connectivity` reproduces without
+using or copying its code.
+
+Where `rdkit_connectivity` differs from RDKit:
+- **Z 97-118** raise `MISSING_ELEMENT_DATA`. RDKit silently uses 1.9 A for them; ChemKit does not
+  reproduce a silent fallback.
+- **V and Ra.** ChemKit keeps Cordero 2008 Table 2 (V 1.53 A, Ra 2.21 A); RDKit 2026.9.2 holds 1.52
+  and 2.20. A pair with V or Ra within about 0.01 A of the limit can differ. Every other element of
+  Z 1-96 has an equal float32 radius.
+- **Platform.** The equivalence is measured on Linux x86-64, where RDKit's wheel does not contract
+  floating-point operations. On other platforms (arm64 macOS builds may contract `a*b+c`) RDKit
+  itself can differ by an ulp on a boundary pair; ChemKit matches the Linux x86-64 behaviour.
+
+RDKit is a test-only check environment (`tools/rdkit_check/requirements.txt`, built outside the
+repository and never installed into the project environment), not a dependency of ChemKit.
 
 ## Get Started
 
@@ -142,7 +178,7 @@ Pre-1.0: the public API may change between minor versions.
 v0.1.0 is tested on Linux with Python 3.12.16, in the locked environment and in a lowest-direct
 environment. Python 3.13 and macOS have not been run. v0.2.0 adds `eta_chemkit.geom`,
 covalent radii and bond inference. v0.3.0 adds the Z-matrix round trip, the ring-scan builders and
-scans, and the fewest-cut selector. Its known limitations are listed in `CHANGELOG.md`. Not yet
+scans, and the fewest-cut selector. v0.3.1 adds the selectable bond rules. Its known limitations are listed in `CHANGELOG.md`. Not yet
 included: `SystemState`, element masses, van der Waals radii, and the extended XYZ and trajectory
 writers.
 
@@ -155,6 +191,7 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 - v0.2.0: Rigid Geometry & Conserved-Core Overlay
   - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j)
 - v0.3.0: Z-Matrix & Ring/Macrocycle Scan Engine
+- v0.3.1: Selectable Bond Rule for `infer_bonds`
 
 ### Planned
 - v0.4.0: Validation & Three-Tier Topology Diff
@@ -169,6 +206,7 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 ## References
 
 - Cordero B. et al., *Dalton Trans.* **2008**, 2832–2838, [doi:10.1039/b801115j](https://doi.org/10.1039/b801115j). Covalent radii, Table 2.
+- Pyykkö P., Atsumi M., *Chem. Eur. J.* **2009**, *15*, 186–197, [doi:10.1002/chem.200800987](https://doi.org/10.1002/chem.200800987). Single-bond covalent radii, as transcribed in Eta-TSOpt.
 
 ## Licence
 

@@ -1603,7 +1603,15 @@ def test_public_exports_match_on_both_levels():
     assert eta_chemkit.ChemicalAsset is ChemicalAsset is core.ChemicalAsset
     assert eta_chemkit.read_xyz is read_xyz
     assert eta_chemkit.ERROR_CODES is ERROR_CODES
-    assert eta_chemkit.__version__ == "0.3.0"
+    assert eta_chemkit.__version__ == "0.3.1"
+
+
+def test_version_equals_the_installed_metadata_version():
+    from importlib.metadata import version
+
+    import eta_chemkit as ck
+
+    assert ck.__version__ == version("eta-chemkit")
 
 
 def test_public_names_work_from_the_top_level_only():

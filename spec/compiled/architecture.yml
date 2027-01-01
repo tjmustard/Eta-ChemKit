@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -15,9 +15,10 @@ nodes:
   - tests/test_licence_gate.py
   - CHANGELOG.md
   - tools/rdkit_check/requirements.txt
+  - docs/Living_Master_Plan.md
   description: >-
     Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.3.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
+    sets __version__ = "0.3.1" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
     ERROR_CODES, Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap,
     IndexPermutation, covalent_radius, read_xyz, read_xyz_trajectory, write_xyz. pyproject.toml
     builds with hatchling, reads the version from __init__.py, needs Python >=3.12,
@@ -63,14 +64,14 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.3.1.4
+    last_slice: OPR.0.3.1.5
   review:
     reviewed_at: '2027-01-01T03:17:12+00:00'
     reviewed_by: audit:OPR.0.3.1.4
     summary: patched description
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -117,7 +118,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.1.3
+    last_slice: OPR.0.3.1.5
   review:
     reviewed_at: '2027-01-01T02:16:59+00:00'
     reviewed_by: audit:OPR.0.3.1.3
@@ -403,7 +404,7 @@ nodes:
     summary: patched inputs, outputs
 - id: geom
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -455,7 +456,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.1.4
+    last_slice: OPR.0.3.1.5
   review:
     reviewed_at: '2027-01-01T03:17:12+00:00'
     reviewed_by: audit:OPR.0.3.1.4
@@ -565,7 +566,7 @@ nodes:
     last_slice: OPR.0.3.1.2
 - id: mapping
   dimension: Atomic
-  status: clean
+  status: dirty
   description: >-
     src/eta_chemkit/geom/mapping.py: map_conserved_core(source, target, core_indices_source,
     core_indices_target) -> MappingResult (validation: as_asset, index rule, LENGTH_MISMATCH,
@@ -632,7 +633,7 @@ nodes:
     reviewed_by: audit:OPR.0.3.1.4
     summary: patched inputs
   provenance:
-    last_slice: OPR.0.3.1.4
+    last_slice: OPR.0.3.1.5
 - id: zmatrix
   dimension: Atomic
   status: clean
@@ -690,7 +691,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -740,14 +741,14 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.3.1.4
+    last_slice: OPR.0.3.1.5
   review:
     reviewed_at: '2027-01-01T03:17:12+00:00'
     reviewed_by: audit:OPR.0.3.1.4
     summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -793,7 +794,7 @@ nodes:
   - src/eta_chemkit/geom/ring_scan.py
   - tests/test_zmatrix_ring_scan.py
   provenance:
-    last_slice: OPR.0.3.1.4
+    last_slice: OPR.0.3.1.5
   review:
     reviewed_at: '2027-01-01T03:17:12+00:00'
     reviewed_by: audit:OPR.0.3.1.4

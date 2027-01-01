@@ -5,6 +5,55 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-01
+
+### Added
+- **Selectable bond rules.** `BondRule` and `BOND_RULES` in `eta_chemkit.geom`, and
+  `infer_bonds(asset, scale=None, *, rule="cordero_scaled")`. The closed set is `cordero_scaled`
+  (the default, bit for bit v0.3.0), `pyykko_scaled` (Eta-TSOpt's `covalent_graph` rule) and
+  `rdkit_connectivity` (Eta-RxnCat's `perceive_bonds` graph, in pure numpy). An unknown rule, a
+  non-string rule, or a `scale` with `rdkit_connectivity` raises `INVALID_GEOMETRY_INPUT`; an
+  element with no radius in the rule's source raises `MISSING_ELEMENT_DATA` before any distance.
+- **`covalent_radius(element, *, source=, variant=)`.** `source` is `"cordero2008"` (default) or
+  `"pyykko2009"`; `variant="l.s."` selects the Cordero low-spin rows for Mn, Fe and Co.
+- **The Pyykko column** (Z 1-118), as transcribed in Eta-TSOpt (MIT, TJ's own code, commit
+  `56a8b81`), and the **Cordero low-spin rows** for Mn, Fe and Co.
+
+### Changed
+- `infer_bonds(a, None)` now means the rule's own factor (1.20 for `cordero_scaled`, so v0.3.0
+  results are unchanged).
+
+### Notes
+- **`rdkit_connectivity` differs from RDKit in two named radii.** ChemKit keeps the Cordero 2008
+  Table 2 values for vanadium (1.53 A, RDKit 2026.9.2 holds 1.52) and radium (2.21 A, RDKit holds
+  2.20). A pair with V or Ra within about 0.01 A of the limit can differ. Every other element of
+  Z 1-96 has an equal float32 radius.
+- **`rdkit_connectivity` covers Z 1-96.** Z 97-118 raise `MISSING_ELEMENT_DATA`; RDKit silently uses
+  1.9 A there and ChemKit does not reproduce that fallback.
+- **Platform.** The equivalence with RDKit is measured on Linux x86-64, where RDKit's manylinux wheel
+  does not contract floating-point operations. On other platforms (arm64 macOS builds may contract
+  `a*b+c`) RDKit itself can differ by an ulp on a boundary pair; ChemKit matches the Linux x86-64
+  behaviour.
+- **RDKit is a test-only check environment, never a dependency.** It is pinned in
+  `tools/rdkit_check/requirements.txt`, built outside every repository, and runs
+  `tests/rdkit_check` live against ChemKit (zero edge differences on the builder structures, the
+  seeded and boundary sets, the Eta-TSOpt allow-list and a two-structure Eta-RxnCat allow-list).
+  The default suite skips that module. `pyproject.toml` and `uv.lock` dependencies are unchanged.
+- Follow-ups from v0.3.0: the top-level `covalent_radius` export is documented (M2), the README
+  name lists match `__all__` (L5), and `__version__` is tested against the installed metadata (M9).
+
+### Known limitations
+- The Eta-RxnCat allow-list holds two six-atom S_N2 structures; the structures of RxnCat's larger
+  cases descend from a paper's supporting information and are excluded by the lineage rule, so
+  RxnCat-side equivalence on real catalyst structures is still RxnCat's to prove.
+
+### Data licence
+`python3 .agents/scripts/hyper_data.py release-lines` prints no line for this release. The one data
+file, `src/eta_chemkit/core/data/element_data.csv`, gained the Pyykko column and the Cordero
+low-spin rows; it remains the project's own data (`SOURCES.yml` verdict `own`, facts with citation:
+Cordero 2008, doi 10.1039/b801115j, and Pyykko and Atsumi 2009, doi 10.1002/chem.200800987, as
+transcribed in Eta-TSOpt at `56a8b81`). No Eta-TSOpt or Eta-RxnCat structure is committed.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added

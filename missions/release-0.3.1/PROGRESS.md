@@ -17,5 +17,5 @@
 | OPR.0.3.1.2 | 02-element-data | audited |  | 2027-01-01T02:02:17+00:00 audited |
 | OPR.0.3.1.3 | 03-bond-rule-api | audited | OPR.0.3.1.2 | 2027-01-01T02:17:38+00:00 audited |
 | OPR.0.3.1.4 | 04-rdkit-connectivity | audited | OPR.0.3.1.1, OPR.0.3.1.3 | 2027-01-01T03:17:52+00:00 audited |
-| OPR.0.3.1.5 | 05-rxncat-set-and-release | compiled | OPR.0.3.1.4 | 2027-01-01T01:38:08+00:00 compiled |
+| OPR.0.3.1.5 | 05-rxncat-set-and-release | executed | OPR.0.3.1.4 | 2027-01-01T03:24:27+00:00 executed |
 <!-- END HACF GENERATED: slice-table -->

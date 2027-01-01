@@ -151,3 +151,45 @@ def test_tsopt_allow_list():
     assets = read_allow_listed(repo, TSOPT_COMMIT, ALLOW_LIST)
     assert len(assets) == 3
     _compare("ADR-0016 (Eta-TSOpt 56a8b81)", sorted(assets.items()))
+
+
+# Eta-RxnCat allow-list (OPR.0.3.1.5, mission R3, US8). Structures are read at test time from the
+# repository named by ``ETA_RXNCAT_REPO`` by ``git -C <repo> show``-style access at the pinned commit
+# only (argument list, no shell, ``core.fsmonitor=false``, blob oid checked); no coordinate is committed.
+#
+# Lineage rule: an entry is listed only if RxnCat's own metadata says RxnCat computed it and its whole
+# input lineage is free of OIN-SMILES, a paper's SI, held-out data and third-party datasets.
+# Included (two), both from ``tests/e2e/data/cases/sn2-cl-identity-parthiban2001/SOURCES.md`` at
+# ``bec7fa5``: "No coordinate comes from the paper. ``seeds.py`` (in this directory) writes
+# ``xyz/cpx.xyz``, ``xyz/ts.xyz`` and ``graph/sn2.graph.yaml``" (cpx: C1 at the origin, Cl0 at +z 1.8 A,
+# Cl2 at -z 3.2 A, C-H 1.09 A; ts: both C-Cl 2.3 A, planar CH3, C-H 1.08 A: hand-set round numbers).
+# ``docs/licence-inventory.md`` agrees: "No coordinates. One printed number (13.61 kcal/mol) ... the
+# case's structures are built by ``seeds.py``".
+# Excluded, with the reason from RxnCat's own metadata (no candidate was opened):
+#   - tests/e2e/data/structures/starts/* (35 start files) and the v0.10.7 results built from them:
+#     ``RECIPE.md`` and ADR-0112 say the elements, bonds and atom order "came from the 23 old structure
+#     files" (the replaced ones whose source did not allow sharing), so the lineage reaches a paper's SI.
+#   - tests/e2e/data/cases/ru-metathesis-martinez2022 and its results: coordinates from the paper's SI.
+#   - cpa-aza-cope-falcone2021, nhc-michael-wang2020, ir-ps-hydrogenation-faiges2021: read from the
+#     user's own copy of the SI; their results descend from SI coordinates.
+#   - tests/fixtures/v0.10.5 and v0.10.6 sn2 ts_review results (UMA/GFN2 saddles): relaxed outputs whose
+#     input lineage the metadata consulted does not state; unstated means excluded (the seeds above are
+#     the entries).
+#   - tests/fixtures/v0.10.0 cu_ts / crest_cu_ts: no provenance statement read in the metadata consulted.
+#   - tests/fixtures/v0.3.0 to v0.8.0 (XYZ or JSON structure fixtures): origin not stated in the
+#     metadata consulted; excluded.
+ETA_RXNCAT_COMMIT = "bec7fa5"
+_SN2 = "tests/e2e/data/cases/sn2-cl-identity-parthiban2001/xyz"
+RXNCAT_ALLOW_LIST = {
+    "sn2_cpx": (f"{_SN2}/cpx.xyz", "b5083f3df88c4520b2d5e95a9feb9bb13da40e1f"),
+    "sn2_ts": (f"{_SN2}/ts.xyz", "84c1ac59b911fbaf1f3b8ae2ae7d2d8f565c086f"),
+}
+
+
+def test_rxncat_allow_list():
+    repo = os.environ.get("ETA_RXNCAT_REPO")
+    if not repo:
+        pytest.skip("ETA_RXNCAT_REPO is not set")  # REQUIRED mode fails in the test above
+    assets = read_allow_listed(repo, ETA_RXNCAT_COMMIT, RXNCAT_ALLOW_LIST)
+    assert len(assets) == 2
+    _compare("Eta-RxnCat allow-list (bec7fa5)", sorted(assets.items()))
