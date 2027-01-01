@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: red 70 failed then 277/277; parts 1-3 and licence gate exit 0; R1 check-first, exclusive write, exit 4, R8 targets tested
+- proof/02-guard.md - guard CLEAR: red 7 failed then 289/289; parts 1-3 and gate exit 0; negative int lists exit 3, R7 verbatim in any locale, already-written cleaned
 
 ## Residue / caveats
 
