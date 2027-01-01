@@ -660,6 +660,17 @@ def _check_asset(asset: ChemicalAsset) -> None:
         )
 
 
+def _sanitize_ops(chem: Any) -> Any:
+    """Every documented sanitize operation except aromaticity perception (R9) and radical finding (R15).
+
+    ``SanitizeFlags.SANITIZE_SETAROMATICITY`` would replace the asset's Kekule bonds with aromatic ones.
+    ``SanitizeFlags.SANITIZE_FINDRADICALS`` would put radical electrons on undervalent atoms, which the asset
+    does not say (its multiplicity rides in ``eta_chemkit_multiplicity``).
+    """
+    flags = chem.SanitizeFlags
+    return flags.SANITIZE_ALL ^ flags.SANITIZE_SETAROMATICITY ^ flags.SANITIZE_FINDRADICALS
+
+
 def _build_mol(rd: _Rd, asset: ChemicalAsset) -> Any:
     """Mission section 5.3 steps 3-5: an editable molecule, one conformer, sanitized without aromaticity, stereo, properties."""
     chem = rd.chem
@@ -684,9 +695,8 @@ def _build_mol(rd: _Rd, asset: ChemicalAsset) -> Any:
     conformer.Set3D(not depiction)
     editable.AddConformer(conformer, assignId=True)
     mol = editable.GetMol()
-    flags = chem.SanitizeFlags
     try:
-        chem.SanitizeMol(mol, sanitizeOps=flags.SANITIZE_ALL ^ flags.SANITIZE_SETAROMATICITY)
+        chem.SanitizeMol(mol, sanitizeOps=_sanitize_ops(chem))
     except Exception as exc:
         raise _fail(
             ErrorCode.UNSUPPORTED_STRUCTURE,

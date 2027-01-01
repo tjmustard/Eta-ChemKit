@@ -944,3 +944,47 @@ def test_no_implicit_hydrogens_are_added_to_an_atom_the_asset_leaves_bare():
     assert atom.GetNoImplicit() and atom.GetTotalNumHs() == 0 and mol.GetNumAtoms() == 1
     water_less = adapters.from_rdkit_mol(mol)
     assert water_less.symbols == ("O",)
+
+
+def _radical_asset(symbols, coords, bonds, multiplicity):
+    numbers = {"H": 1, "C": 6, "O": 8}
+    return ChemicalAsset(
+        symbols=tuple(symbols),
+        atomic_numbers=tuple(numbers[s] for s in symbols),
+        coords=coords,
+        bonds=bonds,
+        multiplicity=multiplicity,
+    )
+
+
+_RADICALS = {
+    "methyl": _radical_asset(
+        "CHHH", [(0, 0, 0), (1.08, 0, 0), (-0.54, 0.93, 0), (-0.54, -0.93, 0)],
+        [{"i": 0, "j": k, "order": 1.0} for k in (1, 2, 3)], 2,
+    ),
+    "singlet_ch2": _radical_asset(
+        "CHH", [(0, 0, 0), (1.08, 0.5, 0), (-1.08, 0.5, 0)], [{"i": 0, "j": 1, "order": 1.0}, {"i": 0, "j": 2, "order": 1.0}], 1
+    ),
+    "triplet_ch2": _radical_asset(
+        "CHH", [(0, 0, 0), (1.08, 0.5, 0), (-1.08, 0.5, 0)], [{"i": 0, "j": 1, "order": 1.0}, {"i": 0, "j": 2, "order": 1.0}], 3
+    ),
+    "triplet_o2": _radical_asset("OO", [(0, 0, 0), (1.21, 0, 0)], [{"i": 0, "j": 1, "order": 2.0}], 3),
+}
+
+
+@pytest.mark.parametrize("name", sorted(_RADICALS))
+def test_r15_the_returned_molecule_carries_no_radical_electrons_and_the_multiplicity_round_trips(name):
+    """Sanitizing must not run SANITIZE_FINDRADICALS: it would put electrons on undervalent atoms."""
+    asset = _RADICALS[name]
+    mol = adapters.to_rdkit_mol(asset)
+    assert sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms()) == 0
+    assert mol.GetProp("eta_chemkit_multiplicity") == str(asset.multiplicity)
+    back = adapters.from_rdkit_mol(mol)
+    assert back.multiplicity == asset.multiplicity
+    assert dict(back.provenance)["multiplicity_source"] == "property"
+    assert _without_provenance(back) == _without_provenance(asset)
+
+
+def test_r15_the_sanitize_flags_exclude_exactly_aromaticity_and_radicals():
+    flags = Chem.SanitizeFlags
+    assert rdkit_adapter._sanitize_ops(Chem) == flags.SANITIZE_ALL ^ flags.SANITIZE_SETAROMATICITY ^ flags.SANITIZE_FINDRADICALS
