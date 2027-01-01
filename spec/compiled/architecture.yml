@@ -812,7 +812,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -855,7 +855,8 @@ nodes:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload, FrozenModel/FrozenMap
       and IndexPermutation from core
     source_id: core
-  - data_type: BOND_RULES and infer_bonds from geom.mapping; METAL_Z from geom._graph
+  - data_type: BOND_RULES and infer_bonds from geom.mapping; METAL_Z, BondGraph and
+      stereocentres from geom._graph
     source_id: geom
   - data_type: ChemicalAsset or a mapping of its fields with preflight keyword arguments;
       before/after ChemicalAsset pairs with bonds, rule, scale and search_budget for
@@ -871,8 +872,9 @@ nodes:
     external: eta_chemkit_validators_api
   - data_type: 'diff_topology: TopologyDiffResult (tier in TIERS, severity, permutation_map
       and permutation for EQUIVALENT_RELABELED, moved_atoms, moiety_note, index-level
-      bond lists, issues, stereo_unjudged, graph_compared, bond_source); ChemKitError
-      for argument faults, infer_bonds failures and TOPOLOGY_SEARCH_LIMIT'
+      bond lists, issues incl. one STEREO_INVERTED ERROR per inverted centre (R3),
+      stereo_unjudged, graph_compared, bond_source); ChemKitError for argument faults,
+      infer_bonds failures and TOPOLOGY_SEARCH_LIMIT (tier or sigma search)'
     external: eta_chemkit_validators_api
   edges:
     depends_on:
@@ -884,6 +886,6 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.7
   review:
-    reviewed_at: '2027-01-01T05:23:04+00:00'
-    reviewed_by: audit:OPR.0.4.0.6
+    reviewed_at: '2027-01-01T05:33:29+00:00'
+    reviewed_by: audit:OPR.0.4.0.7
     summary: patched inputs, outputs
