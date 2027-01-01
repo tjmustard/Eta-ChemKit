@@ -1,13 +1,21 @@
 """One function per ``eta-chem`` command. Each takes the parsed arguments and returns a
 ``CommandResult``; none prints, and a fault is a raised ``ChemKitError``.
 
-Slice 06 implements ``validate``, ``diff`` and ``zmat convert``; the rest are registered and not yet
-implemented: slices 07 (``align``, ``scan dihedral``) and 08 (``run``) fill them in. A stub ends as
-exit 70 in ``main``; only tests reach one.
+Slice 06 implements ``validate``, ``diff`` and ``zmat convert`` and slice 07 ``align`` and
+``scan dihedral``; ``run`` is registered and not yet implemented (slice 08). A stub ends as exit 70
+in ``main``; only tests reach one.
+
+Output rules (mission release-0.7.0, R1): a command checks its input and every output target first
+(``_io.check_input``, ``_io.check_outputs``), computes, and only then returns its writes for
+``main`` to run; it never writes before the result exists and never replaces a file without
+``--force``.
 """
 
 from __future__ import annotations
 
+import math
+import os
+from pathlib import Path
 from typing import Any
 
 from eta_chemkit.cli import _io
@@ -37,12 +45,140 @@ def diff(args: Any) -> CommandResult:
     return CommandResult(model=result, exit_code=1 if result.tier == "CHEMICALLY_CHANGED" else 0)
 
 
+MAX_SCAN_FRAMES = 1000  # R8: the most frames one scan may hold
+_SAME = 1e-9  # R8: two targets closer than this (degrees) are the same
+
+
+def _scan_refusal(message: str) -> Exception:
+    return _io.chemkit_error("INVALID_SCAN_DEFINITION", message)
+
+
+def _wrapped(degrees: float) -> float:
+    """``degrees`` normalised into (-180, 180]."""
+    value = (degrees + 180.0) % 360.0 - 180.0
+    return value + 360.0 if value <= -180.0 else value
+
+
+def scan_targets(start: float, end: float, step: float) -> list[float]:
+    """R8: the scan's target dihedrals from ``--start``, ``--end`` and ``--step`` (pure stdlib).
+
+    ``n = floor((end - start) / step + 1e-9) + 1`` targets ``start + k * step``. A closing endpoint
+    equal to the first target modulo 360 is dropped (``-180 180 15`` gives 24, not 25); any other
+    repeat, a non-finite value, a zero step, a step against the direction or more than 1,000 frames
+    is ``INVALID_SCAN_DEFINITION``.
+    """
+    if not all(math.isfinite(v) for v in (start, end, step)):
+        raise _scan_refusal("--start, --end and --step must be finite numbers")
+    if step == 0.0:
+        raise _scan_refusal("--step must not be zero")
+    span = end - start
+    if not math.isfinite(span):
+        raise _scan_refusal("--start and --end are too far apart")
+    if span != 0.0 and (span > 0.0) != (step > 0.0):
+        raise _scan_refusal("--step points away from --end")
+    ratio = span / step
+    if not math.isfinite(ratio) or ratio > MAX_SCAN_FRAMES + 1:
+        raise _scan_refusal(f"the scan needs more than {MAX_SCAN_FRAMES} frames")
+    count = math.floor(ratio + _SAME) + 1
+    targets = [start + k * step for k in range(count)]
+    if count > 1 and abs(_wrapped(targets[-1]) - _wrapped(targets[0])) <= _SAME:
+        targets.pop()
+    if len(targets) > MAX_SCAN_FRAMES:
+        raise _scan_refusal(f"the scan needs more than {MAX_SCAN_FRAMES} frames")
+    ordered = sorted(_wrapped(t) for t in targets)
+    gaps = [b - a for a, b in zip(ordered, ordered[1:])]
+    if len(ordered) > 1:
+        gaps.append(ordered[0] + 360.0 - ordered[-1])  # the wrap from the top back to the bottom
+    if any(gap <= _SAME for gap in gaps):
+        raise _scan_refusal("two targets are the same dihedral (the scan wraps past 360 degrees)")
+    return targets
+
+
+def _check_readback(path: str, text: str) -> None:
+    """R1 (b): the file holds exactly ``text``, and parses to what ``text`` parses to."""
+    from eta_chemkit.core import read_xyz
+
+    written = Path(path).read_bytes()
+    if written != text.encode("utf-8") or read_xyz(Path(path)) != read_xyz(text):
+        raise _io.chemkit_error("IO_ERROR", f"{_io.shown(path)} does not read back as written")
+
+
+def _xyz_writer(path: str, asset: Any, force: bool) -> Any:
+    """A pending write of one XYZ file: exclusive without ``--force``, atomic replace with it."""
+
+    def write() -> None:
+        from eta_chemkit.core import write_xyz
+
+        text = write_xyz(asset)
+        if force:
+            write_xyz(asset, path)  # temp file and os.replace: a symlink is replaced, not followed
+        else:
+            _io.write_new(path, text)
+        _check_readback(path, text)
+
+    return write
+
+
+class _Directory:
+    """``--out-dir`` that did not exist at the check: made once, and a frame is written into it only
+    if this command made it (a directory that appeared since the check is refused, R1 (d))."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.made = False
+
+    def make(self) -> None:
+        os.mkdir(self.path)  # exist_ok is False
+        self.made = True
+
+    def guard(self, write: Any) -> Any:
+        def guarded() -> None:
+            if not self.made:
+                raise _io.chemkit_error("IO_ERROR", "the directory was not created by this command")
+            write()
+
+        return guarded
+
+
 def align(args: Any) -> CommandResult:
-    raise NotImplementedError("eta-chem align is implemented in slice 07")
+    """US9: Kabsch-align ``MOBILE`` onto ``REFERENCE``; ``--out`` writes the moved structure."""
+    mobile = _io.check_input(args.mobile)
+    reference = _io.check_input(args.reference)
+    _io.check_outputs(out=args.out, force=args.force)
+    from eta_chemkit.cli.models import AlignOutput
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.geom import kabsch_align
+
+    aligned, result = kabsch_align(read_xyz(mobile), read_xyz(reference))
+    writes = ()
+    if args.out is not None:
+        writes = ((_io.shown(args.out), _xyz_writer(args.out, aligned, args.force)),)
+    return CommandResult(model=AlignOutput(aligned=aligned, result=result), writes=writes)
 
 
 def scan_dihedral(args: Any) -> CommandResult:
-    raise NotImplementedError("eta-chem scan dihedral is implemented in slice 07")
+    """US10, R7, R8: one frame per target; ``--out-dir`` writes ``frame_0000.xyz`` onward."""
+    path = _io.check_input(args.input)
+    targets = scan_targets(args.start, args.end, args.step)
+    out_dir = args.out_dir
+    if out_dir is not None:
+        out_dir = out_dir.rstrip("/") or out_dir
+    _io.check_outputs(out_dir=out_dir, force=args.force, frames=len(targets))
+    fresh = _Directory(out_dir) if out_dir is not None and not os.path.lexists(out_dir) else None
+    from eta_chemkit.cli.models import ScanOutput
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.geom import scan_dihedral as scan
+
+    frames = scan(read_xyz(path), tuple(args.atoms), targets, mode=args.mode)
+    writes: list[tuple[str, Any]] = []
+    if out_dir is not None:
+        if fresh is not None:
+            writes.append((_io.shown(out_dir), fresh.make))
+        for k, frame in enumerate(frames):
+            name = os.path.join(out_dir, f"frame_{k:04d}.xyz")
+            write = _xyz_writer(name, frame.asset, args.force)
+            writes.append((_io.shown(name), fresh.guard(write) if fresh else write))
+    return CommandResult(model=ScanOutput(frames=tuple(frames)), writes=tuple(writes))
 
 
 def _safe_location(loc: tuple[Any, ...]) -> str:

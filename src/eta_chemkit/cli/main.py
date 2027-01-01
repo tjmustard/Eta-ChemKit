@@ -260,6 +260,37 @@ _CONVERTERS = {
 }
 
 
+def _join_negative_numbers(argv: list[str]) -> list[str]:
+    """Write ``--start -1e1`` as ``--start=-1e1``, for the options that take a number.
+
+    argparse reads ``-1e1`` and ``-inf`` as options (only plain ``-5`` or ``-.5`` count as a number
+    to it), so a negative number given as a separate argument would be a usage error. Joining the
+    two uses argparse's own documented ``--flag=value`` form; a value that is not a number, and
+    everything after ``--``, is left as it is.
+    """
+    flags = {opt.flag for spec in COMMANDS for opt in spec.options if opt.type == "float"}
+    joined: list[str] = []
+    k = 0
+    while k < len(argv):
+        token = argv[k]
+        if token == "--":
+            joined.extend(argv[k:])
+            break
+        nxt = argv[k + 1] if k + 1 < len(argv) else None
+        if token in flags and nxt is not None and nxt.startswith("-") and nxt != "--":
+            try:
+                float(nxt)
+            except ValueError:
+                pass
+            else:
+                joined.append(f"{token}={nxt}")
+                k += 2
+                continue
+        joined.append(token)
+        k += 1
+    return joined
+
+
 def _new_parser(*args: object, **kwargs: object) -> argparse.ArgumentParser:
     return argparse.ArgumentParser(*args, allow_abbrev=False, **kwargs)  # type: ignore[arg-type]
 
@@ -433,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         parser, leaves = build_parser()
         try:
-            ns = parser.parse_args(argv)
+            ns = parser.parse_args(_join_negative_numbers(list(sys.argv[1:] if argv is None else argv)))
             spec = next(c for c in COMMANDS if c.path == ns._path)
             _check_shape(spec, leaves[spec.path], ns)
         except SystemExit as exc:

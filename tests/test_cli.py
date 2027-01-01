@@ -453,8 +453,6 @@ def test_unexpected_exception_is_exit_70_with_a_traceback_and_empty_stdout(
 @pytest.mark.parametrize(
     "argv",
     [
-        ["align", "a.xyz", "b.xyz"],
-        ["scan", "dihedral", "a.xyz", *SCAN_OK],
         ["run", "xtb", "a.xyz"],
         ["run", "uma", "a.xyz"],
     ],
@@ -1405,3 +1403,651 @@ def test_clean_escapes_c0_and_c1_and_keeps_printable_text():
     assert clean("a\x00\x1b\x07\x7f\x9b\x85z") == "a\\x00\\x1b\\x07\\x7f\\x9b\\x85z"
     assert clean("plain text é 日本") == "plain text é 日本"
     assert clean("tab\tnew\nline") == "tab\\x09new\\x0aline"
+
+
+# --------------------------------------------------------------------------------------
+# OPR.0.7.0.7: align and scan dihedral, with mission R1's output safety (US5, US9, US10, R7, R8)
+# --------------------------------------------------------------------------------------
+
+# Hydrogen peroxide: H0-O1-O2-H3, a dihedral of 90 degrees, four atoms in one chain.
+PEROXIDE = (
+    "4\nperoxide\nO 0.0 0.0 0.0\nO 1.45 0.0 0.0\nH -0.3 0.92 0.0\nH 1.75 0.0 0.92\n"
+)
+PEROXIDE_SHIFTED = (
+    "4\nperoxide shifted\nO 0.5 0.3 0.1\nO 1.95 0.3 0.1\nH 0.2 1.22 0.1\nH 2.25 0.3 1.02\n"
+)
+SCAN3 = ["--atoms", "2,0,1,3", "--start", "0", "--end", "30", "--step", "15"]
+
+
+def _targets():
+    from eta_chemkit.cli import _commands
+
+    return _commands.scan_targets
+
+
+def _refusal(*numbers) -> str:
+    from eta_chemkit import ChemKitError
+
+    with pytest.raises(ChemKitError) as excinfo:
+        _targets()(*numbers)
+    return excinfo.value.payload.error_code
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "step", "count", "first", "last"),
+    [
+        (-180.0, 180.0, 15.0, 24, -180.0, 165.0),
+        (0.0, 0.0, 10.0, 1, 0.0, 0.0),
+        (0.0, 360.0, 10.0, 36, 0.0, 350.0),
+        (30.0, 0.0, -15.0, 3, 30.0, 0.0),
+        (0.0, 30.0, 15.0, 3, 0.0, 30.0),
+        (0.0, 99.9, 0.1, 1000, 0.0, 99.9),
+    ],
+)
+def test_r8_targets_count_and_drop_the_duplicate_endpoint(start, end, step, count, first, last):
+    got = _targets()(start, end, step)
+    assert len(got) == count
+    assert got[0] == pytest.approx(first) and got[-1] == pytest.approx(last)
+
+
+@pytest.mark.parametrize(
+    "numbers",
+    [
+        (0.0, 720.0, 10.0),  # 0 and 360 repeat
+        (0.0, 100.0, 0.0),  # zero step
+        (float("nan"), 10.0, 5.0),
+        (0.0, float("nan"), 5.0),
+        (0.0, 10.0, float("nan")),
+        (0.0, float("inf"), 5.0),
+        (float("-inf"), 10.0, 5.0),
+        (0.0, 10.0, float("inf")),
+        (0.0, 100.0, -10.0),  # sign mismatch
+        (100.0, 0.0, 10.0),
+        (0.0, 100.1, 0.1),  # 1,001 targets
+        (0.0, 1e300, 1e-300),  # a ratio that overflows
+        (-1e308, 1e308, 1.0),  # a span that overflows
+    ],
+)
+def test_r8_targets_refuse_a_bad_definition_with_its_own_code(numbers):
+    assert _refusal(*numbers) == "INVALID_SCAN_DEFINITION"
+
+
+def test_r8_targets_refuse_a_repeat_that_is_not_the_closing_endpoint():
+    assert _refusal(0.0, 400.0, 20.0) == "INVALID_SCAN_DEFINITION"  # 0 and 360 both appear
+    assert len(_targets()(10.0, 190.0, 180.0)) == 2  # 10 and 190 differ: accepted
+
+
+def _peroxide(tmp_path, name="p.xyz", text=PEROXIDE):
+    return _xyz(tmp_path, name, text)
+
+
+def _api_frames(text, atoms, targets, mode="double"):
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.geom import scan_dihedral
+
+    return scan_dihedral(read_xyz(text), atoms, targets, mode=mode)
+
+
+class _Spy:
+    """Counts calls to an API function the command imports at call time."""
+
+    def __init__(self, monkeypatch, module, name):
+        import importlib
+
+        self.calls = 0
+        target = importlib.import_module(module)
+        real = getattr(target, name)
+
+        def wrapper(*args, **kwargs):
+            self.calls += 1
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(target, name, wrapper)
+
+
+# ---- align ----------------------------------------------------------------------------
+
+
+def test_align_json_equals_the_api_and_exits_0(tmp_path, capsys):
+    from eta_chemkit.cli.models import AlignOutput
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.geom import kabsch_align
+
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    code, out, err = _run_json(capsys, ["align", mobile, reference])
+    aligned, result = kabsch_align(read_xyz(Path(mobile)), read_xyz(Path(reference)))
+    assert code == 0, err
+    assert AlignOutput.model_validate_json(_one_line(out)) == AlignOutput(
+        aligned=aligned, result=result
+    )
+
+
+def test_align_out_reads_back_equal_and_prints_the_model(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz, write_xyz
+    from eta_chemkit.geom import kabsch_align
+
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    target = tmp_path / "aligned.xyz"
+    code, out, _ = _run_json(capsys, ["align", mobile, reference, "--out", str(target)])
+    aligned, _ = kabsch_align(read_xyz(Path(mobile)), read_xyz(Path(reference)))
+    assert code == 0 and out.count("\n") == 1
+    assert target.read_text(encoding="utf-8") == write_xyz(aligned)
+    assert read_xyz(target) == read_xyz(write_xyz(aligned))
+    assert os.listdir(tmp_path).count("aligned.xyz") == 1
+    assert not [n for n in os.listdir(tmp_path) if n.endswith(".tmp")]
+
+
+def test_align_without_json_prints_the_model_as_text(tmp_path, capsys):
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    assert _main()(["align", mobile, reference]) == 0
+    assert '"aligned"' in capsys.readouterr().out
+
+
+def test_align_existing_out_is_refused_before_computing_and_kept(tmp_path, capsys, monkeypatch):
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    target = tmp_path / "out.xyz"
+    target.write_text("KEEP ME")
+    spy = _Spy(monkeypatch, "eta_chemkit.geom", "kabsch_align")
+    code, out, _ = _run_json(capsys, ["align", mobile, reference, "--out", str(target)])
+    from eta_chemkit.core import ErrorPayload
+
+    assert code == 3 and spy.calls == 0
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "IO_ERROR"
+    assert target.read_text() == "KEEP ME"
+
+
+def test_align_out_checks_happen_before_either_file_is_parsed(tmp_path, capsys, monkeypatch):
+    from eta_chemkit.core import ErrorPayload
+
+    spy = _Spy(monkeypatch, "eta_chemkit.core", "read_xyz")
+    bad = str(tmp_path / "nodir" / "out.xyz")
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    code, out, _ = _run_json(capsys, ["align", mobile, reference, "--out", bad])
+    assert code == 3 and spy.calls == 0
+    assert ErrorPayload.model_validate_json(out).error_code == "IO_ERROR"
+
+
+def test_align_force_replaces_a_file_and_replaces_a_symlink_never_writing_through(
+    tmp_path, capsys
+):
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    plain = tmp_path / "plain.xyz"
+    plain.write_text("old")
+    assert _main()(["align", mobile, reference, "--out", str(plain), "--force"]) == 0
+    assert plain.read_text().startswith("4\n")
+    behind = tmp_path / "behind.xyz"
+    behind.write_text("TARGET OF THE LINK")
+    link = tmp_path / "link.xyz"
+    link.symlink_to(behind)
+    capsys.readouterr()
+    assert _main()(["align", mobile, reference, "--out", str(link), "--force"]) == 0
+    assert behind.read_text() == "TARGET OF THE LINK"
+    assert not link.is_symlink() and link.read_text().startswith("4\n")
+
+
+def test_align_force_refuses_a_directory_as_out(tmp_path, capsys):
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    (tmp_path / "d").mkdir()
+    code, out, _ = _run_json(
+        capsys, ["align", mobile, reference, "--out", str(tmp_path / "d"), "--force"]
+    )
+    assert code == 3 and '"IO_ERROR"' in out
+
+
+def test_align_a_target_created_between_check_and_write_is_refused_and_untouched(
+    tmp_path, capsys, monkeypatch
+):
+    """The race: the check passes, the file appears before the write; it is never replaced."""
+    import eta_chemkit.geom as geom
+
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    target = tmp_path / "out.xyz"
+    real = geom.kabsch_align
+
+    def racing(*args, **kwargs):
+        target.write_text("THE RACER")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(geom, "kabsch_align", racing)
+    code, out, err = _run_json(capsys, ["align", mobile, reference, "--out", str(target)])
+    from eta_chemkit.cli.models import AlignOutput
+
+    assert code == 4
+    AlignOutput.model_validate_json(_one_line(out))  # the model is still on stdout
+    assert "[IO_ERROR]" in err and "exists" in err
+    assert target.read_text() == "THE RACER"
+    assert sorted(os.listdir(tmp_path)) == ["m.xyz", "out.xyz", "r.xyz"]
+
+
+def test_align_a_failed_write_gives_the_model_and_exit_4(tmp_path, capsys, monkeypatch):
+    from eta_chemkit.cli.models import AlignOutput
+
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+
+    def boom(path, text):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(_io(), "write_new", boom)
+    code, out, err = _run_json(
+        capsys, ["align", mobile, reference, "--out", str(tmp_path / "o.xyz")]
+    )
+    assert code == 4
+    AlignOutput.model_validate_json(_one_line(out))
+    assert err.count("[IO_ERROR]") == 1 and "Traceback" not in err
+    assert not (tmp_path / "o.xyz").exists()
+
+
+def test_align_readback_mismatch_is_a_failed_write(tmp_path, capsys, monkeypatch):
+    mobile = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    real = _io().write_new
+
+    def corrupting(path, text):
+        real(path, text + "extra\n")
+
+    monkeypatch.setattr(_io(), "write_new", corrupting)
+    code, out, err = _run_json(
+        capsys, ["align", mobile, reference, "--out", str(tmp_path / "o.xyz")]
+    )
+    assert code == 4 and out.count("\n") == 1 and "[IO_ERROR]" in err
+
+
+def test_align_missing_input_is_io_error_exit_3(tmp_path, capsys):
+    reference = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    code, out, _ = _run_json(capsys, ["align", str(tmp_path / "none.xyz"), reference])
+    assert code == 3 and '"IO_ERROR"' in out
+
+
+# ---- scan dihedral ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("mode", ["double", "single"])
+def test_scan_json_frames_equal_the_api_for_both_modes(tmp_path, capsys, mode):
+    from eta_chemkit.cli.models import ScanOutput
+
+    path = _peroxide(tmp_path)
+    argv = ["scan", "dihedral", path, *SCAN3, "--mode", mode]
+    code, out, err = _run_json(capsys, argv)
+    assert code == 0, err
+    got = ScanOutput.model_validate_json(_one_line(out))
+    assert got.frames == tuple(_api_frames(PEROXIDE, (2, 0, 1, 3), [0.0, 15.0, 30.0], mode))
+
+
+def test_scan_default_mode_is_double(tmp_path, capsys):
+    from eta_chemkit.cli.models import ScanOutput
+
+    path = _peroxide(tmp_path)
+    _, out, _ = _run_json(capsys, ["scan", "dihedral", path, *SCAN3])
+    assert ScanOutput.model_validate_json(out).frames == tuple(
+        _api_frames(PEROXIDE, (2, 0, 1, 3), [0.0, 15.0, 30.0], "double")
+    )
+
+
+def test_scan_minus_180_to_180_step_15_gives_24_frames(tmp_path, capsys):
+    from eta_chemkit.cli.models import ScanOutput
+
+    path = _peroxide(tmp_path)
+    code, out, _ = _run_json(
+        capsys,
+        ["scan", "dihedral", path, "--atoms", "2,0,1,3", "--start=-180", "--end=180", "--step=15"],
+    )
+    assert code == 0
+    assert len(ScanOutput.model_validate_json(out).frames) == 24
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "step", "frames"),
+    [("-180", "180", "15", 24), ("-1e1", "10", "5", 5), ("0", "-30", "-15", 3), ("0", "0", "-1e1", 1)],
+)
+def test_a_negative_float_as_a_separate_argument_works_for_start_end_and_step(
+    tmp_path, capsys, start, end, step, frames
+):
+    from eta_chemkit.cli.models import ScanOutput
+
+    path = _peroxide(tmp_path)
+    code, out, err = _run_json(
+        capsys,
+        ["scan", "dihedral", path, "--atoms", "2,0,1,3", "--start", start, "--end", end, "--step", step],
+    )
+    assert code == 0, err
+    assert len(ScanOutput.model_validate_json(out).frames) == frames
+
+
+@pytest.mark.parametrize("flag", ["--start", "--end", "--step"])
+def test_a_negative_infinity_is_parsed_then_refused_by_r8_with_its_own_code(
+    tmp_path, capsys, flag
+):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _peroxide(tmp_path)
+    values = {"--start": "0", "--end": "30", "--step": "15"}
+    values[flag] = "-inf"
+    argv = ["scan", "dihedral", path, "--atoms", "2,0,1,3"]
+    for key, value in values.items():
+        argv += [key, value]
+    code, out, _ = _run_json(capsys, argv)
+    assert code == 3
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_SCAN_DEFINITION"
+
+
+def test_a_garbage_negative_value_is_still_a_usage_error(tmp_path, capsys):
+    path = _peroxide(tmp_path)
+    code = _main()(
+        ["scan", "dihedral", path, "--atoms", "2,0,1,3", "--start", "-abc", "--end", "1", "--step", "1"]
+    )
+    assert code == 2 and capsys.readouterr().out == ""
+
+
+def test_a_value_after_double_dash_is_not_rewritten(tmp_path, capsys):
+    path = _peroxide(tmp_path)
+    code = _main()(["scan", "dihedral", "--atoms", "2,0,1,3", "--start", "0", "--end", "30", "--step", "15", "--", path])
+    assert code == 0
+
+
+def test_double_ended_flag_does_not_exist(tmp_path, capsys):
+    path = _peroxide(tmp_path)
+    code = _main()(["scan", "dihedral", path, *SCAN3, "--double-ended"])
+    assert code == 2 and capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    "numbers",
+    [("0", "720", "10"), ("0", "100", "0"), ("0", "nan", "5"), ("0", "100", "-10"), ("0", "100.1", "0.1")],
+)
+def test_r8_refusal_is_exit_3_before_scanning_and_before_out_dir_is_touched(
+    tmp_path, capsys, monkeypatch, numbers
+):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _peroxide(tmp_path)
+    spy = _Spy(monkeypatch, "eta_chemkit.geom", "scan_dihedral")
+    target = tmp_path / "frames"
+    code, out, _ = _run_json(
+        capsys,
+        ["scan", "dihedral", path, "--atoms", "2,0,1,3", "--start", numbers[0], "--end", numbers[1],
+         "--step", numbers[2], "--out-dir", str(target)],
+    )
+    assert code == 3 and spy.calls == 0 and not target.exists()
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_SCAN_DEFINITION"
+
+
+def test_an_atom_index_out_of_range_is_the_sdks_code_exit_3(tmp_path, capsys):
+    from eta_chemkit import ChemKitError
+    from eta_chemkit.core import ErrorPayload, read_xyz
+    from eta_chemkit.geom import scan_dihedral
+
+    path = _peroxide(tmp_path)
+    code, out, _ = _run_json(
+        capsys,
+        ["scan", "dihedral", path, "--atoms", "0,1,2,99", "--start", "0", "--end", "30", "--step", "15"],
+    )
+    with pytest.raises(ChemKitError) as api:
+        scan_dihedral(read_xyz(Path(path)), (0, 1, 2, 99), [0.0])
+    assert api.value.payload.error_code == "INVALID_ATOM_INDEX"
+    assert code == 3
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_ATOM_INDEX"
+
+
+def test_invalid_geometry_input_from_the_sdk_passes_through_with_its_own_code(tmp_path):
+    """Values the parser cannot produce (a bad ``mode``) reach ``scan_dihedral``'s own check."""
+    import argparse
+
+    from eta_chemkit import ChemKitError
+    from eta_chemkit.cli import _commands
+
+    path = _peroxide(tmp_path)
+    args = argparse.Namespace(
+        input=path, atoms=(2, 0, 1, 3), start=0.0, end=30.0, step=15.0, mode="triple",
+        out_dir=None, force=False, json=True,
+    )
+    with pytest.raises(ChemKitError) as excinfo:
+        _commands.scan_dihedral(args)
+    assert excinfo.value.payload.error_code == "INVALID_GEOMETRY_INPUT"
+
+
+def test_scan_out_dir_writes_frames_that_read_back_equal(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz, write_xyz
+
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    code, out, err = _run_json(capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(target)])
+    assert code == 0, err
+    frames = _api_frames(PEROXIDE, (2, 0, 1, 3), [0.0, 15.0, 30.0])
+    assert sorted(os.listdir(target)) == [f"frame_{k:04d}.xyz" for k in range(3)]
+    for k, frame in enumerate(frames):
+        text = write_xyz(frame.asset)
+        assert (target / f"frame_{k:04d}.xyz").read_bytes() == text.encode("utf-8")
+        assert read_xyz(target / f"frame_{k:04d}.xyz") == read_xyz(text)
+
+
+def test_scan_out_dir_is_created_only_after_the_whole_scan_exists(tmp_path, capsys, monkeypatch):
+    import eta_chemkit.geom as geom
+
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    seen = []
+    real = geom.scan_dihedral
+
+    def watching(*args, **kwargs):
+        seen.append(target.exists())
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(geom, "scan_dihedral", watching)
+    assert _main()(["scan", "dihedral", path, *SCAN3, "--out-dir", str(target)]) == 0
+    assert seen == [False] and target.is_dir()
+
+
+def test_scan_stale_frame_is_refused_before_computing_and_nothing_is_written(
+    tmp_path, capsys, monkeypatch
+):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    target.mkdir()
+    (target / "frame_0000.xyz").write_text("OLD")
+    spy = _Spy(monkeypatch, "eta_chemkit.geom", "scan_dihedral")
+    code, out, _ = _run_json(capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(target)])
+    assert code == 3 and spy.calls == 0
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "IO_ERROR"
+    assert os.listdir(target) == ["frame_0000.xyz"]
+    assert (target / "frame_0000.xyz").read_text() == "OLD"
+
+
+def test_scan_force_replaces_this_scans_frames_and_refuses_a_foreign_stale_frame(
+    tmp_path, capsys
+):
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    target.mkdir()
+    (target / "frame_0001.xyz").write_text("OLD")
+    (target / "notes.txt").write_text("not a frame")
+    assert _main()(["scan", "dihedral", path, *SCAN3, "--out-dir", str(target), "--force"]) == 0
+    assert (target / "frame_0001.xyz").read_text().startswith("4\n")
+    assert (target / "notes.txt").read_text() == "not a frame"
+    (target / "frame_0009.xyz").write_text("FOREIGN")
+    capsys.readouterr()
+    code, out, _ = _run_json(
+        capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(target), "--force"]
+    )
+    assert code == 3 and '"IO_ERROR"' in out
+    assert (target / "frame_0009.xyz").read_text() == "FOREIGN"  # the CLI never deletes
+
+
+def test_scan_other_files_in_out_dir_are_ignored(tmp_path):
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    target.mkdir()
+    (target / "readme.txt").write_text("x")
+    assert _main()(["scan", "dihedral", path, *SCAN3, "--out-dir", str(target)]) == 0
+    assert (target / "readme.txt").read_text() == "x"
+
+
+def test_scan_out_dir_that_is_a_file_or_has_no_parent_is_io_error_exit_3(tmp_path, capsys):
+    path = _peroxide(tmp_path)
+    afile = tmp_path / "afile"
+    afile.write_text("x")
+    for bad in (afile, tmp_path / "no" / "such"):
+        code, out, _ = _run_json(capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(bad)])
+        assert code == 3 and '"IO_ERROR"' in out
+
+
+def test_scan_a_directory_created_between_check_and_write_is_refused(
+    tmp_path, capsys, monkeypatch
+):
+    import eta_chemkit.geom as geom
+
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    real = geom.scan_dihedral
+
+    def racing(*args, **kwargs):
+        target.mkdir()
+        (target / "racer.txt").write_text("RACER")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(geom, "scan_dihedral", racing)
+    code, out, err = _run_json(capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(target)])
+    from eta_chemkit.cli.models import ScanOutput
+
+    assert code == 4
+    ScanOutput.model_validate_json(_one_line(out))
+    assert "[IO_ERROR]" in err
+    assert (target / "racer.txt").read_text() == "RACER"
+
+
+def test_scan_a_frame_created_between_check_and_write_is_refused_and_untouched(
+    tmp_path, capsys, monkeypatch
+):
+    import eta_chemkit.geom as geom
+
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    target.mkdir()
+    real = geom.scan_dihedral
+
+    def racing(*args, **kwargs):
+        (target / "frame_0001.xyz").write_text("THE RACER")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(geom, "scan_dihedral", racing)
+    code, _, err = _run_json(capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(target)])
+    assert code == 4 and "[IO_ERROR]" in err
+    assert (target / "frame_0001.xyz").read_text() == "THE RACER"
+    assert (target / "frame_0000.xyz").read_text().startswith("4\n")  # a made write stays
+
+
+def test_scan_a_failed_third_frame_write_keeps_the_first_two_and_lists_them(
+    tmp_path, capsys, monkeypatch
+):
+    from eta_chemkit.cli.models import ScanOutput
+
+    path = _peroxide(tmp_path)
+    target = tmp_path / "frames"
+    real = _io().write_new
+
+    def failing(where, text):
+        if where.endswith("frame_0002.xyz"):
+            raise OSError(errno.EIO, "Input/output error")
+        real(where, text)
+
+    monkeypatch.setattr(_io(), "write_new", failing)
+    code, out, err = _run_json(capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(target)])
+    assert code == 4
+    assert len(ScanOutput.model_validate_json(_one_line(out)).frames) == 3
+    assert sorted(os.listdir(target)) == ["frame_0000.xyz", "frame_0001.xyz"]
+    assert err.count("[IO_ERROR]") == 1
+    assert "frame_0000.xyz" in err.split("already written:")[1]
+    assert "frame_0001.xyz" in err.split("already written:")[1]
+
+
+def test_scan_without_json_prints_the_model_and_keeps_exit_4_on_a_failed_write(
+    tmp_path, capsys, monkeypatch
+):
+    path = _peroxide(tmp_path)
+
+    def boom(where, text):
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(_io(), "write_new", boom)
+    code = _main()(["scan", "dihedral", path, *SCAN3, "--out-dir", str(tmp_path / "f")])
+    captured = capsys.readouterr()
+    assert code == 4 and '"frames"' in captured.out and "[IO_ERROR]" in captured.err
+
+
+def test_write_error_text_never_echoes_input_bytes_or_control_characters(tmp_path, capsys):
+    path = _peroxide(tmp_path)
+    odd = tmp_path / "bad\x1b[31mname"
+    odd.mkdir()
+    (odd / "frame_0000.xyz").write_text("x")
+    code, out, err = _run_json(capsys, ["scan", "dihedral", path, *SCAN3, "--out-dir", str(odd)])
+    assert code == 3 and "\x1b" not in out and "\x1b" not in err
+
+
+# ---- US5: the --json rows of the writing commands ---------------------------------------------
+
+US5_WRITE_ROWS = {
+    "align-success": 0,
+    "align-existing-out": 3,
+    "align-failed-write": 4,
+    "scan-success-double": 0,
+    "scan-success-single": 0,
+    "scan-r8-refusal": 3,
+    "scan-bad-atom": 3,
+    "scan-stale-frame": 3,
+    "scan-failed-write": 4,
+}
+
+
+@pytest.mark.parametrize("row", list(US5_WRITE_ROWS), ids=list(US5_WRITE_ROWS))
+def test_us5_write_rows_are_one_line_that_parses_with_the_model_the_exit_code_names(
+    row, tmp_path, capsys, monkeypatch
+):
+    import eta_chemkit.cli.models as cli_models
+    import eta_chemkit.core as core
+
+    m = _peroxide(tmp_path, "m.xyz", PEROXIDE_SHIFTED)
+    r = _peroxide(tmp_path, "r.xyz", PEROXIDE)
+    stale = tmp_path / "stale"
+    stale.mkdir()
+    (stale / "frame_0000.xyz").write_text("OLD")
+    existing = tmp_path / "existing.xyz"
+    existing.write_text("OLD")
+
+    def boom(where, text):
+        raise OSError(errno.EIO, "Input/output error")
+
+    base = ["scan", "dihedral", r]
+    argv, model_name = {
+        "align-success": (["align", m, r], "AlignOutput"),
+        "align-existing-out": (["align", m, r, "--out", str(existing)], "ErrorPayload"),
+        "align-failed-write": (["align", m, r, "--out", str(tmp_path / "o.xyz")], "AlignOutput"),
+        "scan-success-double": ([*base, *SCAN3, "--mode", "double"], "ScanOutput"),
+        "scan-success-single": ([*base, *SCAN3, "--mode", "single"], "ScanOutput"),
+        "scan-r8-refusal": (
+            [*base, "--atoms", "2,0,1,3", "--start", "0", "--end", "720", "--step", "10"],
+            "ErrorPayload",
+        ),
+        "scan-bad-atom": (
+            [*base, "--atoms", "0,1,2,99", "--start", "0", "--end", "30", "--step", "15"],
+            "ErrorPayload",
+        ),
+        "scan-stale-frame": ([*base, *SCAN3, "--out-dir", str(stale)], "ErrorPayload"),
+        "scan-failed-write": ([*base, *SCAN3, "--out-dir", str(tmp_path / "new")], "ScanOutput"),
+    }[row]
+    if row.endswith("failed-write"):
+        monkeypatch.setattr(_io(), "write_new", boom)
+    code, out, err = _run_json(capsys, argv)
+    assert code == US5_WRITE_ROWS[row], err
+    assert out.endswith("\n") and out.count("\n") == 1
+    assert "Traceback" not in out and "Traceback" not in err
+    {**vars(cli_models), **vars(core)}[model_name].model_validate_json(out)

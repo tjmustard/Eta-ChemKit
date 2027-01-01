@@ -10,7 +10,7 @@ intent: "Implement eta-chem align and eta-chem scan dihedral over kabsch_align a
 depends_on: [OPR.0.7.0.6]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py]
@@ -49,11 +49,11 @@ US9, US10, US5
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write the tests first (items 2-10) in `tests/test_cli.py`; run it through the lane and record the failures.
-- [ ] The R8 target function and its tests (item 3).
-- [ ] `align` and `scan dihedral` in `cli/_commands.py`, returning `(model, exit_code, writes)`; `main` runs R1 (a) before and (b)-(d) after, using slice 05's `_io` (items 1, 2, 4-8); R7's help text in `COMMANDS`.
-- [ ] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice; the licence gate.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, stating whether the SDK's `INVALID_GEOMETRY_INPUT` was reached through the CLI.
+- [x] Write the tests first (items 2-10) in `tests/test_cli.py`; run it through the lane and record the failures.
+- [x] The R8 target function and its tests (item 3).
+- [x] `align` and `scan dihedral` in `cli/_commands.py`, returning `(model, exit_code, writes)`; `main` runs R1 (a) before and (b)-(d) after, using slice 05's `_io` (items 1, 2, 4-8); R7's help text in `COMMANDS`.
+- [x] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice; the licence gate.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, stating whether the SDK's `INVALID_GEOMETRY_INPUT` was reached through the CLI.
 
 **Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
 
