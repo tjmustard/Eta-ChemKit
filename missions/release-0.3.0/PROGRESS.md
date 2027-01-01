@@ -8,7 +8,7 @@
 - [x] Scope complete
 - [x] Implementation in progress
 - [x] QA / review pass
-- [ ] Merge / ship
+- [x] Merge / ship
 
 <!-- BEGIN HACF GENERATED: slice-table -->
 | id | slice | hacf_status | depends_on | last event |

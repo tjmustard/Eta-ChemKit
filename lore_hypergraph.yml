@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 18
+  ADR: 22
   STORY: 2
   CANON: 0
 nodes:
@@ -821,3 +821,179 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.3.0.6
+- id: ADR-0019
+  type: decision
+  title: Bond inference takes a named rule from a closed registry; precision is part
+    of the rule
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0019-bond-inference-takes-a-named-rule-from-a-closed-registry-pre.md
+  content_sha256: c8df505ab87b05ab9e55135ef4c6e5125ddfdea98d23b36f341646357f25ae64
+  anchors:
+    components:
+    - mapping
+    - geom
+    files:
+    - src/eta_chemkit/geom/mapping.py
+    - src/eta_chemkit/geom/__init__.py
+    symbols: []
+  planned:
+    components: []
+    files:
+    - tests/test_bond_rules.py
+    - tests/oracles/chemkit_v030_infer_bonds.py
+    - tests/oracles/tsopt_covalent_graph.py
+  relates_to:
+  - ADR-0011
+  - ADR-0002
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T01:38:43+00:00'
+    source: OPR.0.3.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T01:38:43+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.1
+- id: ADR-0020
+  type: decision
+  title: RDKit is a pinned test-only check environment, proven by a live differential
+    test, never a ChemKit dependency
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0020-rdkit-is-a-pinned-test-only-check-environment-proven-by-a-li.md
+  content_sha256: 80f6847f1d6b58ff4134dd826958a01aaa2f5edb260b5594214342a84b54202b
+  anchors:
+    components:
+    - eta_chemkit
+    files:
+    - tools/licence_gate.py
+    - pyproject.toml
+    symbols: []
+  planned:
+    components: []
+    files:
+    - tools/rdkit_check/requirements.txt
+    - tests/rdkit_check/test_rdkit_equivalence.py
+    - tests/oracles/rxncat_perceive_bonds.py
+  relates_to:
+  - ADR-0004
+  - ADR-0016
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T01:38:46+00:00'
+    source: OPR.0.3.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T01:38:46+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.1
+- id: ADR-0021
+  type: decision
+  title: rdkit_connectivity emulates RDKit's insertion order in pure numpy; divergences
+    only at Z 97-118 and off Linux x86-64
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0021-rdkit-connectivity-emulates-rdkit-s-insertion-order-in-pure.md
+  content_sha256: 662bd46b0f5fba1aba9d76379f2a69371816feb60dd9b1d7d7dcf10567c33cde
+  anchors:
+    components:
+    - mapping
+    files:
+    - src/eta_chemkit/geom/mapping.py
+    symbols: []
+  planned:
+    components: []
+    files:
+    - src/eta_chemkit/geom/_rdkit_rule.py
+  relates_to:
+  - ADR-0011
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T01:38:47+00:00'
+    source: OPR.0.3.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T01:38:47+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.1
+- id: ADR-0022
+  type: decision
+  title: Element data is checked per source; covalent_radius takes source and variant;
+    pyykko2009 equals Eta-TSOpt's transcription
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0022-element-data-is-checked-per-source-covalent-radius-takes-sou.md
+  content_sha256: b4f006baf8e72dcef8b67d542c5eab7a8de9e92955e6a86c6681eb3da627ac30
+  anchors:
+    components:
+    - elements
+    - core
+    files:
+    - src/eta_chemkit/core/elements.py
+    - src/eta_chemkit/core/data/element_data.csv
+    symbols: []
+  planned:
+    components: []
+    files:
+    - tests/oracles/tsopt_radii.py
+  relates_to:
+  - ADR-0008
+  - ADR-0010
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T01:38:49+00:00'
+    source: OPR.0.3.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T01:38:49+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.1
