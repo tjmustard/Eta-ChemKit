@@ -53,8 +53,8 @@ US2
 - [x] `ruff check --fix`; record rules and AST summaries (item 3).
 - [x] Add per-file ignores for residuals; record reasons in the proof and `NOTES.md` (item 4).
 - [x] Re-run the snapshot; ruff checks; parts 1-3, `tests/test_cli.py` and `gen_api_reference.py --check` through the lane (items 5-6).
-- [ ] Commit the restyle by explicit paths; then `.git-blame-ignore-revs` (item 7).
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof` (item 8).
+- [x] Commit the restyle by explicit paths; then `.git-blame-ignore-revs` (item 7).
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof` (item 8).
 
 **Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. Stage explicit paths (the changed-file list from `git diff --name-only`, each named). No push.
 

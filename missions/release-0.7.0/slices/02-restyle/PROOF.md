@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: 59 files AST-identical, surface sha256 equal, 10 per-file ignores, parts 1-4, gen_api --check and gate exit 0, 20 nodes flagged
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
