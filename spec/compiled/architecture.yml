@@ -812,7 +812,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -848,13 +848,14 @@ nodes:
     test_preflight_valence, test_graph_key, test_isomorphism, test_topology_diff;
     fixtures in _validator_fixtures.py.
   inputs:
-  - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload and FrozenModel
-      from core
+  - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload, FrozenModel/FrozenMap
+      and IndexPermutation from core
     source_id: core
   - data_type: BOND_RULES and infer_bonds from geom.mapping; METAL_Z from geom._graph
     source_id: geom
-  - data_type: ChemicalAsset or a mapping of its fields, profile and preflight keyword
-      arguments passed by callers
+  - data_type: ChemicalAsset or a mapping of its fields with preflight keyword arguments;
+      before/after ChemicalAsset pairs with bonds, rule, scale and search_budget for
+      diff_topology; passed by callers
     external: python_caller
   outputs:
   - data_type: ValidationReport from preflight; ChemKitError (INVALID_VALIDATION_INPUT,
@@ -863,6 +864,11 @@ nodes:
   - data_type: 'graph_key: ''ck1:'' + 64 lowercase hex (R9); ChemKitError INVALID_VALIDATION_INPUT
       for argument faults and TOPOLOGY_SEARCH_LIMIT (measured_value = steps used)
       when search_budget is exhausted'
+    external: eta_chemkit_validators_api
+  - data_type: 'diff_topology: TopologyDiffResult (tier in TIERS, severity, permutation_map
+      and permutation for EQUIVALENT_RELABELED, moved_atoms, moiety_note, index-level
+      bond lists, issues, stereo_unjudged, graph_compared, bond_source); ChemKitError
+      for argument faults, infer_bonds failures and TOPOLOGY_SEARCH_LIMIT'
     external: eta_chemkit_validators_api
   edges:
     depends_on:
@@ -874,6 +880,6 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.6
   review:
-    reviewed_at: '2027-01-01T05:07:20+00:00'
-    reviewed_by: audit:OPR.0.4.0.5
-    summary: patched outputs
+    reviewed_at: '2027-01-01T05:23:04+00:00'
+    reviewed_by: audit:OPR.0.4.0.6
+    summary: patched inputs, outputs

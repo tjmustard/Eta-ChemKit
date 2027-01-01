@@ -2,7 +2,7 @@
 id: OPR.0.4.0.6
 slice: 06-topology-diff
 mission: release-0.4.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Build diff_topology, TopologyDiffResult and TIERS on slice 05's find_is
 depends_on: [OPR.0.4.0.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/topology_diff.py, src/eta_chemkit/validators/__init__.py, tests/test_topology_diff.py, tests/_validator_fixtures.py]
