@@ -1,7 +1,7 @@
 schema: hacf.lore/v1
 id_counters:
   ADR: 18
-  STORY: 1
+  STORY: 2
   CANON: 0
 nodes:
 - id: ADR-0001
@@ -779,6 +779,43 @@ nodes:
   approval: null
   history:
   - at: '2026-12-31T19:44:32+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.3.0.6
+- id: STORY-0002
+  type: story
+  title: 'Release 0.3.0 slice 06 replanned: builders'' cut_bonds are the bonds no
+    row holds'
+  status: PROPOSED
+  origin: agent
+  context: release-0.3.0
+  pointer:
+    path: lore/STORIES/STORY-0002-release-0-3-0-slice-06-replanned-builders-cut-bonds-are-the.md
+  content_sha256: 53081d64fa0ce3ca0199979e2af73678b16af5be32dafc746882e649a4ab22c7
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T01:27:27+00:00'
+    source: OPR.0.3.0.6
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T01:27:27+00:00'
     from: null
     to: PROPOSED
     by: agent

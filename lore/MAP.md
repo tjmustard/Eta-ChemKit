@@ -49,6 +49,7 @@ full list: `hyper_lore.py list --status REJECTED`
 ## Stories
 
 - [STORY-0001](STORIES/STORY-0001-release-0-3-0-slice-04-replanned-fewest-cut-ring-scans-and-u.md) Release 0.3.0 slice 04 replanned: fewest-cut ring scans and unjittered large-n ring
+- [STORY-0002](STORIES/STORY-0002-release-0-3-0-slice-06-replanned-builders-cut-bonds-are-the.md) Release 0.3.0 slice 06 replanned: builders' cut_bonds are the bonds no row holds
 
 ## Where things live
 

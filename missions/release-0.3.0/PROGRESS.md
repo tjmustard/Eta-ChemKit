@@ -7,7 +7,7 @@
 
 - [x] Scope complete
 - [x] Implementation in progress
-- [ ] QA / review pass (reopened by replan 2: slice OPR.0.3.0.6 is not yet audited)
+- [x] QA / review pass
 - [ ] Merge / ship
 
 <!-- BEGIN HACF GENERATED: slice-table -->
