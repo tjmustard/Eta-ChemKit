@@ -78,7 +78,9 @@ class Graph:
     edges: tuple[tuple[int, int, float], ...]
 
     @classmethod
-    def from_parts(cls, z: Sequence[int], edges: Iterable[tuple[int, int, float]]) -> Graph:
+    def from_parts(
+        cls, z: Sequence[int], edges: Iterable[tuple[int, int, float]]
+    ) -> Graph:
         zs = tuple(int(v) for v in z)
         n = len(zs)
         seen: set[tuple[int, int]] = set()
@@ -86,7 +88,9 @@ class Graph:
         for i, j, order in edges:
             a, b = (int(i), int(j)) if int(i) < int(j) else (int(j), int(i))
             if a == b or not 0 <= a < b < n:
-                raise ValueError(f"edge ({i}, {j}) is not a pair of distinct atoms below {n}")
+                raise ValueError(
+                    f"edge ({i}, {j}) is not a pair of distinct atoms below {n}"
+                )
             if (a, b) in seen:
                 raise ValueError(f"edge ({a}, {b}) is listed twice")
             seen.add((a, b))
@@ -122,7 +126,9 @@ class _Quotient:
         by_key: dict[tuple[Any, ...], list[int]] = {}
         for v in range(n):
             if v not in pinned:
-                by_key.setdefault((graph.z[v], tuple(sorted(adj[v].items()))), []).append(v)
+                by_key.setdefault(
+                    (graph.z[v], tuple(sorted(adj[v].items()))), []
+                ).append(v)
         classes: list[list[int]] = []
         internal: list[float] = []
         taken: set[int] = set()
@@ -141,7 +147,13 @@ class _Quotient:
             return x
 
         for i, j, _ in graph.edges:
-            if i in pinned or j in pinned or i in taken or j in taken or graph.z[i] != graph.z[j]:
+            if (
+                i in pinned
+                or j in pinned
+                or i in taken
+                or j in taken
+                or graph.z[i] != graph.z[j]
+            ):
                 continue
             if {k: o for k, o in adj[i].items() if k != j} == {
                 k: o for k, o in adj[j].items() if k != i
@@ -213,7 +225,8 @@ def _refine(col: list[int], nbrs: list[list[tuple[int, int]]], width: int) -> li
     n = len(col)
     while cells < n:
         sigs = [
-            (col[v], tuple(sorted([col[w] * width + o for w, o in nbrs[v]]))) for v in range(n)
+            (col[v], tuple(sorted([col[w] * width + o for w, o in nbrs[v]])))
+            for v in range(n)
         ]
         ranked = sorted(set(sigs))
         if len(ranked) == cells:
@@ -231,7 +244,9 @@ def _individualise(col: list[int], v: int) -> list[int]:
     return _dense(new)
 
 
-def _encode(quotients: Sequence[_Quotient]) -> tuple[list[list[tuple[int, int]]], int, list[int]]:
+def _encode(
+    quotients: Sequence[_Quotient],
+) -> tuple[list[list[tuple[int, int]]], int, list[int]]:
     """Joint neighbour lists of the quotients laid side by side, the order width and start colours."""
     table = sorted({o for q in quotients for row in q.qadj for o in row.values()})
     oid = {o: i for i, o in enumerate(table)}
@@ -314,8 +329,15 @@ def _canonical_connected(graph: Graph, b: Budget) -> CanonicalForm:
             leaf(col)
             return None
         _, target = min((len(vs), c) for c, vs in cells.items() if len(vs) > 1)
-        return {"col": col, "path": path, "cands": cells[target], "next": 0, "tried": [],
-                "orbit": [], "orbit_from": -1}
+        return {
+            "col": col,
+            "path": path,
+            "cands": cells[target],
+            "next": 0,
+            "tried": [],
+            "orbit": [],
+            "orbit_from": -1,
+        }
 
     # depth-first, with an explicit stack: the depth is bounded by the atom count, not the
     # interpreter's recursion limit
@@ -412,7 +434,7 @@ def canonical_form(graph: Graph, budget: int | Budget | None = None) -> Canonica
         atoms = comps[c]
         for k, a in enumerate(atoms):
             labelling[a] = offset + form.labelling[k]
-        head, _, rest = form.serial.partition("|z=")
+        _head, _, rest = form.serial.partition("|z=")
         zpart, _, epart = rest.partition("|e=")
         zs.append(zpart)
         if epart:

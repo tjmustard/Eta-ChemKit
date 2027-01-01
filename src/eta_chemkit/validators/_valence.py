@@ -40,7 +40,9 @@ _INFER_WARN = frozenset({1, 5})
 _TOL = 1e-9  # summed float orders are compared with this slack
 
 
-def valence_severity(z: int, count: float, *, infer: bool, ts_guess: bool) -> str | None:
+def valence_severity(
+    z: int, count: float, *, infer: bool, ts_guess: bool
+) -> str | None:
     """``"WARNING"``, ``"ERROR"`` or ``None`` for an atom of element ``z`` with bond-order sum ``count``.
 
     Above the neutral maximum and up to the charged one is a WARNING. Above the charged maximum is

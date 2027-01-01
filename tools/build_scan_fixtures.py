@@ -35,8 +35,14 @@ TSOPT_URL = "https://github.com/tjmustard/Eta-TSOpt"
 
 # name -> (path in Eta-TSOpt, first frame only). Nothing else is ever read.
 ALLOW_LIST: dict[str, tuple[str, bool]] = {
-    "diels_alder_c6_ts": ("research/cores/v0.6.0/diels_alder_c6_4plus2_v1/ts.xyz", False),
-    "pd_oa_arcl_scan_f0": ("research/cores/v0.7.0/measure-2r/pd_oa_arcl/scan.xyz", True),
+    "diels_alder_c6_ts": (
+        "research/cores/v0.6.0/diels_alder_c6_4plus2_v1/ts.xyz",
+        False,
+    ),
+    "pd_oa_arcl_scan_f0": (
+        "research/cores/v0.7.0/measure-2r/pd_oa_arcl/scan.xyz",
+        True,
+    ),
     "sn2_cl_ch3cl_ts": ("research/priors/own/sn2_cl_ch3cl/ts.xyz", False),
     "pyscf_sn2_ts": ("tests/fixtures/pyscf_sn2/ts.xyz", False),
 }
@@ -99,15 +105,18 @@ def parse_sources(text: str) -> list[dict[str, str]]:
             in_entries = True
         elif in_entries and line.startswith("- "):
             entries.append([line])
-        elif in_entries and entries and line.strip() and not line.lstrip().startswith("#"):
+        elif (
+            in_entries
+            and entries
+            and line.strip()
+            and not line.lstrip().startswith("#")
+        ):
             entries[-1].append(line)
     result: list[dict[str, str]] = []
     for lines in entries:
         entry = {"text": "\n".join(lines)}
         for index, line in enumerate(lines):
-            if index == 0:
-                body = line[2:]
-            elif line.startswith("  ") and not line.startswith("   "):
+            if index == 0 or line.startswith("  ") and not line.startswith("   "):
                 body = line[2:]
             else:
                 continue
@@ -128,7 +137,7 @@ def sources_verdict(entries: list[dict[str, str]], path: str) -> tuple[str, str]
     if not covering:
         return "none", ""
     verdicts = {e.get("verdict", "unknown") for e in covering}
-    verdict = "own" if verdicts == {"own"} else sorted(verdicts - {"own"})[0]
+    verdict = "own" if verdicts == {"own"} else min(verdicts - {"own"})
     return verdict, "\n".join(e["text"] for e in covering)
 
 
@@ -271,7 +280,9 @@ def main(argv: list[str] | None = None) -> int:
             sources = parse_sources(shown.stdout) if shown.returncode == 0 else []
             (out / "tsopt").mkdir(parents=True, exist_ok=True)
             for name in sorted(ALLOW_LIST):
-                path, _first_only = ALLOW_LIST[name]  # every read takes the first frame only
+                path, _first_only = ALLOW_LIST[
+                    name
+                ]  # every read takes the first frame only
                 asset, sidecar, reason = _tsopt_candidate(repo, commit, sources, path)
                 if reason is not None:
                     dropped[name] = reason
@@ -282,7 +293,10 @@ def main(argv: list[str] | None = None) -> int:
                 kept.append(name)
                 print(f"tsopt: kept {name}")
             print(f"tsopt: {len(kept)} kept, {len(dropped)} dropped")
-        _write_json(out / "MANIFEST.json", {"builders": names, "tsopt": kept, "dropped": dropped})
+        _write_json(
+            out / "MANIFEST.json",
+            {"builders": names, "tsopt": kept, "dropped": dropped},
+        )
     except ToolError as exc:
         print(f"build_scan_fixtures: {exc}", file=sys.stderr)
         return 2

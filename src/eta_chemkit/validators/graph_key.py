@@ -29,7 +29,9 @@ def _check(
         raise _invalid(f"bonds must be 'infer' or 'asset', got {bonds!r}")
     if not isinstance(rule, str) or rule not in BOND_RULES:
         raise _invalid(f"rule must be one of {sorted(BOND_RULES)}, got {rule!r}")
-    if scale is not None and not (_is_real(scale) and math.isfinite(scale) and scale > 0):
+    if scale is not None and not (
+        _is_real(scale) and math.isfinite(scale) and scale > 0
+    ):
         raise _invalid(f"scale must be None or a positive finite real, got {scale!r}")
     if bonds == "infer" and scale is not None and BOND_RULES[rule].form == "additive":
         raise _invalid(f"scale must be None under rule {rule!r}, which takes no scale")

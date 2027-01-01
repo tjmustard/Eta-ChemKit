@@ -41,7 +41,9 @@ __all__ = [
 
 
 def _input_error(message: str, **fields: Any) -> ChemKitError:
-    return ChemKitError(error_code=ErrorCode.INVALID_GEOMETRY_INPUT, message=message, **fields)
+    return ChemKitError(
+        error_code=ErrorCode.INVALID_GEOMETRY_INPUT, message=message, **fields
+    )
 
 
 def _index_error(message: str, offending: Sequence[int] = ()) -> ChemKitError:
@@ -54,7 +56,9 @@ def _index_error(message: str, offending: Sequence[int] = ()) -> ChemKitError:
 
 def _is_int(value: object) -> bool:
     """A Python ``int`` or numpy integer; never ``bool`` or ``numpy.bool_``."""
-    return isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_))
+    return isinstance(value, (int, np.integer)) and not isinstance(
+        value, (bool, np.bool_)
+    )
 
 
 def _integers(values: Sequence[object]) -> tuple[int, ...]:
@@ -64,10 +68,14 @@ def _integers(values: Sequence[object]) -> tuple[int, ...]:
 def check_index(i: object, n: int, *, name: str) -> int:
     """One atom index: an integer (not a bool) with ``0 <= i < n``; ``-1`` is not wrapped."""
     if not _is_int(i):
-        raise _index_error(f"{name}: an atom index must be an integer, got {type(i).__name__}")
+        raise _index_error(
+            f"{name}: an atom index must be an integer, got {type(i).__name__}"
+        )
     value = int(i)  # type: ignore[call-overload]
     if not 0 <= value < n:
-        raise _index_error(f"{name}: atom index {value} is outside 0..{n - 1}", (value,))
+        raise _index_error(
+            f"{name}: atom index {value} is outside 0..{n - 1}", (value,)
+        )
     return value
 
 
@@ -83,7 +91,9 @@ def check_indices(
         if allow_none:
             return None
         raise _index_error(f"{name}: atom indices are required")
-    if isinstance(indices, (str, bytes)) or not isinstance(indices, (Sequence, np.ndarray)):
+    if isinstance(indices, (str, bytes)) or not isinstance(
+        indices, (Sequence, np.ndarray)
+    ):
         raise _index_error(f"{name}: atom indices must be a sequence of integers")
     items = list(indices)
     bad_type = [v for v in items if not _is_int(v)]
@@ -110,7 +120,9 @@ def check_distinct(*indices: int) -> None:
     """Raise ``INVALID_ATOM_INDEX`` when a measure's indices repeat."""
     repeats = sorted({v for v in indices if indices.count(v) > 1})
     if repeats:
-        raise _index_error(f"atom indices must be distinct, repeated: {repeats}", repeats)
+        raise _index_error(
+            f"atom indices must be distinct, repeated: {repeats}", repeats
+        )
 
 
 def as_real_array(x: object, shape: Sequence[int], *, name: str) -> np.ndarray:
@@ -126,11 +138,14 @@ def as_real_array(x: object, shape: Sequence[int], *, name: str) -> np.ndarray:
         raise _input_error(f"{name}: needs a real numeric array, got dtype {arr.dtype}")
     want = tuple(shape)
     ok = arr.ndim == len(want) and all(
-        (got >= 1) if w == -1 else got == w for got, w in zip(arr.shape, want, strict=True)
+        (got >= 1) if w == -1 else got == w
+        for got, w in zip(arr.shape, want, strict=True)
     )
     if not ok:
         raise _input_error(f"{name}: shape {arr.shape} does not match {want}")
-    with np.errstate(over="ignore", invalid="ignore"):  # a cast overflow becomes inf, caught below
+    with np.errstate(
+        over="ignore", invalid="ignore"
+    ):  # a cast overflow becomes inf, caught below
         out = np.array(arr, dtype=np.float64, copy=True)
     if not np.all(np.isfinite(out)):
         raise _input_error(f"{name}: values must be finite")

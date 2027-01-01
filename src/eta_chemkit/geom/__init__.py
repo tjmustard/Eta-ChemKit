@@ -31,8 +31,8 @@ from eta_chemkit.geom.transforms import (
 from eta_chemkit.geom.zmatrix import ZMatrixRow, xyz_to_zmatrix, zmatrix_to_xyz
 
 __all__ = [
-    "AlignmentResult",
     "BOND_RULES",
+    "AlignmentResult",
     "BondRule",
     "MappingResult",
     "RingClosure",

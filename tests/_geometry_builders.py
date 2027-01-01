@@ -94,7 +94,10 @@ class _Mol:
         if kind == "sp3" and (k, count) == (2, 2):
             u = -_unit(e[0] + e[1])
             w = _unit(np.cross(e[0], e[1]))
-            return [math.cos(HALF_TETRA) * u + s * math.sin(HALF_TETRA) * w for s in (1.0, -1.0)]
+            return [
+                math.cos(HALF_TETRA) * u + s * math.sin(HALF_TETRA) * w
+                for s in (1.0, -1.0)
+            ]
         if kind == "sp3" and (k, count) == (3, 1):
             return [-_unit(e[0] + e[1] + e[2])]
         if kind == "sp2" and (k, count) == (2, 1):
@@ -113,14 +116,20 @@ class _Mol:
             v = _unit(self.xyz[others[0]] - self.xyz[nb])
             p = -(v - float(v @ e1) * e1)
         if np.linalg.norm(p) < 1e-6:
-            ref = np.array([1.0, 0.0, 0.0]) if abs(e1[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+            ref = (
+                np.array([1.0, 0.0, 0.0])
+                if abs(e1[0]) < 0.9
+                else np.array([0.0, 1.0, 0.0])
+            )
             p = ref - float(ref @ e1) * e1
         p = _unit(p)
         q = np.cross(e1, p)
         out = []
         for deg in (0.0, 120.0, 240.0):
             phi = math.radians(deg)
-            out.append(TETRA_COS * e1 + TETRA_SIN * (math.cos(phi) * p + math.sin(phi) * q))
+            out.append(
+                TETRA_COS * e1 + TETRA_SIN * (math.cos(phi) * p + math.sin(phi) * q)
+            )
         return out
 
     def hydrogens(self, i: int, count: int, length: float = CH, **kw) -> list[int]:
@@ -144,7 +153,9 @@ def _finish(
     with_jitter: bool = True,
 ) -> Fixture:
     xyz = jitter(mol.array()) if with_jitter else mol.array()
-    asset = ChemicalAsset.from_symbols(mol.sym, [tuple(float(c) for c in r) for r in xyz])
+    asset = ChemicalAsset.from_symbols(
+        mol.sym, [tuple(float(c) for c in r) for r in xyz]
+    )
     _TARGETS[name] = dict(mol.bonds)
     return Fixture(
         name=name,
@@ -168,7 +179,10 @@ def _zigzag(n: int, length: float = CC, angle_deg: float = 112.0) -> np.ndarray:
     """An all-trans chain in the xz plane with the given bond angle."""
     half = math.radians(angle_deg / 2.0)
     return np.array(
-        [[i * length * math.sin(half), 0.0, (i % 2) * length * math.cos(half)] for i in range(n)]
+        [
+            [i * length * math.sin(half), 0.0, (i % 2) * length * math.cos(half)]
+            for i in range(n)
+        ]
     )
 
 
@@ -215,7 +229,9 @@ def _carbocycle(name: str, n: int, z: Sequence[float]) -> tuple[_Mol, list[int]]
     return mol, list(range(n))
 
 
-def _fill_ring_hydrogens(mol: _Mol, ring: Sequence[int], skip: dict[int, int] | None = None) -> None:
+def _fill_ring_hydrogens(
+    mol: _Mol, ring: Sequence[int], skip: dict[int, int] | None = None
+) -> None:
     """Two hydrogens per ring carbon (one where a substituent already took a direction)."""
     n = len(ring)
     for k, atom in enumerate(ring):
@@ -248,7 +264,10 @@ def _n_hexane() -> Fixture:
 
 
 def _dimethylbutane_22() -> Fixture:
-    t = [_unit(np.array(v, dtype=np.float64)) for v in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
+    t = [
+        _unit(np.array(v, dtype=np.float64))
+        for v in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))
+    ]
     mol = _Mol()
     methyls = [mol.add("C", CC * t[k]) for k in (1, 2, 3)]  # atoms 0, 1, 2
     quat = mol.add("C", (0.0, 0.0, 0.0))  # atom 3
@@ -290,7 +309,9 @@ def _crown_12_4() -> Fixture:
         1.43 if "O" in (kinds[i], kinds[(i + 1) % n]) else 1.52 for i in range(n)
     ]
     mol = _Mol()
-    for sym, row in zip(kinds, _ring(lengths, [0.3 * (-1.0) ** i for i in range(n)]), strict=True):
+    for sym, row in zip(
+        kinds, _ring(lengths, [0.3 * (-1.0) ** i for i in range(n)]), strict=True
+    ):
         mol.add(sym, row)
     for i in range(n):
         mol.bond(i, (i + 1) % n, lengths[i])
@@ -405,11 +426,15 @@ def _substituted_cyclohexane(name: str, subs: dict[int, tuple[str, float]]) -> F
 
 
 def _dimethylcyclohexane_cis12() -> Fixture:
-    return _substituted_cyclohexane("dimethylcyclohexane_cis12", {0: ("C", CC), 1: ("C", CC)})
+    return _substituted_cyclohexane(
+        "dimethylcyclohexane_cis12", {0: ("C", CC), 1: ("C", CC)}
+    )
 
 
 def _fluoro_methyl_cyclohexane() -> Fixture:
-    return _substituted_cyclohexane("fluoro_methyl_cyclohexane", {2: ("F", 1.39), 4: ("C", CC)})
+    return _substituted_cyclohexane(
+        "fluoro_methyl_cyclohexane", {2: ("F", 1.39), 4: ("C", CC)}
+    )
 
 
 def _nickelacyclopentane() -> Fixture:
@@ -459,7 +484,9 @@ def _ts_like_diels_alder() -> Fixture:
     return _finish("ts_like_diels_alder", mol, range(6), protected=((3, 4), (0, 5)))
 
 
-def _linear(name: str, symbols: Sequence[str], zs: Sequence[float], lengths: Sequence[float]) -> _Mol:
+def _linear(
+    name: str, symbols: Sequence[str], zs: Sequence[float], lengths: Sequence[float]
+) -> _Mol:
     mol = _Mol()
     for sym, z in zip(symbols, zs, strict=True):
         mol.add(sym, (0.0, 0.0, z))
@@ -507,7 +534,8 @@ def _near_linear(name: str, bend_deg: float) -> Fixture:
     perp = np.cross(normal, axis)
     theta, phi = math.radians(112.0), math.radians(60.0)
     c4 = c3 + CC * (
-        -math.cos(theta) * axis + math.sin(theta) * (math.cos(phi) * perp + math.sin(phi) * normal)
+        -math.cos(theta) * axis
+        + math.sin(theta) * (math.cos(phi) * perp + math.sin(phi) * normal)
     )
     for row in (c0, c1, c2, c3, c4):
         mol.add("C", row)

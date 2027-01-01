@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import eta_chemkit
+from eta_chemkit import geom as _geom
 from eta_chemkit.core.asset import ChemicalAsset
 from eta_chemkit.core.errors import ChemKitError, ErrorCode
 from eta_chemkit.geom import (
@@ -21,7 +22,6 @@ from eta_chemkit.geom import (
     xyz_to_zmatrix,
     zmatrix_to_xyz,
 )
-from eta_chemkit import geom as _geom
 from eta_chemkit.geom import alignment as _alignment
 
 pytestmark = pytest.mark.filterwarnings("error")
@@ -76,7 +76,9 @@ def test_geom_package_exports_and_is_not_imported_by_the_top_level():
     assert len(geom.__all__) == 26
     assert geom.__doc__
     code = "import sys, eta_chemkit; print('eta_chemkit.geom' in sys.modules)"
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
     assert out.stdout.strip() == "False"
     assert not hasattr(eta_chemkit, "geom") or "geom" not in eta_chemkit.__all__
 
@@ -151,7 +153,17 @@ def test_check_index_and_check_distinct():
         [np.nan, 0.0, 0.0],
         [np.inf, 0.0, 0.0],
     ],
-    ids=["bool", "complex", "object", "decimal-list", "string", "shape", "shape2", "nan", "inf"],
+    ids=[
+        "bool",
+        "complex",
+        "object",
+        "decimal-list",
+        "string",
+        "shape",
+        "shape2",
+        "nan",
+        "inf",
+    ],
 )
 def test_as_real_array_rejects_each_fault(bad):
     with pytest.raises(ChemKitError) as info:
@@ -196,7 +208,8 @@ def test_as_nonzero_direction_rejects(bad):
 
 
 @pytest.mark.parametrize(
-    "bad", [True, np.bool_(True), np.nan, np.inf, -np.inf, "1", None, 1 + 0j, Decimal(1)]
+    "bad",
+    [True, np.bool_(True), np.nan, np.inf, -np.inf, "1", None, 1 + 0j, Decimal(1)],
 )
 def test_as_real_scalar_rejects(bad):
     with pytest.raises(ChemKitError) as info:
@@ -331,7 +344,9 @@ def test_centroid_of_asset_array_and_subset():
     assert np.allclose(centroid(a, [0, 1]), [1, 0, 0])
     c = centroid([[1, 2, 3]])
     assert c.shape == (3,) and c.dtype == np.float64
-    assert np.allclose(centroid(np.array([[1, 2, 3], [3, 2, 1]], dtype=np.int64)), [2, 2, 2])
+    assert np.allclose(
+        centroid(np.array([[1, 2, 3], [3, 2, 1]], dtype=np.int64)), [2, 2, 2]
+    )
 
 
 def test_centroid_returns_new_array_and_leaves_input_alone():
@@ -481,7 +496,9 @@ def test_default_origin_is_centroid_of_rotated_atoms_and_subset_leaves_others_bi
 
 
 def test_rotation_keeps_other_fields_and_does_not_mutate():
-    a = _asset([(0, 0, 0), (1, 0, 0)], charge=-1, atom_map_ids=(1, 2), provenance={"a": "b"})
+    a = _asset(
+        [(0, 0, 0), (1, 0, 0)], charge=-1, atom_map_ids=(1, 2), provenance={"a": "b"}
+    )
     before = a.coords
     b = rotate_rodrigues(a, (0, 1, 0), 33)
     assert a.coords == before
@@ -500,7 +517,15 @@ def test_rotation_keeps_other_fields_and_does_not_mutate():
 
 @pytest.mark.parametrize(
     "bad",
-    [(0, 0, 0), (np.inf, 0, 1), (np.nan, 0, 1), (True, False, True), (1j, 0, 1), (1, 0), "xyz"],
+    [
+        (0, 0, 0),
+        (np.inf, 0, 1),
+        (np.nan, 0, 1),
+        (True, False, True),
+        (1j, 0, 1),
+        (1, 0),
+        "xyz",
+    ],
     ids=["zero", "inf", "nan", "bool", "complex", "shape", "str"],
 )
 def test_rodrigues_axis_faults(bad):
@@ -539,9 +564,14 @@ def test_rotate_angle_faults(bad):
     assert _code(info) == INPUT
 
 
-@pytest.mark.parametrize("bad", [(0, 0), (np.inf, 0, 0), (True, False, True), (1j, 0, 0), "abc"])
+@pytest.mark.parametrize(
+    "bad", [(0, 0), (np.inf, 0, 0), (True, False, True), (1j, 0, 0), "abc"]
+)
 def test_rotate_origin_faults(bad):
-    for fn, arg in ((rotate_rodrigues, ((0, 0, 1), 10)), (rotate_quaternion, ((1, 0, 0, 0),))):
+    for fn, arg in (
+        (rotate_rodrigues, ((0, 0, 1), 10)),
+        (rotate_quaternion, ((1, 0, 0, 0),)),
+    ):
         with pytest.raises(ChemKitError) as info:
             fn(_asset([(0, 0, 0)]), *arg, origin=bad)
         assert _code(info) == INPUT
@@ -621,9 +651,9 @@ def test_measure_indices_must_be_distinct():
 def test_linear_angles_are_exact_not_errors():
     assert measure_angle(_asset([(0, 0, 0), (1, 0, 0), (2, 0, 0)]), 0, 1, 2) == 180.0
     assert measure_angle(_asset([(2, 0, 0), (0, 0, 0), (1, 0, 0)]), 0, 1, 2) == 0.0
-    assert measure_angle(_asset([(0, 0, 0), (1, 0, 0), (1, 1, 0)]), 0, 1, 2) == pytest.approx(
-        90.0, abs=1e-12
-    )
+    assert measure_angle(
+        _asset([(0, 0, 0), (1, 0, 0), (1, 1, 0)]), 0, 1, 2
+    ) == pytest.approx(90.0, abs=1e-12)
 
 
 def test_h2o_angle_from_stated_bond_length_and_angle():
@@ -662,13 +692,17 @@ def test_dihedral_never_returns_minus_180():
         v = _dihedral((-1, sign * 0.0, 1))
         assert v == 180.0
     assert _dihedral((-1, 1e-14, 1)) > 179.0  # just inside the positive side
-    assert _dihedral((-1, -1e-14, 1)) < -179.0  # a real, tiny negative twist stays negative
+    assert (
+        _dihedral((-1, -1e-14, 1)) < -179.0
+    )  # a real, tiny negative twist stays negative
 
 
 def test_dihedral_degeneracy_thresholds():
     def chain(angle_deg):
         t = math.radians(angle_deg)
-        return _frame((1, 0, 0), (0, 0, 0), (math.cos(t), math.sin(t), 0), (0.5, 1.0, 1.0))
+        return _frame(
+            (1, 0, 0), (0, 0, 0), (math.cos(t), math.sin(t), 0), (0.5, 1.0, 1.0)
+        )
 
     for ang in (180.0, 0.0, 179.99):
         with pytest.raises(ChemKitError) as info:
@@ -819,7 +853,9 @@ def test_alignment_constants_and_value_models():
     assert again == res
     rot, trans = res.rotation_array(), res.translation_array()
     assert rot.shape == (3, 3) and rot.dtype == np.float64 and not rot.flags.writeable
-    assert trans.shape == (3,) and trans.dtype == np.float64 and not trans.flags.writeable
+    assert (
+        trans.shape == (3,) and trans.dtype == np.float64 and not trans.flags.writeable
+    )
     assert not np.shares_memory(rot, res.rotation_array())
 
 
@@ -848,7 +884,14 @@ def test_aligned_asset_keeps_every_other_field_and_inputs_are_unchanged():
     snap_m, snap_r = mobile.model_dump(), ref.model_dump()
     aligned, _ = kabsch_align(mobile, ref)
     assert mobile.model_dump() == snap_m and ref.model_dump() == snap_r
-    for field in ("symbols", "atomic_numbers", "charge", "multiplicity", "bonds", "atom_map_ids"):
+    for field in (
+        "symbols",
+        "atomic_numbers",
+        "charge",
+        "multiplicity",
+        "bonds",
+        "atom_map_ids",
+    ):
         assert getattr(aligned, field) == getattr(mobile, field)
     assert aligned.provenance == mobile.provenance
 
@@ -858,7 +901,9 @@ def test_subset_pairs_move_the_whole_mobile_asset():
     mobile = _moved(ref)
     aligned, res = kabsch_align(mobile, ref, [0, 1, 2, 3], [0, 1, 2, 3])
     assert res.n_pairs == 4 and res.rmsd < 1e-10
-    assert np.allclose(_arr(aligned), _arr(ref), atol=1e-10)  # the unpaired atom moved too
+    assert np.allclose(
+        _arr(aligned), _arr(ref), atol=1e-10
+    )  # the unpaired atom moved too
     # reordered pairing
     aligned, res = kabsch_align(mobile, ref, [3, 2, 1, 0], [3, 2, 1, 0])
     assert res.rmsd < 1e-10
@@ -900,7 +945,10 @@ def test_random_clouds_match_the_oracle():
 )
 def test_degenerate_sets_are_flagged_and_still_proper_and_optimal(points):
     p = np.array(points, float)
-    q = np.array([(0.2, 0, 0), (0, 2, 0), (0, 0, 1)][: len(p)] + [(3, 1, 0)] * (len(p) - 3), float)
+    q = np.array(
+        [(0.2, 0, 0), (0, 2, 0), (0, 0, 1)][: len(p)] + [(3, 1, 0)] * (len(p) - 3),
+        float,
+    )
     _, res = kabsch_align(_asset(p.tolist()), _asset(q.tolist()))
     rot = res.rotation_array()
     assert res.degenerate is True
@@ -1010,9 +1058,18 @@ def test_map_conserved_core_errors_and_order():
         (lambda: map_conserved_core(s, t, [0, 1, 2], []), INDEX),
         (lambda: map_conserved_core(s, t, [0, 0, 2], [0, 1, 2]), INDEX),
         (lambda: map_conserved_core(s, t, [0, 1, 7], [0, 1, 2]), INDEX),
-        (lambda: map_conserved_core(s, t, [0, 1, 2], [0, 1]), ErrorCode.LENGTH_MISMATCH),
-        (lambda: map_conserved_core(s, t, [0, 1], [0, 1]), ErrorCode.DEGENERATE_GEOMETRY),
-        (lambda: map_conserved_core(s, t, [0, 1, 2], [0, 1, 3]), ErrorCode.CORE_MISMATCH),
+        (
+            lambda: map_conserved_core(s, t, [0, 1, 2], [0, 1]),
+            ErrorCode.LENGTH_MISMATCH,
+        ),
+        (
+            lambda: map_conserved_core(s, t, [0, 1], [0, 1]),
+            ErrorCode.DEGENERATE_GEOMETRY,
+        ),
+        (
+            lambda: map_conserved_core(s, t, [0, 1, 2], [0, 1, 3]),
+            ErrorCode.CORE_MISMATCH,
+        ),
     ]
     for call, code in cases:
         with pytest.raises(ChemKitError) as info:
@@ -1151,7 +1208,8 @@ def test_infer_bonds_blocked_equals_direct(monkeypatch):
 
 def test_infer_bonds_missing_element_data_names_every_atom_before_any_distance():
     asset = ChemicalAsset.from_symbols(
-        ["C", "Bk", "H", "Og", "Bk"], [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
+        ["C", "Bk", "H", "Og", "Bk"],
+        [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)],
     )
     with pytest.raises(ChemKitError) as info:
         infer_bonds(asset)
@@ -1220,33 +1278,49 @@ def test_infer_bonds_propagates_invalid_element_data(monkeypatch):
     assert _code(info) == ErrorCode.INVALID_ELEMENT_DATA
 
 
-@pytest.mark.skipif(not os.environ.get("ETA_CHEMKIT_BENCH"), reason="informational 1e4-atom run")
+@pytest.mark.skipif(
+    not os.environ.get("ETA_CHEMKIT_BENCH"), reason="informational 1e4-atom run"
+)
 def test_infer_bonds_ten_thousand_atoms_informational():
     rng = np.random.default_rng(20261230)
     n = 10_000
     z = rng.integers(1, 37, size=n)
     symbols = [eta_chemkit.core.elements.z_to_symbol(int(k)) for k in z]
-    asset = ChemicalAsset.from_symbols(symbols, rng.uniform(-50, 50, size=(n, 3)).tolist())
+    asset = ChemicalAsset.from_symbols(
+        symbols, rng.uniform(-50, 50, size=(n, 3)).tolist()
+    )
     tracemalloc.start()
     t0 = time.perf_counter()
     bonds = infer_bonds(asset)
     wall = time.perf_counter() - t0
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
-    print(f"BENCH n={n} bonds={len(bonds)} wall_s={wall:.2f} tracemalloc_peak_mb={peak / 1e6:.1f}")
+    print(
+        f"BENCH n={n} bonds={len(bonds)} wall_s={wall:.2f} tracemalloc_peak_mb={peak / 1e6:.1f}"
+    )
 
 
 # ---- the fault sweep: every public function, one fault each ------------------------------
 
-_A = ChemicalAsset.from_symbols(["C", "C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
-_N = ChemicalAsset.from_symbols(["C", "C", "N", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
+_A = ChemicalAsset.from_symbols(
+    ["C", "C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]
+)
+_N = ChemicalAsset.from_symbols(
+    ["C", "C", "N", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]
+)
 _THREE = ChemicalAsset.from_symbols(["C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0)])
-_COINCIDENT = ChemicalAsset.from_symbols(["C"] * 4, [(0, 0, 0), (0, 0, 0), (1, 0, 0), (0, 1, 0)])
-_BENT = ChemicalAsset.from_symbols(["C"] * 4, [(0, 1e-6, 0), (1, 0, 0), (2, 0, 0), (2, 1, 0)])
+_COINCIDENT = ChemicalAsset.from_symbols(
+    ["C"] * 4, [(0, 0, 0), (0, 0, 0), (1, 0, 0), (0, 1, 0)]
+)
+_BENT = ChemicalAsset.from_symbols(
+    ["C"] * 4, [(0, 1e-6, 0), (1, 0, 0), (2, 0, 0), (2, 1, 0)]
+)
 _WIDE = ChemicalAsset.from_symbols(
     ["C", "C", "C", "C"], [(1e308, 0, 0), (-1e308, 0, 0), (0, 1e308, 0), (0, 0, 1e308)]
 )
-_OG = ChemicalAsset.from_symbols(["Og", "C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
+_OG = ChemicalAsset.from_symbols(
+    ["Og", "C", "C", "C"], [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]
+)
 _NAN = float("nan")
 _Z = (0, 0, 1)
 _DEGEN = ErrorCode.DEGENERATE_GEOMETRY
@@ -1460,7 +1534,10 @@ def test_fault_sweep_every_public_function_raises_a_registered_chemkit_error(nam
 
     for expected, call in _SWEEP[name]:
         try:
-            with pytest.MonkeyPatch.context() as mp, pytest.raises(ChemKitError) as info:
+            with (
+                pytest.MonkeyPatch.context() as mp,
+                pytest.raises(ChemKitError) as info,
+            ):
                 call(mp)
         finally:
             elements._default_radii.cache_clear()
@@ -1472,7 +1549,9 @@ def test_fault_sweep_every_public_function_raises_a_registered_chemkit_error(nam
 def test_fault_sweep_covers_every_public_function():
     from eta_chemkit import geom
 
-    public = {n for n in geom.__all__ if callable(getattr(geom, n)) and not n[0].isupper()}
+    public = {
+        n for n in geom.__all__ if callable(getattr(geom, n)) and not n[0].isupper()
+    }
     assert public | {"covalent_radius"} == set(_SWEEP)
 
 
@@ -1522,8 +1601,12 @@ def test_tiny_distance_is_returned_without_error_or_warning(recwarn):
 
 def test_scaled_norm_zero_and_extremes():
     assert T._scaled_norm(np.zeros(3)) == 0.0
-    assert T._scaled_norm(np.array([3e-200, 4e-200, 0.0])) == pytest.approx(5e-200, rel=1e-12)
-    assert T._scaled_norm(np.array([3e300, 4e300, 0.0])) == pytest.approx(5e300, rel=1e-12)
+    assert T._scaled_norm(np.array([3e-200, 4e-200, 0.0])) == pytest.approx(
+        5e-200, rel=1e-12
+    )
+    assert T._scaled_norm(np.array([3e300, 4e300, 0.0])) == pytest.approx(
+        5e300, rel=1e-12
+    )
 
 
 def test_underflow_is_not_a_fault_but_overflow_still_is():

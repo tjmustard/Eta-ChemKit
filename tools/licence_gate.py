@@ -78,7 +78,9 @@ def tokenize(expression: str) -> list[str]:
     while pos < len(text):
         match = _TOKEN.match(text, pos)
         if match is None:
-            raise SpdxError(f"unexpected character {text[pos]!r} at {pos} in {expression!r}")
+            raise SpdxError(
+                f"unexpected character {text[pos]!r} at {pos} in {expression!r}"
+            )
         tokens.append(match.group(1))
         pos = match.end()
     if not tokens:
@@ -89,7 +91,9 @@ def tokenize(expression: str) -> list[str]:
 class _Parser:
     """Recursive-descent evaluator: ``or := and (OR and)*``, ``and := with (AND with)*``."""
 
-    def __init__(self, tokens: list[str], allowed: frozenset[str], exceptions: frozenset[str]):
+    def __init__(
+        self, tokens: list[str], allowed: frozenset[str], exceptions: frozenset[str]
+    ):
         self.tokens = tokens
         self.pos = 0
         self.allowed = allowed
@@ -141,12 +145,16 @@ class _Parser:
             self.take()
             exception = self.take()
             if exception in {"AND", "OR", "WITH", "(", ")"}:
-                raise SpdxError(f"expected an exception id after WITH, got {exception!r}")
+                raise SpdxError(
+                    f"expected an exception id after WITH, got {exception!r}"
+                )
             value = value and exception in self.exceptions
         return value
 
 
-def spdx_allowed(expression: str, allowed: frozenset[str], exceptions: frozenset[str]) -> bool:
+def spdx_allowed(
+    expression: str, allowed: frozenset[str], exceptions: frozenset[str]
+) -> bool:
     """Return whether an SPDX expression is satisfied by the allowed ids and exceptions.
 
     Raises:
@@ -200,7 +208,9 @@ class Config:
     build_time: tuple[BuildTime, ...]
 
 
-def _strings(table: Mapping[str, Any], key: str, default: list[str] | None = None) -> list[str]:
+def _strings(
+    table: Mapping[str, Any], key: str, default: list[str] | None = None
+) -> list[str]:
     value = table.get(key, default)
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         raise ConfigError(f"'{key}' must be a list of strings")
@@ -317,7 +327,9 @@ def judge(name: str, version: str, metadata: Any, config: Config) -> Verdict:
         try:
             ok = spdx_allowed(expression, allowed, exceptions)
         except SpdxError as exc:
-            return Verdict(name, version, "expression", f"{expression} (parse error: {exc})", False)
+            return Verdict(
+                name, version, "expression", f"{expression} (parse error: {exc})", False
+            )
         return Verdict(name, version, "expression", expression, ok)
     classifiers = [
         c.split(" :: ")[-1]
@@ -348,7 +360,9 @@ def _location(dist: md.Distribution) -> str:
     return str(getattr(dist, "_path", "<unknown location>"))
 
 
-def installed(path: Sequence[str] | None) -> tuple[list[tuple[str, str, Any]], list[str]]:
+def installed(
+    path: Sequence[str] | None,
+) -> tuple[list[tuple[str, str, Any]], list[str]]:
     """Return ``(name, version, metadata)`` of each distribution, and the structural ``FAIL`` lines.
 
     A metadata folder without a ``Name`` fails as ``unnamed distribution at <path>``. Two folders
@@ -364,7 +378,9 @@ def installed(path: Sequence[str] | None) -> tuple[list[tuple[str, str, Any]], l
     fails: list[str] = []
     for dist in dists:
         place = _location(dist)
-        resolved = str(Path(place).resolve()) if place != "<unknown location>" else place
+        resolved = (
+            str(Path(place).resolve()) if place != "<unknown location>" else place
+        )
         if resolved in places and resolved != "<unknown location>":
             continue
         places.add(resolved)
@@ -374,7 +390,9 @@ def installed(path: Sequence[str] | None) -> tuple[list[tuple[str, str, Any]], l
             continue
         if normalise(name) in SKIPPED:
             continue
-        groups.setdefault(normalise(name), []).append((name, dist.version, dist.metadata))
+        groups.setdefault(normalise(name), []).append(
+            (name, dist.version, dist.metadata)
+        )
     found: list[tuple[str, str, Any]] = []
     for key in sorted(groups):
         entries = groups[key]
@@ -454,7 +472,9 @@ def run(
     for name, version, metadata in found:
         verdict = judge(name, version, metadata, config)
         status = "pass" if verdict.allowed else "FAIL"
-        rows.append(f"{name:28} {version:14} installed {verdict.source:13} {verdict.licence:50} {status}")
+        rows.append(
+            f"{name:28} {version:14} installed {verdict.source:13} {verdict.licence:50} {status}"
+        )
         if not verdict.allowed:
             fails.append(f"FAIL {name}:{version} [{verdict.source}] {verdict.licence}")
 
@@ -468,14 +488,20 @@ def run(
             continue
         if key in present:
             if present[key] != version:
-                fails.append(f"FAIL {name}: installed {present[key]} but uv.lock has {version}")
+                fails.append(
+                    f"FAIL {name}: installed {present[key]} but uv.lock has {version}"
+                )
             continue
         entry = lock_only.get(key)
         if entry is None:
-            fails.append(f"FAIL {name}:{version} [lock] in uv.lock, not installed, not in lock-only")
+            fails.append(
+                f"FAIL {name}:{version} [lock] in uv.lock, not installed, not in lock-only"
+            )
             continue
         if entry.version != version:
-            fails.append(f"FAIL {name}:{version} [lock-only] pinned to {entry.version}: stale")
+            fails.append(
+                f"FAIL {name}:{version} [lock-only] pinned to {entry.version}: stale"
+            )
             continue
         allowed, exceptions = _scope(name, config)
         try:
@@ -483,12 +509,16 @@ def run(
         except SpdxError as exc:
             ok = False
             print(f"note: {name}: {exc}", file=sys.stderr)
-        rows.append(f"{name:28} {version:14} lock-only {entry.read_from:13} {entry.licence:50} {'pass' if ok else 'FAIL'}")
+        rows.append(
+            f"{name:28} {version:14} lock-only {entry.read_from:13} {entry.licence:50} {'pass' if ok else 'FAIL'}"
+        )
         if not ok:
             fails.append(f"FAIL {name}:{version} [lock-only] {entry.licence}")
     for key, entry in sorted(lock_only.items()):
         if key not in lock_names:
-            fails.append(f"FAIL {entry.package}:{entry.version} [lock-only] stale: not in uv.lock")
+            fails.append(
+                f"FAIL {entry.package}:{entry.version} [lock-only] stale: not in uv.lock"
+            )
 
     runtime = _runtime_requirement_names(pyproject, wheel)
     for entry in config.build_time:
@@ -505,16 +535,26 @@ def run(
                 + ", ".join(where)
             )
         else:
-            rows.append(f"{entry.package:28} {entry.version:14} build-time {'absent':13} {entry.licence:50} pass")
+            rows.append(
+                f"{entry.package:28} {entry.version:14} build-time {'absent':13} {entry.licence:50} pass"
+            )
     return rows, fails
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the gate and return its exit status (0 pass, 1 fail, 2 usage or config error)."""
-    parser = argparse.ArgumentParser(prog="licence_gate.py", description=__doc__.splitlines()[0])
-    parser.add_argument("--wheel", type=Path, help="also check this wheel's runtime requirements")
-    parser.add_argument("--config", type=Path, default=ROOT / "pyproject.toml", help=argparse.SUPPRESS)
-    parser.add_argument("--lock", type=Path, default=ROOT / "uv.lock", help=argparse.SUPPRESS)
+    parser = argparse.ArgumentParser(
+        prog="licence_gate.py", description=__doc__.splitlines()[0]
+    )
+    parser.add_argument(
+        "--wheel", type=Path, help="also check this wheel's runtime requirements"
+    )
+    parser.add_argument(
+        "--config", type=Path, default=ROOT / "pyproject.toml", help=argparse.SUPPRESS
+    )
+    parser.add_argument(
+        "--lock", type=Path, default=ROOT / "uv.lock", help=argparse.SUPPRESS
+    )
     parser.add_argument(
         "--path", action="append", help="test hook: a directory of *.dist-info folders"
     )

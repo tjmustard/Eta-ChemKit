@@ -29,7 +29,9 @@ def v030_infer_bonds(
     xyz = asset.coords_array()
     n = len(radii)
     bonds: list[Bond] = []
-    with np.errstate(all="ignore"):  # v0.3.0 used numeric_guard(); the oracle gets finite input
+    with np.errstate(
+        all="ignore"
+    ):  # v0.3.0 used numeric_guard(); the oracle gets finite input
         for start in range(0, n, _BOND_BLOCK_ROWS):
             stop = min(start + _BOND_BLOCK_ROWS, n)
             # Per-axis differences keep the working set at (block, n); no (block, n, 3) array.

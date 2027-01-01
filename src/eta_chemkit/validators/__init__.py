@@ -5,7 +5,11 @@ This package imports ``core`` and ``geom`` only. ``eta_chemkit`` itself does not
 
 from eta_chemkit.validators.graph_key import graph_key
 from eta_chemkit.validators.preflight import PROFILES, ValidationReport, preflight
-from eta_chemkit.validators.topology_diff import TIERS, TopologyDiffResult, diff_topology
+from eta_chemkit.validators.topology_diff import (
+    TIERS,
+    TopologyDiffResult,
+    diff_topology,
+)
 
 __all__ = [
     "PROFILES",

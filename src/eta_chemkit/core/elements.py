@@ -66,7 +66,9 @@ def normalise_symbol(text: str) -> str:
             # C-1: bound the digit run before int(), so a huge run never reaches it.
             digits = stripped.lstrip("0") or "0"
             if len(digits) > 3:
-                raise _invalid(f"atomic number out of range 1-{len(SYMBOLS)}: {_clip(stripped)}")
+                raise _invalid(
+                    f"atomic number out of range 1-{len(SYMBOLS)}: {_clip(stripped)}"
+                )
             return z_to_symbol(int(digits))
         z = _Z_BY_LOWER.get(stripped.lower())
         if z is not None:
@@ -149,8 +151,12 @@ def _parse_table(text: str) -> _RadiusTable:
     for number, fields in enumerate(csv.reader(lines[1:]), start=2):
         if len(fields) != 9:
             raise _bad_data(number, f"expected 9 fields, found {len(fields)}")
-        z_text, symbol, quantity, source, variant, flag, value_text, unit, locator = fields
-        if not (z_text.isascii() and z_text.isdigit()) or not 1 <= int(z_text) <= len(SYMBOLS):
+        z_text, symbol, quantity, source, variant, flag, value_text, unit, locator = (
+            fields
+        )
+        if not (z_text.isascii() and z_text.isdigit()) or not 1 <= int(z_text) <= len(
+            SYMBOLS
+        ):
             raise _bad_data(number, f"z is not an atomic number in 1-{len(SYMBOLS)}")
         z = int(z_text)
         if symbol != SYMBOLS[z - 1]:
@@ -158,7 +164,8 @@ def _parse_table(text: str) -> _RadiusTable:
         rule = _RULES.get((quantity, source))
         if rule is None:
             raise _bad_data(
-                number, f"unregistered quantity {quantity!r} for source {source!r} (no rule)"
+                number,
+                f"unregistered quantity {quantity!r} for source {source!r} (no rule)",
             )
         if flag not in ("true", "false"):
             raise _bad_data(number, "is_default must be 'true' or 'false'")
@@ -173,7 +180,9 @@ def _parse_table(text: str) -> _RadiusTable:
                 f"for {quantity!r} in {source!r}",
             )
         if unit != rule.unit:
-            raise _bad_data(number, f"unit {unit!r} is not {rule.unit!r} for {quantity!r}")
+            raise _bad_data(
+                number, f"unit {unit!r} is not {rule.unit!r} for {quantity!r}"
+            )
         if not locator.strip():
             raise _bad_data(number, "locator is empty")
         key = (z, quantity, source, variant)
@@ -199,7 +208,8 @@ def _parse_table(text: str) -> _RadiusTable:
         for z in range(1, rule.last_z + 1):
             if (quantity, source, z) not in defaults:
                 raise _bad_data(
-                    0, f"quantity {quantity!r} source {source!r} has no default row for z={z}"
+                    0,
+                    f"quantity {quantity!r} source {source!r} has no default row for z={z}",
                 )
     return _RadiusTable(by_variant, {k: v[0] for k, v in defaults.items()})
 
@@ -208,18 +218,23 @@ def _parse_element_data(text: str) -> dict[int, float]:
     """Validate the CSV text and return ``{z: default Cordero radius in angstrom}`` (Z 1-96)."""
     table = _parse_table(text)
     last = _RULES[(_RADIUS_QUANTITY, _DEFAULT_SOURCE)].last_z
-    return {z: table.defaults[(_RADIUS_QUANTITY, _DEFAULT_SOURCE, z)] for z in range(1, last + 1)}
+    return {
+        z: table.defaults[(_RADIUS_QUANTITY, _DEFAULT_SOURCE, z)]
+        for z in range(1, last + 1)
+    }
 
 
 @functools.cache
 def _default_radii() -> _RadiusTable:
     """Read, validate and cache the packaged element data on first use."""
     try:
-        text = (resources.files("eta_chemkit.core") / "data" / "element_data.csv").read_text(
-            encoding="utf-8"
-        )
+        text = (
+            resources.files("eta_chemkit.core") / "data" / "element_data.csv"
+        ).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError, ModuleNotFoundError) as exc:
-        raise _bad_data(0, f"file is absent or unreadable ({type(exc).__name__})") from None
+        raise _bad_data(
+            0, f"file is absent or unreadable ({type(exc).__name__})"
+        ) from None
     return _parse_table(text)
 
 
@@ -260,14 +275,22 @@ def covalent_radius(
     table = _default_radii()
     if variant is None:
         return table.defaults[(_RADIUS_QUANTITY, source, z)]
-    found = table.by_variant.get((_RADIUS_QUANTITY, source, z, variant)) if variant else None
+    found = (
+        table.by_variant.get((_RADIUS_QUANTITY, source, z, variant))
+        if variant
+        else None
+    )
     if found is None:
-        raise _missing(f"no covalent radius is held for {name} in {source} with variant {variant!r}")
+        raise _missing(
+            f"no covalent radius is held for {name} in {source} with variant {variant!r}"
+        )
     return found
 
 
 def _checked_z(z: object) -> int:
     if isinstance(z, bool) or not isinstance(z, int):
-        raise _invalid(f"element must be a symbol or an integer Z, not {type(z).__name__}")
+        raise _invalid(
+            f"element must be a symbol or an integer Z, not {type(z).__name__}"
+        )
     z_to_symbol(z)
     return z

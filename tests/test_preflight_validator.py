@@ -18,7 +18,9 @@ from eta_chemkit.core.asset import Bond, ChemicalAsset
 from eta_chemkit.core.errors import ChemKitError, ErrorCode, ErrorPayload
 from eta_chemkit.validators import PROFILES, ValidationReport, preflight
 
-VALIDATORS_DIR = Path(__file__).resolve().parents[1] / "src" / "eta_chemkit" / "validators"
+VALIDATORS_DIR = (
+    Path(__file__).resolve().parents[1] / "src" / "eta_chemkit" / "validators"
+)
 
 
 def _codes(payloads):
@@ -35,7 +37,9 @@ def _raises(code, **kwargs):
 # ---- M3 --------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("bad", ["a message", {"error_code": "EMPTY_ASSET", "message": "m"}, 3])
+@pytest.mark.parametrize(
+    "bad", ["a message", {"error_code": "EMPTY_ASSET", "message": "m"}, 3]
+)
 def test_m3_non_payload_positional_raises_type_error(bad):
     with pytest.raises(TypeError, match="ErrorPayload"):
         ChemKitError(bad)
@@ -84,9 +88,13 @@ def test_report_enforces_its_invariants():
     with pytest.raises(ValidationError):
         ValidationReport(passed=False, errors=(), warnings=(), **base)
     with pytest.raises(ValidationError):
-        ValidationReport(passed=True, errors=(), warnings=(err,), **base)  # ERROR in warnings
+        ValidationReport(
+            passed=True, errors=(), warnings=(err,), **base
+        )  # ERROR in warnings
     with pytest.raises(ValidationError):
-        ValidationReport(passed=False, errors=(warn,), warnings=(), **base)  # INFO in errors
+        ValidationReport(
+            passed=False, errors=(warn,), warnings=(), **base
+        )  # INFO in errors
 
 
 def test_report_is_immutable_and_pickles():
@@ -201,7 +209,9 @@ def test_construction_faults_are_the_only_error(mapping, code):
 
 def test_type_fault_raises_invalid_input_chained():
     with pytest.raises(ChemKitError) as info:
-        preflight({"symbols": ["H"], "atomic_numbers": [1], "coords": [(0, 0, 0)], "extra": 1})
+        preflight(
+            {"symbols": ["H"], "atomic_numbers": [1], "coords": [(0, 0, 0)], "extra": 1}
+        )
     assert info.value.payload.error_code == "INVALID_VALIDATION_INPUT"
     assert isinstance(info.value.__cause__, ValidationError)
     with pytest.raises(ChemKitError) as info:
@@ -227,7 +237,10 @@ def test_active_bond_index_outside_the_asset_raises():
     )
     assert 5 in err.payload.offending_atom_indices
     err = _raises(
-        ErrorCode.INVALID_ATOM_INDEX, asset=fx.h2o(), profile="ts_guess", active_bonds=[(-1, 1)]
+        ErrorCode.INVALID_ATOM_INDEX,
+        asset=fx.h2o(),
+        profile="ts_guess",
+        active_bonds=[(-1, 1)],
     )
     assert -1 in err.payload.offending_atom_indices
 
@@ -285,7 +298,9 @@ def test_cap_at_51_pairs_keeps_50_and_reports_truncation():
     report = preflight(fx.clash_pairs(51))
     assert report.passed is False
     assert len(report.errors) == 50
-    assert [p.offending_atom_indices for p in report.errors] == [(2 * m, 2 * m + 1) for m in range(50)]
+    assert [p.offending_atom_indices for p in report.errors] == [
+        (2 * m, 2 * m + 1) for m in range(50)
+    ]
     (trunc,) = report.warnings
     assert trunc.error_code == "REPORT_TRUNCATED"
     assert trunc.severity == "INFO"
@@ -305,7 +320,11 @@ def test_collapsed_10k_atoms_is_bounded_in_time_and_memory():
     assert report.passed is False
     assert len(report.errors) == 50
     assert all(p.error_code == "NUCLEAR_CLASH" for p in report.errors)
-    assert [p.offending_atom_indices for p in report.errors[:3]] == [(0, 1), (0, 2), (0, 3)]
+    assert [p.offending_atom_indices for p in report.errors[:3]] == [
+        (0, 1),
+        (0, 2),
+        (0, 3),
+    ]
     (trunc,) = report.warnings
     assert trunc.error_code == "REPORT_TRUNCATED"
     assert trunc.measured_value == 49_994_950.0
@@ -352,8 +371,15 @@ def test_parity_boundaries(charge, mult, bad):
 
 
 def test_parity_multiplicity_above_electron_count():
-    m = {"symbols": ["H"], "atomic_numbers": [1], "coords": [(0.0, 0.0, 0.0)], "multiplicity": 4}
-    (bad,) = _parity(preflight(m))  # n_e = 1, mult - 1 = 3 > 1 (and the difference is even)
+    m = {
+        "symbols": ["H"],
+        "atomic_numbers": [1],
+        "coords": [(0.0, 0.0, 0.0)],
+        "multiplicity": 4,
+    }
+    (bad,) = _parity(
+        preflight(m)
+    )  # n_e = 1, mult - 1 = 3 > 1 (and the difference is even)
     assert bad.measured_value == 1.0
     m["charge"], m["multiplicity"] = 2, 1  # n_e = -1
     (bad,) = _parity(preflight(m))
@@ -361,7 +387,12 @@ def test_parity_multiplicity_above_electron_count():
 
 
 def test_parity_is_one_payload_even_when_several_conditions_hold():
-    m = {"symbols": ["H"], "atomic_numbers": [1], "coords": [(0.0, 0.0, 0.0)], "charge": 3}
+    m = {
+        "symbols": ["H"],
+        "atomic_numbers": [1],
+        "coords": [(0.0, 0.0, 0.0)],
+        "charge": 3,
+    }
     assert len(_parity(preflight(m))) == 1
 
 
@@ -418,7 +449,11 @@ def test_validators_import_no_rdkit_or_networkx_and_only_core_and_geom():
                 assert root not in {"rdkit", "networkx"}, f"{path.name} imports {name}"
                 if root == "eta_chemkit":
                     parts = name.split(".")
-                    assert len(parts) < 2 or parts[1] in {"core", "geom", "validators"}, name
+                    assert len(parts) < 2 or parts[1] in {
+                        "core",
+                        "geom",
+                        "validators",
+                    }, name
 
 
 def test_core_geom_and_top_level_do_not_import_validators():
@@ -444,11 +479,18 @@ def test_r8_asset_bonds_with_no_bonds_raises():
 def test_r8_single_atom_without_bonds_is_valid():
     one = {"symbols": ["He"], "atomic_numbers": [2], "coords": [(0.0, 0.0, 0.0)]}
     report = preflight(one, bonds="asset")
-    assert report.passed and report.bond_source == "asset" and report.tiers_run == (1, 2)
+    assert (
+        report.passed and report.bond_source == "asset" and report.tiers_run == (1, 2)
+    )
 
 
 def test_r8_comes_after_construction_and_index_checks():
-    assert preflight({"symbols": [], "atomic_numbers": [], "coords": []}, bonds="asset").errors[0].error_code == "EMPTY_ASSET"
+    assert (
+        preflight({"symbols": [], "atomic_numbers": [], "coords": []}, bonds="asset")
+        .errors[0]
+        .error_code
+        == "EMPTY_ASSET"
+    )
     _raises(
         ErrorCode.INVALID_ATOM_INDEX, asset=fx.h2o(), profile="ts_guess", active_bonds=[(0, 9)],
         bonds="asset",
@@ -458,13 +500,22 @@ def test_r8_comes_after_construction_and_index_checks():
 def test_bond_source_for_each_bonds_value():
     assert preflight(fx.h2o()).bond_source == "cordero_scaled"
     assert preflight(fx.h2o(), rule="pyykko_scaled").bond_source == "pyykko_scaled"
-    assert preflight(fx.h2o(), rule="rdkit_connectivity").bond_source == "rdkit_connectivity"
-    assert preflight(_bonded(fx.h2o(), [(0, 1), (0, 2)]), bonds="asset").bond_source == "asset"
+    assert (
+        preflight(fx.h2o(), rule="rdkit_connectivity").bond_source
+        == "rdkit_connectivity"
+    )
+    assert (
+        preflight(_bonded(fx.h2o(), [(0, 1), (0, 2)]), bonds="asset").bond_source
+        == "asset"
+    )
 
 
 def test_scale_with_an_additive_rule_raises_invalid_validation_input():
     err = _raises(
-        ErrorCode.INVALID_VALIDATION_INPUT, asset=fx.h2o(), rule="rdkit_connectivity", scale=1.2
+        ErrorCode.INVALID_VALIDATION_INPUT,
+        asset=fx.h2o(),
+        rule="rdkit_connectivity",
+        scale=1.2,
     )
     assert "scale" in err.payload.message
 
@@ -477,7 +528,9 @@ def test_inference_failure_is_reported_not_raised_and_stops_tier_2():
     report = preflight(m, "organic")
     assert _codes(report.errors) == ["MISSING_ELEMENT_DATA"]
     assert report.errors[0].offending_atom_indices == (0,)
-    assert report.warnings == ()  # no METAL_IN_ORGANIC_PROFILE: Tier 2 stopped at the graph
+    assert (
+        report.warnings == ()
+    )  # no METAL_IN_ORGANIC_PROFILE: Tier 2 stopped at the graph
     assert report.tiers_run == (1, 2) and report.bond_source == "cordero_scaled"
     assert report.passed is False
 
@@ -486,13 +539,19 @@ def test_a_graph_failure_does_not_fall_back_to_another_rule():
     m = {
         "symbols": ["Bk"], "atomic_numbers": [97], "coords": [(0.0, 0.0, 0.0)], "multiplicity": 2,
     }  # fmt: skip
-    assert _codes(preflight(m, rule="cordero_scaled").errors) == ["MISSING_ELEMENT_DATA"]
+    assert _codes(preflight(m, rule="cordero_scaled").errors) == [
+        "MISSING_ELEMENT_DATA"
+    ]
     assert preflight(m, bonds="asset").errors == ()  # asset bonds need no radius
 
 
 def test_scale_reaches_inference():
-    m = fx.metal_with_sites(13)  # Fe-H 2.0 A: inside 1.2 * 1.83 = 2.2, outside 0.5 * 1.83
-    assert _codes(preflight(m, "organometallic").warnings) == ["COORDINATION_IMPLAUSIBLE"]
+    m = fx.metal_with_sites(
+        13
+    )  # Fe-H 2.0 A: inside 1.2 * 1.83 = 2.2, outside 0.5 * 1.83
+    assert _codes(preflight(m, "organometallic").warnings) == [
+        "COORDINATION_IMPLAUSIBLE"
+    ]
     assert preflight(m, "organometallic", scale=0.5).warnings == ()
 
 
@@ -563,9 +622,13 @@ def test_a_metal_metal_bond_is_one_site_per_partner():
     from eta_chemkit.validators.preflight import _haptic_sites
 
     edges = {(0, 1), (0, 2), (2, 3)}
-    assert _haptic_sites(edges, 0, frozenset({0, 1})) == 2  # partner metal 1 + contact 2
+    assert (
+        _haptic_sites(edges, 0, frozenset({0, 1})) == 2
+    )  # partner metal 1 + contact 2
     assert _haptic_sites({(0, 2), (0, 3)}, 0, frozenset({0})) == 2  # unbonded donors
-    assert _haptic_sites({(0, 2), (0, 3), (2, 3)}, 0, frozenset({0})) == 1  # one ring-like set
+    assert (
+        _haptic_sites({(0, 2), (0, 3), (2, 3)}, 0, frozenset({0})) == 1
+    )  # one ring-like set
 
 
 def test_coordination_12_sites_is_quiet_and_13_warns_under_every_profile():
@@ -574,7 +637,9 @@ def test_coordination_12_sites_is_quiet_and_13_warns_under_every_profile():
         report = preflight(fx.metal_with_sites(13), profile)
         codes = _codes(report.warnings)
         assert "COORDINATION_IMPLAUSIBLE" in codes
-        w = next(p for p in report.warnings if p.error_code == "COORDINATION_IMPLAUSIBLE")
+        w = next(
+            p for p in report.warnings if p.error_code == "COORDINATION_IMPLAUSIBLE"
+        )
         assert w.severity == "WARNING" and w.measured_value == 13.0
         assert w.offending_atom_indices == (0,)
         assert report.passed is True
@@ -584,7 +649,10 @@ def test_coordination_12_sites_is_quiet_and_13_warns_under_every_profile():
 
 def test_organic_metal_warning_precedes_coordination_warning():
     report = preflight(fx.metal_with_sites(13), "organic")
-    assert _codes(report.warnings) == ["METAL_IN_ORGANIC_PROFILE", "COORDINATION_IMPLAUSIBLE"]
+    assert _codes(report.warnings) == [
+        "METAL_IN_ORGANIC_PROFILE",
+        "COORDINATION_IMPLAUSIBLE",
+    ]
 
 
 # US7: the active-bond window
@@ -606,7 +674,10 @@ def test_us7_h_transfer_ts_needs_the_caller_range():
     assert default.passed is False
     assert _codes(default.errors) == ["ACTIVE_BOND_OUT_OF_RANGE"] * 2
     wide = preflight(
-        fx.h_transfer_ts(), "ts_guess", active_bonds=pairs, active_bond_range=(1.10, 2.60)
+        fx.h_transfer_ts(),
+        "ts_guess",
+        active_bonds=pairs,
+        active_bond_range=(1.10, 2.60),
     )
     assert wide.passed and wide.errors == () and wide.warnings == ()
 
@@ -622,15 +693,23 @@ def test_us7_out_of_range_payload_and_sorting():
 
 def test_us7_window_is_inclusive_at_both_ends():
     m = fx.h_transfer_ts()
-    assert preflight(m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(1.25, 1.25)).passed
-    assert preflight(m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(0.5, 1.25)).passed
-    assert not preflight(m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(1.26, 2.0)).passed
+    assert preflight(
+        m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(1.25, 1.25)
+    ).passed
+    assert preflight(
+        m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(0.5, 1.25)
+    ).passed
+    assert not preflight(
+        m, "ts_guess", active_bonds=[(0, 1)], active_bond_range=(1.26, 2.0)
+    ).passed
 
 
 def test_an_inferred_bond_on_an_active_pair_is_dropped():
     # Fe-H(1) is inferred (2.0 A); declaring it active removes it, so 12 sites remain, not 13.
     m = fx.metal_with_sites(13)
-    assert _codes(preflight(m, "organometallic").warnings) == ["COORDINATION_IMPLAUSIBLE"]
+    assert _codes(preflight(m, "organometallic").warnings) == [
+        "COORDINATION_IMPLAUSIBLE"
+    ]
     assert preflight(m, "ts_guess", active_bonds=[(0, 1)]).warnings == ()
 
 
@@ -639,7 +718,9 @@ def test_an_active_pair_is_not_added_to_the_graph():
     m = fx.metal_with_sites(12)
     m["symbols"].append("H")
     m["atomic_numbers"].append(1)
-    m["coords"].append((0.0, 0.0, 2.4))  # 2.4 A from Fe: out of the H window, in the active range
+    m["coords"].append(
+        (0.0, 0.0, 2.4)
+    )  # 2.4 A from Fe: out of the H window, in the active range
     m["multiplicity"] = 2
     report = preflight(m, "ts_guess", active_bonds=[(0, 13)])
     assert report.warnings == ()
@@ -647,8 +728,12 @@ def test_an_active_pair_is_not_added_to_the_graph():
 
 def test_active_bond_cap_and_truncation():
     n = 51
-    m = fx.clash_pairs(n, separation=3.0)  # 51 isolated pairs 3.0 A apart: out of [1.4, 2.6]
-    report = preflight(m, "ts_guess", active_bonds=[(2 * k, 2 * k + 1) for k in range(n)])
+    m = fx.clash_pairs(
+        n, separation=3.0
+    )  # 51 isolated pairs 3.0 A apart: out of [1.4, 2.6]
+    report = preflight(
+        m, "ts_guess", active_bonds=[(2 * k, 2 * k + 1) for k in range(n)]
+    )
     codes = _codes(report.errors)
     assert codes.count("ACTIVE_BOND_OUT_OF_RANGE") == 50
     assert _codes(report.warnings) == ["REPORT_TRUNCATED"]

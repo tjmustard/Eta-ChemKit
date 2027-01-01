@@ -26,7 +26,23 @@ from eta_chemkit.core.elements import covalent_radius
 
 PHI = 0.6180339887498949
 
-ELEMENTS_A = ("H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "Mn", "Fe", "Co", "Ni", "Pd", "Cs")
+ELEMENTS_A = (
+    "H",
+    "C",
+    "N",
+    "O",
+    "F",
+    "P",
+    "S",
+    "Cl",
+    "Br",
+    "Mn",
+    "Fe",
+    "Co",
+    "Ni",
+    "Pd",
+    "Cs",
+)
 HEAVY = ("C", "N", "O", "Mn", "Fe", "Co", "Ni", "Pd")
 METALS = ("Mn", "Fe", "Co", "Ni", "Pd")
 
@@ -55,7 +71,9 @@ def _unit(s: _Stream) -> np.ndarray:
 
 
 def _asset(symbols: list[str], coords) -> ChemicalAsset:
-    return ChemicalAsset.from_symbols(symbols, [tuple(float(x) for x in c) for c in coords])
+    return ChemicalAsset.from_symbols(
+        symbols, [tuple(float(x) for x in c) for c in coords]
+    )
 
 
 def seeded_boxes(count: int = 200) -> list[ChemicalAsset]:
@@ -65,7 +83,10 @@ def seeded_boxes(count: int = 200) -> list[ChemicalAsset]:
         s = _Stream(k * 1000)
         n = 10 + int(s.next() * 111)
         symbols = [ELEMENTS_A[int(s.next() * len(ELEMENTS_A))] for _ in range(n)]
-        coords = [(BOX_EDGE * s.next(), BOX_EDGE * s.next(), BOX_EDGE * s.next()) for _ in range(n)]
+        coords = [
+            (BOX_EDGE * s.next(), BOX_EDGE * s.next(), BOX_EDGE * s.next())
+            for _ in range(n)
+        ]
         out.append(_asset(symbols, coords))
     return out
 
@@ -91,7 +112,11 @@ def h_clusters(count: int = 200) -> list[ChemicalAsset]:
             coords.append(np.array([1.5 + 1.5 * s.next(), 0.0, 0.0]))
         centre = (1.0 + 0.6 * s.next()) * _unit(s)
         normal = _unit(s)
-        helper = np.array([1.0, 0.0, 0.0]) if abs(normal[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+        helper = (
+            np.array([1.0, 0.0, 0.0])
+            if abs(normal[0]) < 0.9
+            else np.array([0.0, 1.0, 0.0])
+        )
         e1 = np.cross(normal, helper)
         e1 /= np.linalg.norm(e1)
         e2 = np.cross(normal, e1)
@@ -140,7 +165,9 @@ def _pair_asset(a: str, b: str, length: float) -> ChemicalAsset:
 
 
 def _boundary_set(
-    factor: float, radius: Callable[[str], float], bonded_at: Callable[[float, float], bool]
+    factor: float,
+    radius: Callable[[str], float],
+    bonded_at: Callable[[float, float], bool],
 ) -> list[ChemicalAsset]:
     out = []
     for a, b in builder_element_pairs():
@@ -175,7 +202,9 @@ def pyykko_boundary_set(factor: float = 1.30) -> list[ChemicalAsset]:
 def cap_set() -> list[ChemicalAsset]:
     """Set (d): the 5.45 A cap (Cs 2.44 + Fr 2.60 + 0.45 = 5.49 A under Cordero)."""
     out = [_pair_asset("Cs", "Fr", d) for d in (5.44, 5.45, 5.47)]
-    out.append(_asset(["Cs", "Fr"], [(0.0, 0.0, 0.0), (5.4501, 0.3, 0.0)]))  # one axis above 5.45
+    out.append(
+        _asset(["Cs", "Fr"], [(0.0, 0.0, 0.0), (5.4501, 0.3, 0.0)])
+    )  # one axis above 5.45
     return out
 
 
@@ -217,7 +246,9 @@ def rdkit_boundary_set() -> list[ChemicalAsset]:
     f32 = np.float32
     out = []
     for a, b in [*builder_element_pairs(), *RDKIT_EXTRA_PAIRS]:
-        radius = (float(f32(rdkit_radius(a))) + float(f32(rdkit_radius(b)))) + RDKIT_EXTENSION
+        radius = (
+            float(f32(rdkit_radius(a))) + float(f32(rdkit_radius(b)))
+        ) + RDKIT_EXTENSION
         limit2 = radius * radius
         at = f32(math.sqrt(limit2))
         for _ in range(64):
@@ -225,14 +256,18 @@ def rdkit_boundary_set() -> list[ChemicalAsset]:
                 break
             at = np.nextafter(at, f32(-math.inf))
         else:
-            raise AssertionError("no bonded float32 length within 64 steps below the start")
+            raise AssertionError(
+                "no bonded float32 length within 64 steps below the start"
+            )
         for _ in range(64):
             above = np.nextafter(at, f32(math.inf))
             if not _rdkit_bonded_at(float(above), limit2):
                 break
             at = above
         else:
-            raise AssertionError("no unbonded float32 length within 64 steps above the start")
+            raise AssertionError(
+                "no unbonded float32 length within 64 steps above the start"
+            )
         below = np.nextafter(at, f32(-math.inf))
         above = np.nextafter(at, f32(math.inf))
         out.extend(_pair_asset(a, b, float(length)) for length in (below, at, above))
@@ -267,7 +302,9 @@ def order_lattices(count: int = 60) -> list[ChemicalAsset]:
             for iz in range(shape[2])
         ]
         symbols = [
-            "H" if s.next() < 0.6 else _LATTICE_HEAVY[int(s.next() * len(_LATTICE_HEAVY))]
+            "H"
+            if s.next() < 0.6
+            else _LATTICE_HEAVY[int(s.next() * len(_LATTICE_HEAVY))]
             for _ in sites
         ]
         keys = [s.next() for _ in sites]
@@ -291,7 +328,9 @@ def order_lattices(count: int = 60) -> list[ChemicalAsset]:
 # index order: step A removes the bond to the LAST H neighbour if it also has a non-H neighbour; if it
 # still has more than one bond, step B keeps the NEAREST neighbour (the first in adjacency order on a
 # tie) and removes the rest. All cells below are 0 (|x| < 5.45) unless said otherwise.
-RDKIT_CASES: dict[str, tuple[list[str], list[tuple[float, float, float]], frozenset]] = {
+RDKIT_CASES: dict[
+    str, tuple[list[str], list[tuple[float, float, float]], frozenset]
+] = {
     # O0 H1 O2 on a line, H-O 1.25 and 1.0, O-O 2.25 > 1.77. Bonds (0,1) (1,2). H1 has two bonds, no
     # H neighbour (step A does nothing); step B keeps the nearer, O2 (1.0 < 1.25).
     "h_between_heavy_nearest_is_later": (
@@ -372,7 +411,11 @@ RDKIT_CASES: dict[str, tuple[list[str], list[tuple[float, float, float]], frozen
         frozenset({(0, 1), (0, 2)}),
     ),
     # Fe-H at 2.2: above the low-spin reach 2.08 (the high-spin row would reach 2.28).
-    "fe_h_beyond_the_low_spin_reach": (["Fe", "H"], [(0.0, 0.0, 0.0), (2.2, 0.0, 0.0)], frozenset()),
+    "fe_h_beyond_the_low_spin_reach": (
+        ["Fe", "H"],
+        [(0.0, 0.0, 0.0), (2.2, 0.0, 0.0)],
+        frozenset(),
+    ),
     # Fe-Fe at 3.2: above the low-spin reach 3.09 (high-spin 3.49).
     "fe_fe_beyond_the_low_spin_reach": (
         ["Fe", "Fe"],
@@ -384,9 +427,17 @@ RDKIT_CASES: dict[str, tuple[list[str], list[tuple[float, float, float]], frozen
     # C-C at 0.40: float32(0.4) = 0.4000000059604645, dist2 = 0.16000000476837158 >= 0.16: bonded.
     "floor_at": (["C", "C"], [(0.0, 0.0, 0.0), (0.4, 0.0, 0.0)], frozenset({(0, 1)})),
     # Cs-Fr reach 2.44 + 2.60 + 0.45 = 5.49. At 5.44: dist2 29.5936 <= 29.7025: bonded.
-    "cap_5_44": (["Cs", "Fr"], [(0.0, 0.0, 0.0), (5.44, 0.0, 0.0)], frozenset({(0, 1)})),
+    "cap_5_44": (
+        ["Cs", "Fr"],
+        [(0.0, 0.0, 0.0), (5.44, 0.0, 0.0)],
+        frozenset({(0, 1)}),
+    ),
     # At 5.45: float32(5.45) = 5.449999809265137 < 5.45, so dist2 = 29.70249791 <= 29.7025: bonded.
-    "cap_5_45": (["Cs", "Fr"], [(0.0, 0.0, 0.0), (5.45, 0.0, 0.0)], frozenset({(0, 1)})),
+    "cap_5_45": (
+        ["Cs", "Fr"],
+        [(0.0, 0.0, 0.0), (5.45, 0.0, 0.0)],
+        frozenset({(0, 1)}),
+    ),
     # At 5.47: dist2 29.9209 > 29.7025: the cap rejects it although 5.47 < 5.49.
     "cap_5_47": (["Cs", "Fr"], [(0.0, 0.0, 0.0), (5.47, 0.0, 0.0)], frozenset()),
     # One axis just above 5.45 (5.4501): the cap rejects it on the x axis alone.

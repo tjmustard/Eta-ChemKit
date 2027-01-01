@@ -14,59 +14,59 @@ from typing import Any
 from eta_chemkit.core.asset import ChemicalAsset
 
 __all__ = [
-    "cr_benzene_tricarbonyl",
-    "ch3",
-    "diels_alder_ts",
-    "ferrocene",
-    "h_transfer_ts",
-    "metal_with_sites",
-    "sn2_ts",
-    "clash_pairs",
-    "collapsed",
-    "h2o",
-    "h_h_clash",
-    "o2_triplet",
-    "to_asset",
+    "MESO_MIRROR",
+    "alkane",
+    "assembled",
     "b2h6",
     "b2h6_explicit_bonds",
-    "congested_carbons",
-    "fe_on_methane",
-    "glycine",
-    "nh4_plus",
-    "nitro_asset",
-    "pentavalent_carbon",
-    "alkane",
     "benzene",
-    "assembled",
     "bicyclopentyl",
-    "bonded_asset",
-    "h2",
-    "methane",
-    "propane",
-    "water",
-    "water_box",
-    "c60",
-    "decalin",
-    "ethane",
-    "neopentane",
-    "relabel",
-    "relabel_order",
     "bicyclopentyl_reordered",
+    "bonded_asset",
+    "c60",
+    "ch3",
+    "chfclbr",
+    "clash_pairs",
+    "collapsed",
+    "congested_carbons",
     "cope_after",
     "cope_before",
+    "cr_benzene_tricarbonyl",
+    "decalin",
+    "diels_alder_ts",
+    "ethane",
     "ethane_geometry",
     "ethane_methyl_exchange",
     "ethane_methyl_rotation",
+    "fe_on_methane",
+    "ferrocene",
+    "flattened_chfclbr",
+    "glycine",
+    "h2",
+    "h2o",
+    "h_h_clash",
+    "h_transfer_ts",
+    "meso_dichlorodifluoroethane",
+    "metal_with_sites",
+    "methane",
     "methanol",
     "methanol_stretched",
-    "swap_atoms",
-    "with_state",
-    "MESO_MIRROR",
-    "chfclbr",
-    "flattened_chfclbr",
-    "meso_dichlorodifluoroethane",
     "mirrored",
+    "neopentane",
+    "nh4_plus",
+    "nitro_asset",
+    "o2_triplet",
+    "pentavalent_carbon",
+    "propane",
+    "relabel",
+    "relabel_order",
     "reordered",
+    "sn2_ts",
+    "swap_atoms",
+    "to_asset",
+    "water",
+    "water_box",
+    "with_state",
 ]
 
 OH = 0.96  # angstrom
@@ -75,7 +75,12 @@ CH = 1.09
 OO = 1.21
 
 
-def _mapping(symbols: list[str], zs: list[int], coords: list[tuple[float, float, float]], **kw: Any):
+def _mapping(
+    symbols: list[str],
+    zs: list[int],
+    coords: list[tuple[float, float, float]],
+    **kw: Any,
+):
     return {"symbols": symbols, "atomic_numbers": zs, "coords": coords, **kw}
 
 
@@ -101,12 +106,16 @@ def ch3(multiplicity: int = 2) -> dict[str, Any]:
     for k in range(3):
         a = 2.0 * math.pi * k / 3.0
         coords.append((CH * math.cos(a), CH * math.sin(a), 0.0))
-    return _mapping(["C", "H", "H", "H"], [6, 1, 1, 1], coords, multiplicity=multiplicity)
+    return _mapping(
+        ["C", "H", "H", "H"], [6, 1, 1, 1], coords, multiplicity=multiplicity
+    )
 
 
 def o2_triplet(multiplicity: int = 3) -> dict[str, Any]:
     """Dioxygen along z, 1.21 angstrom."""
-    return _mapping(["O", "O"], [8, 8], [(0.0, 0.0, 0.0), (0.0, 0.0, OO)], multiplicity=multiplicity)
+    return _mapping(
+        ["O", "O"], [8, 8], [(0.0, 0.0, 0.0), (0.0, 0.0, OO)], multiplicity=multiplicity
+    )
 
 
 def h_h_clash(separation: float = 0.35) -> dict[str, Any]:
@@ -114,7 +123,9 @@ def h_h_clash(separation: float = 0.35) -> dict[str, Any]:
     return _mapping(["H", "H"], [1, 1], [(0.0, 0.0, 0.0), (separation, 0.0, 0.0)])
 
 
-def clash_pairs(n_pairs: int, separation: float = 0.35, spacing: float = 5.0) -> dict[str, Any]:
+def clash_pairs(
+    n_pairs: int, separation: float = 0.35, spacing: float = 5.0
+) -> dict[str, Any]:
     """``n_pairs`` isolated H-H pairs, each ``separation`` apart, ``spacing`` between pairs.
 
     Atoms ``2m`` and ``2m + 1`` form pair ``m``, so there are exactly ``n_pairs`` clashes.
@@ -136,7 +147,9 @@ def collapsed(n_atoms: int = 10_000) -> dict[str, Any]:
 # Project construction values (mission R16): round lengths and idealised angles, chosen here.
 
 
-def _ring(n: int, radius: float, z: float, phase: float = 0.0) -> list[tuple[float, float, float]]:
+def _ring(
+    n: int, radius: float, z: float, phase: float = 0.0
+) -> list[tuple[float, float, float]]:
     return [
         (
             radius * math.cos(phase + 2.0 * math.pi * k / n),
@@ -160,7 +173,13 @@ def ferrocene() -> dict[str, Any]:
     """Eclipsed ferrocene: Fe at the origin (index 0), two planar C5H5 rings at z = +-1.66."""
     r = 1.42 / (2.0 * math.sin(math.pi / 5.0))  # C-C 1.42 angstrom
     top, bottom = _ring(5, r, 1.66), _ring(5, r, -1.66)
-    coords = [(0.0, 0.0, 0.0), *top, *_radial_hydrogens(top), *bottom, *_radial_hydrogens(bottom)]
+    coords = [
+        (0.0, 0.0, 0.0),
+        *top,
+        *_radial_hydrogens(top),
+        *bottom,
+        *_radial_hydrogens(bottom),
+    ]
     symbols = ["Fe"] + ["C"] * 5 + ["H"] * 5 + ["C"] * 5 + ["H"] * 5
     zs = [26] + [6] * 5 + [1] * 5 + [6] * 5 + [1] * 5
     return _mapping(symbols, zs, coords)
@@ -172,10 +191,18 @@ def cr_benzene_tricarbonyl() -> dict[str, Any]:
     coords = [(0.0, 0.0, 0.0), *ring, *_radial_hydrogens(ring)]
     symbols = ["Cr"] + ["C"] * 6 + ["H"] * 6
     zs = [24] + [6] * 6 + [1] * 6
-    polar = math.radians(54.7356)  # three CO mutually at 90 degrees, pointing away from the ring
+    polar = math.radians(
+        54.7356
+    )  # three CO mutually at 90 degrees, pointing away from the ring
     for k in range(3):
-        a = math.radians(30.0 + 120.0 * k)  # between the ring carbons (phase 0, 60, ...)
-        ux, uy, uz = math.sin(polar) * math.cos(a), math.sin(polar) * math.sin(a), -math.cos(polar)
+        a = math.radians(
+            30.0 + 120.0 * k
+        )  # between the ring carbons (phase 0, 60, ...)
+        ux, uy, uz = (
+            math.sin(polar) * math.cos(a),
+            math.sin(polar) * math.sin(a),
+            -math.cos(polar),
+        )
         coords.append((1.85 * ux, 1.85 * uy, 1.85 * uz))
         coords.append((3.00 * ux, 3.00 * uy, 3.00 * uz))
         symbols += ["C", "O"]
@@ -193,9 +220,17 @@ def metal_with_sites(n_sites: int) -> dict[str, Any]:
     for k in range(n_sites):
         z = 1.0 - 2.0 * (k + 0.5) / n_sites
         rho = math.sqrt(1.0 - z * z)
-        coords.append((2.0 * rho * math.cos(golden * k), 2.0 * rho * math.sin(golden * k), 2.0 * z))
+        coords.append(
+            (
+                2.0 * rho * math.cos(golden * k),
+                2.0 * rho * math.sin(golden * k),
+                2.0 * z,
+            )
+        )
     mult = 2 if (26 + n_sites) % 2 else 1
-    return _mapping(["Fe"] + ["H"] * n_sites, [26] + [1] * n_sites, coords, multiplicity=mult)
+    return _mapping(
+        ["Fe"] + ["H"] * n_sites, [26] + [1] * n_sites, coords, multiplicity=mult
+    )
 
 
 def sn2_ts() -> dict[str, Any]:
@@ -212,7 +247,10 @@ def sn2_ts() -> dict[str, Any]:
 
 def _rotate(v: tuple[float, float], degrees: float) -> tuple[float, float]:
     t = math.radians(degrees)
-    return (v[0] * math.cos(t) - v[1] * math.sin(t), v[0] * math.sin(t) + v[1] * math.cos(t))
+    return (
+        v[0] * math.cos(t) - v[1] * math.sin(t),
+        v[0] * math.sin(t) + v[1] * math.cos(t),
+    )
 
 
 def diels_alder_ts() -> dict[str, Any]:
@@ -224,13 +262,19 @@ def diels_alder_ts() -> dict[str, Any]:
     c = [(-1.40, 0.00), (-0.67, 1.16), (0.67, 1.16), (1.40, 0.00)]
     coords = [(x, y, 0.0) for x, y in c] + [(-0.67, 0.0, 2.20), (0.67, 0.0, 2.20)]
     hyd: list[tuple[float, float, float]] = []
-    for end, nbr in ((0, 1), (3, 2)):  # terminal CH2: two H at +-120 degrees from the C-C bond
+    for end, nbr in (
+        (0, 1),
+        (3, 2),
+    ):  # terminal CH2: two H at +-120 degrees from the C-C bond
         ux, uy = c[nbr][0] - c[end][0], c[nbr][1] - c[end][1]
         norm = math.hypot(ux, uy)
         for ang in (120.0, -120.0):
             hx, hy = _rotate((ux / norm, uy / norm), ang)
             hyd.append((c[end][0] + CH * hx, c[end][1] + CH * hy, 0.0))
-    for mid, a, b in ((1, 0, 2), (2, 1, 3)):  # internal CH: opposite the neighbours' bisector
+    for mid, a, b in (
+        (1, 0, 2),
+        (2, 1, 3),
+    ):  # internal CH: opposite the neighbours' bisector
         sx = (c[a][0] - c[mid][0]) + (c[b][0] - c[mid][0])
         sy = (c[a][1] - c[mid][1]) + (c[b][1] - c[mid][1])
         norm = math.hypot(sx, sy)
@@ -270,7 +314,9 @@ def b2h6() -> dict[str, Any]:
     coords = [(-bx, 0.0, 0.0), (bx, 0.0, 0.0), (0.0, 0.0, bz), (0.0, 0.0, -bz)]
     for sign in (-1.0, 1.0):
         for ysign in (-1.0, 1.0):
-            coords.append((sign * (bx + 1.19 * 0.5), ysign * 1.19 * math.sqrt(3.0) / 2.0, 0.0))
+            coords.append(
+                (sign * (bx + 1.19 * 0.5), ysign * 1.19 * math.sqrt(3.0) / 2.0, 0.0)
+            )
     return _mapping(["B", "B"] + ["H"] * 6, [5, 5] + [1] * 6, coords)
 
 
@@ -335,7 +381,9 @@ def congested_carbons() -> dict[str, Any]:
     symbols, zs = ["C"] * 3, [6] * 3
     for k in range(3):
         a = 2.0 * math.pi * k / 3.0
-        coords.append((0.0, 1.0 * math.cos(a), 1.0 * math.sin(a)))  # H on C1, ring around x
+        coords.append(
+            (0.0, 1.0 * math.cos(a), 1.0 * math.sin(a))
+        )  # H on C1, ring around x
         coords.append((1.54 + 0.36, 1.03 * math.cos(a), 1.03 * math.sin(a)))  # H on C2
         coords.append((-1.77 - 0.36, 1.03 * math.cos(a), 1.03 * math.sin(a)))  # H on C3
     n_h = 9
@@ -358,7 +406,14 @@ def nitro_asset() -> dict[str, Any]:
     for k in range(3):
         a = 2.0 * math.pi * k / 3.0
         coords.append((-0.36, 1.03 * math.cos(a), 1.03 * math.sin(a)))
-    bonds = [(0, 1, 1.0), (1, 2, 2.0), (1, 3, 2.0), (0, 4, 1.0), (0, 5, 1.0), (0, 6, 1.0)]
+    bonds = [
+        (0, 1, 1.0),
+        (1, 2, 2.0),
+        (1, 3, 2.0),
+        (0, 4, 1.0),
+        (0, 5, 1.0),
+        (0, 6, 1.0),
+    ]
     return _mapping(
         ["C", "N", "O", "O", "H", "H", "H"],
         [6, 7, 8, 8, 1, 1, 1],
@@ -425,7 +480,9 @@ def bonded_asset(
             "coords": [(2.0 * i, 0.0, 0.0) for i in range(len(symbols))],
             "charge": charge,
             "multiplicity": multiplicity,
-            "bonds": [{"i": min(i, j), "j": max(i, j), "order": o} for i, j, o in bonds],
+            "bonds": [
+                {"i": min(i, j), "j": max(i, j), "order": o} for i, j, o in bonds
+            ],
         }
     )
 
@@ -485,7 +542,11 @@ def c60() -> ChemicalAsset:
     +-2 phi)`` and ``(+-phi, +-2, +-(2 phi + 1))`` (edge length 2), scaled by 0.7.
     """
     phi = (1.0 + math.sqrt(5.0)) / 2.0
-    base = [(0.0, 1.0, 3.0 * phi), (1.0, 2.0 + phi, 2.0 * phi), (phi, 2.0, 2.0 * phi + 1.0)]
+    base = [
+        (0.0, 1.0, 3.0 * phi),
+        (1.0, 2.0 + phi, 2.0 * phi),
+        (phi, 2.0, 2.0 * phi + 1.0),
+    ]
     points: list[tuple[float, float, float]] = []
     for a, b, c in base:
         for sa in (1, -1) if a else (1,):
@@ -511,7 +572,9 @@ def c60() -> ChemicalAsset:
 
 def benzene() -> ChemicalAsset:
     """Benzene with caller-given orders: ring bonds 1.5 (atoms 0-5), C-H bonds 1.0 (atoms 6-11)."""
-    bonds = [(i, (i + 1) % 6, 1.5) for i in range(6)] + [(i, 6 + i, 1.0) for i in range(6)]
+    bonds = [(i, (i + 1) % 6, 1.5) for i in range(6)] + [
+        (i, 6 + i, 1.0) for i in range(6)
+    ]
     return bonded_asset(["C"] * 6 + ["H"] * 6, [6] * 6 + [1] * 6, bonds)
 
 
@@ -682,7 +745,9 @@ def bicyclopentyl_reordered(k: int = 1) -> ChemicalAsset:
 _TET = [(1.0, 1.0, 1.0), (1.0, -1.0, -1.0), (-1.0, 1.0, -1.0), (-1.0, -1.0, 1.0)]
 
 
-def _scaled(direction: tuple[float, float, float], length: float) -> tuple[float, float, float]:
+def _scaled(
+    direction: tuple[float, float, float], length: float
+) -> tuple[float, float, float]:
     norm = math.sqrt(sum(x * x for x in direction))
     return tuple(length * x / norm for x in direction)  # type: ignore[return-value]
 
@@ -745,7 +810,11 @@ def meso_dichlorodifluoroethane() -> ChemicalAsset:
     for h in halves:
         coords += [h, (-h[0], -h[1], -h[2])]
     return ChemicalAsset.model_validate(
-        _mapping(["C", "C", "H", "H", "F", "F", "Cl", "Cl"], [6, 6, 1, 1, 9, 9, 17, 17], coords)
+        _mapping(
+            ["C", "C", "H", "H", "F", "F", "Cl", "Cl"],
+            [6, 6, 1, 1, 9, 9, 17, 17],
+            coords,
+        )
     )
 
 
@@ -755,7 +824,12 @@ MESO_MIRROR = [1, 0, 3, 2, 5, 4, 7, 6]
 def flattened_chfclbr() -> ChemicalAsset:
     """CHFClBr with its four substituents nearly in one plane, so that ``|V|`` is well below 0.2."""
     lengths = [CH, 1.35, 1.77, 1.94]
-    directions = [(1.0, 0.0, 0.05), (0.0, 1.0, -0.05), (-1.0, 0.0, 0.05), (0.0, -1.0, -0.05)]
+    directions = [
+        (1.0, 0.0, 0.05),
+        (0.0, 1.0, -0.05),
+        (-1.0, 0.0, 0.05),
+        (0.0, -1.0, -0.05),
+    ]
     coords = [(0.0, 0.0, 0.0)] + [_scaled(d, r) for d, r in zip(directions, lengths)]
     return ChemicalAsset.model_validate(
         _mapping(["C", "H", "F", "Cl", "Br"], [6, 1, 9, 17, 35], coords)

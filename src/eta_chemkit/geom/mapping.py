@@ -11,13 +11,26 @@ from eta_chemkit.core.asset import Bond, ChemicalAsset
 from eta_chemkit.core.elements import covalent_radius
 from eta_chemkit.core.errors import ChemKitError, ErrorCode
 from eta_chemkit.core.frozen import FrozenMap, FrozenModel
-from eta_chemkit.geom._checks import as_asset, as_real_scalar, check_indices, numeric_guard
+from eta_chemkit.geom._checks import (
+    as_asset,
+    as_real_scalar,
+    check_indices,
+    numeric_guard,
+)
 from eta_chemkit.geom._rdkit_rule import cells_in_range, connectivity_edges
 from eta_chemkit.geom.alignment import MIN_PAIRS, AlignmentResult, kabsch_align
 
-__all__ = ["BOND_RULES", "BondRule", "MappingResult", "infer_bonds", "map_conserved_core"]
+__all__ = [
+    "BOND_RULES",
+    "BondRule",
+    "MappingResult",
+    "infer_bonds",
+    "map_conserved_core",
+]
 
-_BOND_BLOCK_ROWS = 256  # rows of the pairwise matrix held at once; bounds memory to O(256 * n)
+_BOND_BLOCK_ROWS = (
+    256  # rows of the pairwise matrix held at once; bounds memory to O(256 * n)
+)
 
 
 class MappingResult(FrozenModel):
@@ -50,10 +63,16 @@ def map_conserved_core(
     source = as_asset(source, name="source")
     target = as_asset(target, name="target")
     src = check_indices(
-        core_indices_source, source.n_atoms, name="core_indices_source", allow_none=False
+        core_indices_source,
+        source.n_atoms,
+        name="core_indices_source",
+        allow_none=False,
     )
     tgt = check_indices(
-        core_indices_target, target.n_atoms, name="core_indices_target", allow_none=False
+        core_indices_target,
+        target.n_atoms,
+        name="core_indices_target",
+        allow_none=False,
     )
     assert src is not None and tgt is not None
     if len(src) != len(tgt):
@@ -175,7 +194,9 @@ def _hits_squared(sq: np.ndarray, r_rows: np.ndarray, r_all: np.ndarray, factor:
     return sq <= limit * limit
 
 
-def _hits_distance(sq: np.ndarray, r_rows: np.ndarray, r_all: np.ndarray, factor: float):
+def _hits_distance(
+    sq: np.ndarray, r_rows: np.ndarray, r_all: np.ndarray, factor: float
+):
     """``pyykko_scaled``: ``sqrt((dx*dx + dy*dy) + dz*dz) <= factor * (r_i + r_j)``.
 
     ``sq`` is summed per axis in x, y, z order, which is the order ``np.linalg.norm`` of an
@@ -185,7 +206,10 @@ def _hits_distance(sq: np.ndarray, r_rows: np.ndarray, r_all: np.ndarray, factor
     return np.sqrt(sq) <= limit
 
 
-_RULE_HITS = {"cordero_scaled": _hits_squared, "pyykko_scaled": _hits_distance}  # the rdkit rule has its own engine
+_RULE_HITS = {
+    "cordero_scaled": _hits_squared,
+    "pyykko_scaled": _hits_distance,
+}  # the rdkit rule has its own engine
 
 
 def _radius(z: int, lookup: dict[str, str], variant: str | None) -> float | None:
@@ -208,7 +232,9 @@ def _radius(z: int, lookup: dict[str, str], variant: str | None) -> float | None
         return None
 
 
-def _rdkit_bonds(xyz: np.ndarray, radii: np.ndarray, atomic_numbers: Sequence[int]) -> tuple[Bond, ...]:
+def _rdkit_bonds(
+    xyz: np.ndarray, radii: np.ndarray, atomic_numbers: Sequence[int]
+) -> tuple[Bond, ...]:
     """``rdkit_connectivity``: RDKit's ``DetermineConnectivity`` graph (see ``_rdkit_rule``)."""
     far = np.flatnonzero(~cells_in_range(xyz)).tolist()
     if far:
@@ -267,7 +293,11 @@ def infer_bonds(
             error_code=ErrorCode.INVALID_GEOMETRY_INPUT,
             message=f"scale: rule {rule!r} takes no scale (its extension is fixed); pass None",
         )
-    factor = spec.factor if scale is None else as_real_scalar(scale, name="scale", positive=True)
+    factor = (
+        spec.factor
+        if scale is None
+        else as_real_scalar(scale, name="scale", positive=True)
+    )
     # The default rule calls ``covalent_radius(z)`` as v0.3.0 did; only a rule that differs names more.
     lookup: dict[str, str] = {}
     if spec.radius_source != "cordero2008":

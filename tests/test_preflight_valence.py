@@ -16,7 +16,11 @@ R5_TABLE = {
 
 
 def _val(report):
-    return [p for p in (*report.errors, *report.warnings) if p.error_code == "VALENCE_EXCEEDED"]
+    return [
+        p
+        for p in (*report.errors, *report.warnings)
+        if p.error_code == "VALENCE_EXCEEDED"
+    ]
 
 
 def _by_atom(report):
@@ -25,7 +29,10 @@ def _by_atom(report):
 
 def test_table_pin_and_provenance():
     assert dict(_valence.VALENCE) == R5_TABLE
-    assert _valence.PROVENANCE == "ChemKit's own table, textbook valences, no dataset copied"
+    assert (
+        _valence.PROVENANCE
+        == "ChemKit's own table, textbook valences, no dataset copied"
+    )
     assert _valence.PROVENANCE in _valence.__doc__
     with pytest.raises(TypeError):
         _valence.VALENCE[92] = (6, 6)  # type: ignore[index]
@@ -47,7 +54,11 @@ def test_b2h6_inferred_gives_warnings_only():
 def test_b2h6_with_explicit_bonds_is_an_error():
     r = preflight(fx.b2h6_explicit_bonds(), bonds="asset")
     assert not r.passed
-    errs = {p.offending_atom_indices[0]: p for p in r.errors if p.error_code == "VALENCE_EXCEEDED"}
+    errs = {
+        p.offending_atom_indices[0]: p
+        for p in r.errors
+        if p.error_code == "VALENCE_EXCEEDED"
+    }
     assert errs[0].measured_value == 5.0 and errs[1].measured_value == 5.0
 
 
@@ -56,21 +67,31 @@ def test_glycine_neutral_clean_and_zwitterion_warns():
     r = preflight(fx.glycine(True))
     assert r.passed
     (p,) = _val(r)
-    assert p.offending_atom_indices == (0,) and p.severity == "WARNING" and p.measured_value == 4.0
+    assert (
+        p.offending_atom_indices == (0,)
+        and p.severity == "WARNING"
+        and p.measured_value == 4.0
+    )
 
 
 def test_nh4_plus_one_warning_no_error():
     r = preflight(fx.nh4_plus())
     assert r.passed and not r.errors
     (p,) = _val(r)
-    assert p.severity == "WARNING" and p.offending_atom_indices == (0,) and p.measured_value == 4.0
+    assert (
+        p.severity == "WARNING"
+        and p.offending_atom_indices == (0,)
+        and p.measured_value == 4.0
+    )
 
 
 def test_congested_contact_is_a_heavy_atom_error():
     r = preflight(fx.congested_carbons())
     found = _by_atom(r)
     assert list(found) == [0]
-    assert found[0].severity == "ERROR" and found[0].measured_value == 5.0 and not r.passed
+    assert (
+        found[0].severity == "ERROR" and found[0].measured_value == 5.0 and not r.passed
+    )
 
 
 def test_pentavalent_carbon_by_profile():
@@ -96,14 +117,16 @@ def test_metal_contacts_excluded_organometallic_counted_organic():
 def test_nitro_drawn_pentavalent_is_an_error_with_asset_bonds():
     r = preflight(fx.nitro_asset(), bonds="asset")
     (p,) = _val(r)
-    assert p.severity == "ERROR" and p.offending_atom_indices == (1,) and p.measured_value == 5.0
+    assert (
+        p.severity == "ERROR"
+        and p.offending_atom_indices == (1,)
+        and p.measured_value == 5.0
+    )
 
 
 def test_asset_bonds_sum_float_orders():
     m = fx.nitro_asset()
-    m["bonds"] = [
-        {**b, "order": 1.75} if b["order"] == 2.0 else b for b in m["bonds"]
-    ]
+    m["bonds"] = [{**b, "order": 1.75} if b["order"] == 2.0 else b for b in m["bonds"]]
     (p,) = _val(preflight(m, bonds="asset"))
     assert p.measured_value == 4.5 and p.severity == "ERROR"
 
@@ -112,7 +135,10 @@ def test_inferred_h_is_never_an_error():
     # H with two neighbours (B2H6's bridge) is a WARNING under inference; explicit bonds make it an ERROR.
     inferred = _by_atom(preflight(fx.b2h6()))
     assert inferred[2].severity == "WARNING" and inferred[3].severity == "WARNING"
-    assert _by_atom(preflight(fx.b2h6_explicit_bonds(), bonds="asset"))[2].severity == "ERROR"
+    assert (
+        _by_atom(preflight(fx.b2h6_explicit_bonds(), bonds="asset"))[2].severity
+        == "ERROR"
+    )
 
 
 def test_elements_outside_the_table_get_no_payload():
@@ -128,9 +154,18 @@ def test_findings_sorted_and_capped():
         coords += [(x + 6.0 * k, y, z) for x, y, z in m["coords"]]
         symbols += m["symbols"]
         zs += m["atomic_numbers"]
-    r = preflight({"symbols": symbols, "atomic_numbers": zs, "coords": coords, "multiplicity": 2 if n % 2 else 1})
+    r = preflight(
+        {
+            "symbols": symbols,
+            "atomic_numbers": zs,
+            "coords": coords,
+            "multiplicity": 2 if n % 2 else 1,
+        }
+    )
     found = [p for p in r.errors if p.error_code == "VALENCE_EXCEEDED"]
     assert len(found) == _MAX_PER_CODE
-    assert [p.offending_atom_indices[0] for p in found] == [6 * k for k in range(_MAX_PER_CODE)]
+    assert [p.offending_atom_indices[0] for p in found] == [
+        6 * k for k in range(_MAX_PER_CODE)
+    ]
     (trunc,) = [p for p in r.warnings if p.error_code == ErrorCode.REPORT_TRUNCATED]
     assert trunc.measured_value == 5.0

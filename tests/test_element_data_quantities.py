@@ -57,9 +57,13 @@ def test_a_vdw_row_at_3_4_angstrom_loads_under_its_rule(only_test_rules):
 
 
 def test_a_covalent_row_at_3_4_angstrom_fails_with_its_line():
-    rows = [_row(z, "covalent_radius", "cordero2008", value="1.0") for z in range(1, 97)]
+    rows = [
+        _row(z, "covalent_radius", "cordero2008", value="1.0") for z in range(1, 97)
+    ]
     rows[0] = _row(1, "covalent_radius", "cordero2008", value="3.4")
-    rows += [_row(z, "covalent_radius", "pyykko2009", value="1.0") for z in range(1, 119)]
+    rows += [
+        _row(z, "covalent_radius", "pyykko2009", value="1.0") for z in range(1, 119)
+    ]
     message = _fault(_text(*rows))
     assert "line 2" in message and "3.4" in message
 
@@ -102,10 +106,14 @@ def test_the_rule_unit_and_range_are_per_quantity_and_source(only_test_rules):
 def test_packaged_covalent_values_are_unchanged_from_v031():
     table = elements._default_radii()
     by_variant = sorted(
-        (s, z, v, val) for (q, s, z, v), val in table.by_variant.items() if q == "covalent_radius"
+        (s, z, v, val)
+        for (q, s, z, v), val in table.by_variant.items()
+        if q == "covalent_radius"
     )
     defaults = sorted(
-        (s, z, val) for (q, s, z), val in table.defaults.items() if q == "covalent_radius"
+        (s, z, val)
+        for (q, s, z), val in table.defaults.items()
+        if q == "covalent_radius"
     )
     text = "\n".join(f"{s}|{z}|{v}|{val!r}" for s, z, v, val in by_variant)
     text += "\n--\n" + "\n".join(f"{s}|{z}|{val!r}" for s, z, val in defaults)

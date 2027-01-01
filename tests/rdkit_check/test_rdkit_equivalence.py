@@ -27,17 +27,19 @@ try:
     import rdkit  # noqa: F401
 except ImportError:
     if REQUIRED:
-        pytest.fail("CHEMKIT_REQUIRE_RDKIT_CHECK=1 but rdkit is not importable", pytrace=False)
+        pytest.fail(
+            "CHEMKIT_REQUIRE_RDKIT_CHECK=1 but rdkit is not importable", pytrace=False
+        )
     pytest.skip("rdkit check environment not active", allow_module_level=True)
 
-import _bond_sets as sets  # noqa: E402
-import numpy as np  # noqa: E402
-from _geometry_builders import FIXTURES  # noqa: E402
-from oracles.rxncat_perceive_bonds import as_state, perceive_bonds  # noqa: E402
-from test_bond_rules_tsopt import ALLOW_LIST, TSOPT_COMMIT, read_allow_listed  # noqa: E402
+import _bond_sets as sets
+import numpy as np
+from _geometry_builders import FIXTURES
+from oracles.rxncat_perceive_bonds import as_state, perceive_bonds
+from test_bond_rules_tsopt import ALLOW_LIST, TSOPT_COMMIT, read_allow_listed
 
-from eta_chemkit.core.asset import ChemicalAsset  # noqa: E402
-from eta_chemkit.geom import infer_bonds  # noqa: E402
+from eta_chemkit.core.asset import ChemicalAsset
+from eta_chemkit.geom import infer_bonds
 
 RULE = "rdkit_connectivity"
 
@@ -60,8 +62,8 @@ def _compare(label: str, assets: list[tuple[str, ChemicalAsset]]) -> int:
                 f"{name}: symbols={list(asset.symbols)} coords={asset.coords_array().tolist()} "
                 f"only in ChemKit={sorted(got - expected)} only in RDKit={sorted(expected - got)}"
             )
-    assert not failures, f"{label}: {len(failures)} of {len(assets)} differ:\n" + "\n".join(
-        failures[:5]
+    assert not failures, (
+        f"{label}: {len(failures)} of {len(assets)} differ:\n" + "\n".join(failures[:5])
     )
     print(f"SET {label}: {len(assets)} structures, 0 differences")
     return len(assets)
@@ -70,14 +72,18 @@ def _compare(label: str, assets: list[tuple[str, ChemicalAsset]]) -> int:
 def test_the_environment_is_recorded():
     import rdkit
 
-    print(f"ENV platform={platform.platform()} machine={platform.machine()} rdkit={rdkit.__version__}")
+    print(
+        f"ENV platform={platform.platform()} machine={platform.machine()} rdkit={rdkit.__version__}"
+    )
     assert rdkit.__version__
 
 
 def test_required_mode_has_both_repositories():
     if REQUIRED:
         for var in ("ETA_TSOPT_REPO", "ETA_RXNCAT_REPO"):
-            assert os.environ.get(var), f"CHEMKIT_REQUIRE_RDKIT_CHECK=1 but {var} is not set"
+            assert os.environ.get(var), (
+                f"CHEMKIT_REQUIRE_RDKIT_CHECK=1 but {var} is not set"
+            )
 
 
 def test_builder_structures():
@@ -86,11 +92,22 @@ def test_builder_structures():
 
 
 def test_seeded_boxes_set_a():
-    assert _compare("a: seeded boxes", [(f"box{k}", a) for k, a in enumerate(sets.seeded_boxes())]) == 200
+    assert (
+        _compare(
+            "a: seeded boxes",
+            [(f"box{k}", a) for k, a in enumerate(sets.seeded_boxes())],
+        )
+        == 200
+    )
 
 
 def test_h_clusters_set_b():
-    assert _compare("b: H clusters", [(f"hcl{k}", a) for k, a in enumerate(sets.h_clusters())]) == 200
+    assert (
+        _compare(
+            "b: H clusters", [(f"hcl{k}", a) for k, a in enumerate(sets.h_clusters())]
+        )
+        == 200
+    )
 
 
 def test_boundary_pairs_set_c():
@@ -102,24 +119,35 @@ def test_boundary_pairs_set_c():
         assert _oracle(assets[k + 2]) == set(), k
     assert _compare("c: rdkit boundary", named) == len(assets)
     # the other rules' boundary sets are ordinary inputs here too
-    other = [(f"cordero_boundary{k}", a) for k, a in enumerate(sets.cordero_boundary_set())]
-    other += [(f"pyykko_boundary{k}", a) for k, a in enumerate(sets.pyykko_boundary_set())]
+    other = [
+        (f"cordero_boundary{k}", a) for k, a in enumerate(sets.cordero_boundary_set())
+    ]
+    other += [
+        (f"pyykko_boundary{k}", a) for k, a in enumerate(sets.pyykko_boundary_set())
+    ]
     _compare("c: other rules' boundaries", other)
 
 
 def test_cap_set_d():
-    assert _compare("d: cap", [(f"cap{k}", a) for k, a in enumerate(sets.cap_set())]) == 4
+    assert (
+        _compare("d: cap", [(f"cap{k}", a) for k, a in enumerate(sets.cap_set())]) == 4
+    )
 
 
 def test_order_lattices_set_e():
     assets = sets.order_lattices()
-    assert _compare("e: order lattices", [(f"lat{k}", a) for k, a in enumerate(assets)]) == 60
+    assert (
+        _compare("e: order lattices", [(f"lat{k}", a) for k, a in enumerate(assets)])
+        == 60
+    )
 
 
 def test_synthetic_cases_agree_with_rdkit():
     cases = sets.rdkit_cases()
     for name, (asset, expected) in cases.items():
-        assert _oracle(asset) == expected, f"{name}: the hand-derived literal disagrees with RDKit"
+        assert _oracle(asset) == expected, (
+            f"{name}: the hand-derived literal disagrees with RDKit"
+        )
     _compare("R8 synthetic", [(n, a) for n, (a, _e) in cases.items()])
 
 
@@ -139,15 +167,23 @@ def test_rcov_float32_images_equal_rdkits_for_z_1_to_96_except_v_and_ra():
         mine = np.float32(sets.rdkit_radius(SYMBOLS[z - 1]))
         theirs = np.float32(table.GetRcovalent(z))
         if mine != theirs:
-            differing[z] = (sets.rdkit_radius(SYMBOLS[z - 1]), float(table.GetRcovalent(z)))
+            differing[z] = (
+                sets.rdkit_radius(SYMBOLS[z - 1]),
+                float(table.GetRcovalent(z)),
+            )
     assert differing == RCOV_DIVERGENCES, differing
-    print("R18: 94 float32 images equal (Mn/Fe/Co low spin); differ only V and Ra:", differing)
+    print(
+        "R18: 94 float32 images equal (Mn/Fe/Co low spin); differ only V and Ra:",
+        differing,
+    )
 
 
 def test_tsopt_allow_list():
     repo = os.environ.get("ETA_TSOPT_REPO")
     if not repo:
-        pytest.skip("ETA_TSOPT_REPO is not set")  # REQUIRED mode fails in the test above
+        pytest.skip(
+            "ETA_TSOPT_REPO is not set"
+        )  # REQUIRED mode fails in the test above
     assets = read_allow_listed(repo, TSOPT_COMMIT, ALLOW_LIST)
     assert len(assets) == 3
     _compare("ADR-0016 (Eta-TSOpt 56a8b81)", sorted(assets.items()))
@@ -189,7 +225,9 @@ RXNCAT_ALLOW_LIST = {
 def test_rxncat_allow_list():
     repo = os.environ.get("ETA_RXNCAT_REPO")
     if not repo:
-        pytest.skip("ETA_RXNCAT_REPO is not set")  # REQUIRED mode fails in the test above
+        pytest.skip(
+            "ETA_RXNCAT_REPO is not set"
+        )  # REQUIRED mode fails in the test above
     assets = read_allow_listed(repo, ETA_RXNCAT_COMMIT, RXNCAT_ALLOW_LIST)
     assert len(assets) == 2
     _compare("Eta-RxnCat allow-list (bec7fa5)", sorted(assets.items()))

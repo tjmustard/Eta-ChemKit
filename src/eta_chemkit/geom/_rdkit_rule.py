@@ -41,7 +41,10 @@ _MAXDIST2 = 29.7025  # the 5.45 A cap, squared
 _EXTDIST = 0.45
 _KX, _KY, _KZ = 571, 127, 3
 _PROBES = tuple(
-    dx + dy + dz for dx in (-_KX, 0, _KX) for dy in (-_KY, 0, _KY) for dz in (-_KZ, 0, _KZ)
+    dx + dy + dz
+    for dx in (-_KX, 0, _KX)
+    for dy in (-_KY, 0, _KY)
+    for dz in (-_KZ, 0, _KZ)
 )
 # RDKit keeps the key in a 32-bit int; beyond this cell range the key would wrap (undefined in C++).
 MAX_CELL = (2**31 - 1) // (_KX + _KY + _KZ)
@@ -95,7 +98,9 @@ def _drop(adj: list[list[int]], i: int, j: int) -> None:
     adj[j].remove(i)
 
 
-def _hydrogen_pass(xyz: NDArray[np.float64], is_h: list[bool], adj: list[list[int]]) -> None:
+def _hydrogen_pass(
+    xyz: NDArray[np.float64], is_h: list[bool], adj: list[list[int]]
+) -> None:
     for i in range(len(adj)):
         if not is_h[i] or len(adj[i]) <= 1:
             continue
