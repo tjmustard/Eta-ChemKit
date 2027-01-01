@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: 91 new contract tests pass; part 1 604, part 2 998, part 3 162 passed, licence gate exit 0, all through the lane
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

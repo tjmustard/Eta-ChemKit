@@ -10,7 +10,7 @@ intent: "Build RunnerContract with R15's argument checks, R11's pre-flight gate,
 depends_on: [OPR.0.5.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: runners
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/runners/__init__.py, src/eta_chemkit/runners/contract.py, src/eta_chemkit/runners/_units.py, tests/_fake_engines.py, tests/test_runner_contract.py]
@@ -48,11 +48,11 @@ US3, US4, US5, US6, US7, US13
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] `tests/_fake_engines.py` and the failing tests; record which fail through the lane.
-- [ ] `_units.py`, argument checks, gate and location (items 1-4 a-e).
-- [ ] Probe, scratch, R8 environment and R4's group lifecycle (items 4 d-f, 5, 6).
-- [ ] R3's classification, R19/R21, record assembly, R10 and R14 (items 4 f-i, 7).
-- [ ] Parts 1, 2 and 3 and the licence gate through the lane, part 3's wall time and RSS recorded; `ensure-node` for `runners` (Module, parent `eta_chemkit`); `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
+- [x] `tests/_fake_engines.py` and the failing tests; record which fail through the lane.
+- [x] `_units.py`, argument checks, gate and location (items 1-4 a-e).
+- [x] Probe, scratch, R8 environment and R4's group lifecycle (items 4 d-f, 5, 6).
+- [x] R3's classification, R19/R21, record assembly, R10 and R14 (items 4 f-i, 7).
+- [x] Parts 1, 2 and 3 and the licence gate through the lane, part 3's wall time and RSS recorded; `ensure-node` for `runners` (Module, parent `eta_chemkit`); `hypergraph_updater.py --from-diff`; proof via `hyper_spec.py proof`.
 
 **Operating notes.** Every test through the host lane (`hacf-host.py job run`). Proof items through `hyper_spec.py proof`. Explicit paths only.
 

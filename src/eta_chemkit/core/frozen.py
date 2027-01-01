@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping
 from typing import Any, Self, TypeVar
 
@@ -77,7 +78,19 @@ class FrozenMap(Mapping[K, V]):
         cls, source_type: Any, handler: GetCoreSchemaHandler
     ) -> core_schema.CoreSchema:
         args = getattr(source_type, "__args__", None)
-        if args and len(args) == 2:
+        if args and len(args) == 2 and args[0] is int:
+            # JSON object keys are always strings: on JSON input an int key takes a canonical
+            # decimal string only; python input and serialisation are unchanged.
+            dict_schema = core_schema.dict_schema(
+                keys_schema=core_schema.json_or_python_schema(
+                    json_schema=core_schema.no_info_before_validator_function(
+                        _canonical_int_key, core_schema.int_schema(strict=True)
+                    ),
+                    python_schema=core_schema.int_schema(strict=True),
+                ),
+                values_schema=handler.generate_schema(args[1]),
+            )
+        elif args and len(args) == 2:
             dict_schema = handler.generate_schema(dict[args[0], args[1]])  # type: ignore[valid-type]
         else:
             dict_schema = handler.generate_schema(dict[Any, Any])
@@ -94,6 +107,18 @@ class FrozenMap(Mapping[K, V]):
     @classmethod
     def _from_dict(cls, value: dict[Any, Any]) -> FrozenMap[Any, Any]:
         return cls(value)
+
+
+_CANONICAL_INT = re.compile(r"0|-?[1-9][0-9]*")
+
+
+def _canonical_int_key(value: Any) -> Any:
+    """A JSON object key for an int: ``"0"``, ``"7"``, ``"-3"``; never ``"01"``, ``"+1"``, ``" 1"``."""
+    if isinstance(value, str):
+        if not _CANONICAL_INT.fullmatch(value):
+            raise ValueError(f"not a canonical decimal integer key: {value!r}")
+        return int(value)
+    return value
 
 
 def _as_dict(value: Any) -> Any:

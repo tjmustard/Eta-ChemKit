@@ -1,0 +1,139 @@
+"""Test-only fake engines for the runner contract (release-0.5.0, slice 02; R17).
+
+No real engine, and no engine's format, appears here. ``FakeEngine`` is a ``RunnerContract``
+subclass named ``"xtb"`` that reads a small ``outcome.json`` the fake writes, so the contract is
+tested apart from any engine's own output.
+
+Each fake is a ``#!/bin/sh`` wrapper that runs ``exec "<sys.executable>" -I -S "<fake>.py" "$@"``
+with every path quoted; the Python body sits next to it. No shebang carries interpreter flags.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from eta_chemkit.core.asset import ChemicalAsset
+from eta_chemkit.core.io_xyz import write_xyz
+from eta_chemkit.runners.contract import Outcome, RunnerContract
+
+ENV_VAR = "ETA_CHEMKIT_XTB"
+VERSION_LINE = "fake-engine 1.2.3"
+
+
+def make_fake(directory: Path, name: str, body: str) -> Path:
+    """Write ``<name>.py`` (the body) and the executable ``<name>`` wrapper; return the wrapper."""
+    directory.mkdir(parents=True, exist_ok=True)
+    script = directory / f"{name}.py"
+    script.write_text(body, encoding="utf-8")
+    wrapper = directory / name
+    wrapper.write_text(
+        f'#!/bin/sh\nexec "{sys.executable}" -I -S "{script}" "$@"\n', encoding="utf-8"
+    )
+    wrapper.chmod(wrapper.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return wrapper
+
+
+def fake_body(
+    outcome: Mapping[str, Any] | None = None,
+    *,
+    exit_code: int = 0,
+    stdout: str = "",
+    stderr: str = "",
+    files: Mapping[str, str] | None = None,
+    pre: str = "",
+    post: str = "",
+    probe: str | None = None,
+) -> str:
+    """Python source for a fake engine.
+
+    With ``--version`` it prints ``probe`` (default the version line) and exits 0. Otherwise it
+    runs ``pre``, writes ``outcome.json`` from ``outcome`` (skipped when ``None``) and ``files``
+    into the cwd, prints ``stdout`` and ``stderr``, runs ``post`` and exits with ``exit_code``.
+    """
+    return "\n".join(
+        [
+            "import json, os, signal, sys, time",
+            "if '--version' in sys.argv:",
+            f"    print({(VERSION_LINE if probe is None else probe)!r}); sys.exit(0)",
+            pre,
+            f"_outcome = json.loads({json.dumps(outcome)!r})",
+            "if _outcome is not None:",
+            "    open('outcome.json', 'w').write(json.dumps(_outcome))",
+            f"for _name, _text in json.loads({json.dumps(dict(files or {}))!r}).items():",
+            "    open(_name, 'w').write(_text)",
+            f"sys.stdout.write({stdout!r}); sys.stdout.flush()",
+            f"sys.stderr.write({stderr!r}); sys.stderr.flush()",
+            post,
+            f"sys.exit({exit_code})",
+            "",
+        ]
+    )
+
+
+def converged(asset: ChemicalAsset, task: str, **over: Any) -> dict[str, Any]:
+    """A fake's outcome for a successful run of ``task`` on ``asset``."""
+    base: dict[str, Any] = {"success": True, "energy_hartree": -76.0}
+    if task == "gradient":
+        base["gradient"] = [[0.0, 0.0, 0.01 * (i + 1)] for i in range(asset.n_atoms)]
+    if task == "hess":
+        base["frequencies_cm1"] = [-5.0, 0.0, 1500.0, 3600.0]
+    base.update(over)
+    return base
+
+
+class FakeEngine(RunnerContract):
+    """``engine == "xtb"``; finds its fake the way the real runner will (R6, R7)."""
+
+    _engine = "xtb"
+    _supported_tasks = ("energy", "gradient", "opt", "hess")
+
+    def __init__(
+        self,
+        *,
+        executable: str | os.PathLike[str] | None = None,
+        typed: Mapping[str, Any] | None = None,
+        env: Mapping[str, str] | None = None,
+        **kw: Any,
+    ) -> None:
+        super().__init__(**kw)
+        self._executable = executable
+        self._typed = dict(typed or {})
+        self._env = dict(env or {})
+
+    def _locate(self) -> tuple[str | None, str, str]:
+        return self._locate_executable(
+            self._executable, env_var=ENV_VAR, argument_name="executable", path_name="xtb"
+        )
+
+    def _probe_argv(self, path: str) -> list[str]:
+        return [path, "--version"]
+
+    def _read_probe(self, exit_code: int, stdout: str) -> tuple[bool, str | None, Mapping[str, Any]]:
+        if exit_code != 0 or not stdout.startswith("fake-engine"):
+            return False, None, {}
+        parts = stdout.split()
+        return True, (parts[1] if len(parts) > 1 else None), {}
+
+    def _write_job(self, scratch: Path, asset: ChemicalAsset, task: str) -> None:
+        write_xyz(asset, scratch / "input.xyz")
+
+    def _argv(self, path: str, task: str) -> list[str]:
+        return [path, "input.xyz", f"--{task}"]
+
+    def _parse(self, scratch: Path, task: str, exit_code: int, stdout_text: str) -> Outcome:
+        target = scratch / "outcome.json"
+        if not target.is_file():
+            return Outcome(success=False, missing="outcome.json")
+        return Outcome(**json.loads(target.read_text(encoding="utf-8")))
+
+    def _settings(self) -> Mapping[str, Any]:
+        return self._typed
+
+    def _extra_env(self) -> Mapping[str, str]:
+        return self._env

@@ -75,7 +75,7 @@ nodes:
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -124,14 +124,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: patched description
 - id: asset
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -169,14 +169,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: permutations
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -214,14 +214,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: io_xyz
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -274,14 +274,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: frozen
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/core/frozen.py
   description: >-
@@ -292,7 +292,12 @@ nodes:
     self, __deepcopy__ deep-copies; its Pydantic core schema validates any Mapping
     as dict[K, V], wraps it in FrozenMap and serialises as a plain dict. FrozenModel:
     a Pydantic BaseModel with frozen=True, extra=forbid, strict=True whose model_copy(update=...)
-    and model_construct re-validate. Depends only on pydantic.
+    and model_construct re-validate. Depends only on pydantic. Scope addition in OPR.0.5.0.2
+    (lead-authorised): for FrozenMap[int, V] the core schema takes JSON object keys
+    as canonical decimal strings only ('0', '7', '-3'; '01', '+1', ' 1', '1.0', '-0'
+    and the empty string raise ValueError) and python input and serialisation are
+    unchanged, so a TopologyDiffResult with a permutation_map round-trips through
+    JSON.
   inputs:
   - data_type: Python mappings and model field values from callers and core modules
     external: python_caller
@@ -309,10 +314,10 @@ nodes:
     reviewed_by: audit:OPR.0.4.0.9
     summary: reviewed; nothing patched
   provenance:
-    last_slice: OPR.0.4.0.9
+    last_slice: OPR.0.5.0.2
 - id: errors
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/errors.py
   description: >-
@@ -351,14 +356,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: patched description
 - id: elements
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/core/elements.py
   - src/eta_chemkit/core/data/element_data.csv
@@ -416,14 +421,14 @@ nodes:
     - core
     member_of: []
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -475,14 +480,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: transforms
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
     ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
@@ -527,14 +532,14 @@ nodes:
   files:
   - src/eta_chemkit/geom/transforms.py
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: alignment
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     src/eta_chemkit/geom/alignment.py (OPR.0.2.0.3): kabsch_align(mobile, reference,
     mobile_indices=None, ref_indices=None) -> (ChemicalAsset, AlignmentResult). Pairs
@@ -582,10 +587,10 @@ nodes:
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
 - id: mapping
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     src/eta_chemkit/geom/mapping.py: map_conserved_core(source, target, core_indices_source,
     core_indices_target) -> MappingResult (validation: as_asset, index rule, LENGTH_MISMATCH,
@@ -653,10 +658,10 @@ nodes:
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
 - id: zmatrix
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -704,14 +709,14 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -761,14 +766,14 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -814,14 +819,14 @@ nodes:
   - src/eta_chemkit/geom/ring_scan.py
   - tests/test_zmatrix_ring_scan.py
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -859,7 +864,8 @@ nodes:
     both), compared under the tier's map and judged up to an unpinned automorphism
     of after's graph, so meso/C2 relabels are no finding. Tests: test_preflight_validator,
     test_preflight_valence, test_graph_key, test_isomorphism, test_topology_diff,
-    test_topology_stereo; fixtures in _validator_fixtures.py.
+    test_topology_stereo; fixtures in _validator_fixtures.py. TopologyDiffResult now
+    round-trips through JSON for every tier (OPR.0.5.0.2; FrozenMap int keys, core/frozen.py).
   inputs:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload, FrozenModel/FrozenMap
       and IndexPermutation from core
@@ -893,14 +899,14 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
@@ -948,8 +954,51 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.5.0.1
+    last_slice: OPR.0.5.0.2
   review:
     reviewed_at: '2027-01-01T06:39:31+00:00'
     reviewed_by: audit:OPR.0.5.0.1
     summary: patched description, inputs, outputs
+- id: runners
+  dimension: Module
+  status: dirty
+  files:
+  - src/eta_chemkit/runners/__init__.py
+  - src/eta_chemkit/runners/contract.py
+  - src/eta_chemkit/runners/_units.py
+  - tests/_fake_engines.py
+  - tests/test_runner_contract.py
+  description: >-
+    The external-engine run procedure (OPR.0.5.0.2; mission release-0.5.0 R3, R4,
+    R6-R8, R10, R11, R14, R15, R19, R21, 5.5). src/eta_chemkit/runners/__init__.py
+    re-exports __all__ = [RunnerContract, TASKS]. contract.py: TASKS, the frozen Outcome
+    dataclass (success, failure None/SCF/MAX_STEPS/IMPORT, energy_hartree, gradient,
+    frequencies_cm1, output_xyz, missing) and RunnerContract, a base class whose subclass
+    supplies _engine, _supported_tasks, _locate, _probe_argv, _read_probe, _write_job,
+    _argv, _parse (plus optional _probe_gap, _settings, _extra_env). run(asset, task,
+    run_id=None) checks R15 arguments (INVALID_RUNNER_INPUT raises), runs preflight
+    (R11; a failed report is PREFLIGHT_FAILED and starts nothing), locates the engine
+    (R6 precedence, R7 absolute path via _locate_executable), probes it in its own
+    mkdtemp directory (30 s, R8 environment), runs the engine with Popen(shell=False,
+    start_new_session=True, stdout and stderr to files) and kills the whole process
+    group in a finally on every exit path (_kill_group: SIGTERM, 2 s, SIGKILL, reap,
+    poll until gone), removes scratch only after the group is gone, classifies fail-closed
+    (R3 rows 4-10, never defaulting to CONVERGED), reads the opt geometry into a bond-less
+    asset (R19), runs diff_topology with diff_budget (R21; any ChemKitError from it
+    becomes a WARNING), scrubs scratch paths (R10), reads tails through a 16,000-byte
+    window cut to 4,000 characters (R14) and returns a CalculationRecord. _units.py
+    holds HARTREE_EV and BOHR_ANGSTROM (CODATA 2022) and ev_per_angstrom_to_hartree_per_bohr.
+    No engine is run by any test: tests/_fake_engines.py holds a test-only FakeEngine
+    subclass and /bin/sh-wrapped fakes; tests/test_runner_contract.py proves the contract.
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - logging
+    - validators
+    - core
+    implements: []
+    member_of:
+    - eta_chemkit
+  provenance:
+    last_slice: OPR.0.5.0.2
