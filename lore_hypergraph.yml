@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 29
+  ADR: 35
   STORY: 2
   CANON: 0
 nodes:
@@ -1287,3 +1287,251 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.4.0
+- id: ADR-0030
+  type: decision
+  title: 'Runner outcomes fail closed: CONVERGED only on a documented positive success
+    signal, with a status-to-codes table'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0030-runner-outcomes-fail-closed-converged-only-on-a-documented-p.md
+  content_sha256: 25ed5d94287f1b9e41262a76ac4c49b203c2b54ddb88ad2b43e539ce41c9a93e
+  anchors:
+    components:
+    - errors
+    files:
+    - src/eta_chemkit/core/errors.py
+    symbols: []
+  planned:
+    components:
+    - logging
+    - runners
+    files:
+    - src/eta_chemkit/logging/records.py
+    - src/eta_chemkit/runners/contract.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T06:29:06+00:00'
+    source: OPR.0.5.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T06:29:06+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.5.0
+- id: ADR-0031
+  type: decision
+  title: Engines run in their own process group, killed on every exit path before
+    scratch is removed
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0031-engines-run-in-their-own-process-group-killed-on-every-exit.md
+  content_sha256: d503b9faf2d314453b38ae15ba56fbb2edf39c15eaa6bf74c7674b6cf5a5181d
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - runners
+    files:
+    - src/eta_chemkit/runners/contract.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T06:29:07+00:00'
+    source: OPR.0.5.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T06:29:07+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.5.0
+- id: ADR-0032
+  type: decision
+  title: 'ChemKit downloads nothing: MACE and UMA take a local model file and run
+    offline'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0032-chemkit-downloads-nothing-mace-and-uma-take-a-local-model-fi.md
+  content_sha256: 958390ddf9a40c98796b3aa15a1b04408c571f03918efccad9b276e0198b77e7
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - runners
+    files:
+    - src/eta_chemkit/runners/mace_runner.py
+    - src/eta_chemkit/runners/uma_runner.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T06:29:08+00:00'
+    source: OPR.0.5.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T06:29:08+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.5.0
+- id: ADR-0033
+  type: decision
+  title: Engine location by argument, then environment variable, then PATH for xtb
+    only; never sys.executable
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0033-engine-location-by-argument-then-environment-variable-then-p.md
+  content_sha256: 51b940342431e1c64e4b528e4f7543e8ec4f91c4ab2924bdbfcb6af3d85a28d6
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - runners
+    files:
+    - src/eta_chemkit/runners/contract.py
+    - src/eta_chemkit/runners/_script_runner.py
+    - src/eta_chemkit/runners/xtb_runner.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T06:29:10+00:00'
+    source: OPR.0.5.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T06:29:10+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.5.0
+- id: ADR-0034
+  type: decision
+  title: 'A seventh status, PREFLIGHT_FAILED: preflight gates every run before any
+    process starts'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0034-a-seventh-status-preflight-failed-preflight-gates-every-run.md
+  content_sha256: 6de48921664404ffc36731cd562168243aeabd3a7f103e3c408413b9d8a0a5db
+  anchors:
+    components:
+    - validators
+    files:
+    - src/eta_chemkit/validators/preflight.py
+    symbols: []
+  planned:
+    components:
+    - runners
+    - logging
+    files:
+    - src/eta_chemkit/runners/contract.py
+    - src/eta_chemkit/logging/records.py
+  relates_to:
+  - ADR-0024
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T06:29:12+00:00'
+    source: OPR.0.5.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T06:29:12+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.5.0
+- id: ADR-0035
+  type: decision
+  title: Calculation records are versioned strict JSONL, appended atomically and scrubbed
+    of scratch paths and environment values
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0035-calculation-records-are-versioned-strict-jsonl-appended-atom.md
+  content_sha256: 7dc0e5c3add5671a3c6c3bc6e60232fd938ea5c675f4946e1f86b137de6b9a80
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - logging
+    - runners
+    files:
+    - src/eta_chemkit/logging/records.py
+    - src/eta_chemkit/runners/contract.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T06:29:13+00:00'
+    source: OPR.0.5.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T06:29:13+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.5.0
