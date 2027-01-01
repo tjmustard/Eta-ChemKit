@@ -2,7 +2,7 @@
 id: OPR.0.3.0.6
 slice: 06-builder-cut-bonds
 mission: release-0.3.0
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Make build_focused_zmatrix and build_double_ended_zmatrix report as cut
 depends_on: [OPR.0.3.0.4, OPR.0.3.0.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: ring_scan
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/ring_scan.py, src/eta_chemkit/geom/_graph.py, tests/test_zmatrix_ring_scan.py, tests/test_geom_graph.py, CHANGELOG.md]

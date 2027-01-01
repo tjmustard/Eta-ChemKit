@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -64,9 +64,9 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.6
   review:
-    reviewed_at: '2026-12-31T18:21:23+00:00'
-    reviewed_by: audit:OPR.0.3.0.5
-    summary: patched description, files
+    reviewed_at: '2027-01-01T01:25:15+00:00'
+    reviewed_by: audit:OPR.0.3.0.6
+    summary: reviewed; nothing patched
 - id: core
   dimension: Module
   status: clean
@@ -393,7 +393,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -445,9 +445,9 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.6
   review:
-    reviewed_at: '2026-12-31T18:21:23+00:00'
-    reviewed_by: audit:OPR.0.3.0.5
-    summary: patched description, files
+    reviewed_at: '2027-01-01T01:25:15+00:00'
+    reviewed_by: audit:OPR.0.3.0.6
+    summary: reviewed; nothing patched
 - id: transforms
   dimension: Atomic
   status: clean
@@ -606,7 +606,7 @@ nodes:
     last_slice: OPR.0.3.0.1
 - id: zmatrix
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -656,12 +656,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.6
   review:
-    reviewed_at: '2026-12-31T17:21:42+00:00'
-    reviewed_by: audit:OPR.0.3.0.4
-    summary: patched description
+    reviewed_at: '2027-01-01T01:25:15+00:00'
+    reviewed_by: audit:OPR.0.3.0.6
+    summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -713,12 +713,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.6
   review:
-    reviewed_at: '2026-12-31T17:21:42+00:00'
-    reviewed_by: audit:OPR.0.3.0.4
-    summary: patched description
+    reviewed_at: '2027-01-01T01:25:15+00:00'
+    reviewed_by: audit:OPR.0.3.0.6
+    summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: dirty
+  status: clean
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -732,8 +732,10 @@ nodes:
     and identity, one RingClosure per cut, and RING_CLOSURE_STRAIN, CUT_BOND_FALLBACK
     and ISOLATED_ATOM warnings returned, never raised. Re-exports select_ring_cut_bond;
     nine names added to eta_chemkit.geom (24 in all). The seam is reported, never
-    relaxed. Tests: tests/test_zmatrix_ring_scan.py (round trips to 1e-6, targets
-    and rigid-motion prediction to 1e-9, fault order, 2,000-atom ring scan).
+    relaxed. Tests: tests/test_zmatrix_ring_scan.py (round trips to 1e-6, cut_bonds
+    equal to the unheld set and to forest_cut over every ring fixture with each ring
+    bond protected in turn (R21), targets and rigid-motion prediction to 1e-9, fault
+    order, 2,000-atom ring scan).
   inputs:
   - data_type: ChemicalAsset, focus or center atoms (0-based), scan atoms, target
       sequences (angstrom or degrees), mode, optional bonds and protected_bonds pairs
@@ -764,6 +766,6 @@ nodes:
   provenance:
     last_slice: OPR.0.3.0.6
   review:
-    reviewed_at: '2026-12-31T17:21:42+00:00'
-    reviewed_by: audit:OPR.0.3.0.4
-    summary: patched inputs, outputs
+    reviewed_at: '2027-01-01T01:25:15+00:00'
+    reviewed_by: audit:OPR.0.3.0.6
+    summary: patched description
