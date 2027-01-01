@@ -65,6 +65,12 @@ All notable changes to this project are recorded here. The format follows
 - **The OIN-SMILES adapter.** It waits for TJ's go. No `oin` module exists and the `oin` extra
   stays empty.
 
+### Data licence
+`python3 .agents/scripts/hyper_data.py release-lines` prints no line for this release: no data file
+changed since v0.5.0 (`git diff --stat v0.5.0 -- src/eta_chemkit/core/data/ SOURCES.yml` is empty).
+`src/eta_chemkit/core/data/element_data.csv` keeps its v0.5.0 content (`SOURCES.yml` verdict `own`),
+and the adapters add no data.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

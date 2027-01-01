@@ -18,7 +18,7 @@
 - Z-matrix round trips and ring-aware bond, angle and dihedral scans, with ring-closure reports, a fewest-cut selector and six structured error codes (v0.3.0);
 - a selectable, closed set of named bond rules for `infer_bonds`, so each caller keeps its own bond graphs: ChemKit's own, Eta-TSOpt's and Eta-RxnCat's RDKit-compatible one (v0.3.1);
 - a pre-flight validator that reports physical and chemical faults before an engine run, a three-tier topology diff that tells a harmless relabelling from a real change, and an exact graph key, all in pure Python and numpy (v0.4.0);
-- one frozen, JSONL-serialisable `CalculationRecord` for every engine run, and a runner contract that drives externally installed engines in an isolated scratch directory and process group with a hard timeout, failing closed: xTB geometry optimisation and PySCF single-point energies ship, MACE and UMA are deferred (v0.5.0).
+- one frozen, JSONL-serialisable `CalculationRecord` for every engine run, and a runner contract that drives externally installed engines in an isolated scratch directory and process group with a hard timeout, failing closed: xTB geometry optimisation and PySCF single-point energies ship, MACE and UMA are deferred (v0.5.0);
 - optional RDKit adapters between a SMILES string or an RDKit molecule and the structure, with a seeded, recorded 3D embedding, per-atom formal charges and the `ck-record/2` schema that carries them; the OIN-SMILES adapter is deferred (v0.6.0).
 <!-- /hacf:pitch -->
 

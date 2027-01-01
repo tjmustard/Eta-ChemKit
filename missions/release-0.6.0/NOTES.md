@@ -24,7 +24,9 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2027-01-01 [field-note] (agent:hyper-execute, slice OPR.0.6.0.5) Release follow-ups (lead list, 01-01 09:37Z): (1) an asset-level multiplicity parity check; the adapter checks it today, ChemicalAsset does not (08:56Z ruling). (2) Reconcile the auditor's seat rule ('never run hypergraph_updater.py in any mode') with the audit guidance on the updater's read-only mode, in the seat's role file (09:16Z). Lead's slice 05 brief says embed_3d=False 'warns' on dropped stereo; SPEC R11 and the code refuse it (UNSUPPORTED_STRUCTURE), and the README follows the code. anchors: none
 - 2027-01-01 [lead] (agent:orch-lead, slice 05-release) Lead ruling 01-01 09:42Z (builder stop, row qitem-20270101094121-ef93acc9): approved. tests/test_lazy_exports.py:81 '0.5.0' -> '0.6.0' is a per-release version pin like test_core_asset.py's; nothing else in that test changes. Sweep first: 'grep -rn "0\.5\.0" tests/' (every file, not only test_*.py). Any other version literal is reported to the lead before it is edited. Follow-up for a later version: keep one version pin; other tests should compare __version__ with the installed metadata, not with a literal. anchors: none
 
+- 2027-01-01 [field-note] (agent:scribe, slice OPR.0.6.0.5) Mission close follow-ups: (1) an asset-level multiplicity parity check in ChemicalAsset (the adapter checks it today); (2) reconcile the auditor seat's updater rule with the audit guidance (role file); (3) keep one version pin in tests; (4) the SPEC oracle "uv run pytest -q" should name the lane parts. anchors: none
+
 ## Lore capture
 
-- replans: <filled by the lead at mission close>
-- stories: <STORY ids proposed by the scribe, or none>
+- replans: 0
+- stories: none
