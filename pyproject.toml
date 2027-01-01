@@ -114,3 +114,40 @@ version = "1.1.1"
 licence = "MPL-2.0"
 pulled-in-by = "hatchling 1.33.0"
 decision = "TJ ChemKit Q7 A (qitem-20261227205128-ec6e7dc6571e2392)"
+
+# Development-only exception (mission release-0.7.0, R12): ruff is a dev-group tool and must never
+# reach uv.lock's runtime closure, an extra, `uv export --no-dev --all-extras` or a wheel. `bundled`
+# is the admitted crate set of its wheels (TJ ruff A; Q-R A: TJ's 23 plus unicode-ident and
+# ruff_unicode_names2); the gate fails if the installed SBOM lists any other non-safe crate.
+[[tool.eta-chemkit.licence-gate.dev-only]]
+package = "ruff"
+version = "0.17.8"
+licence = "MIT"
+decision = "TJ ruff A (qitem-20270101095705-6b162491b0601fa9); Q-R A (25 crates)"
+bundled = [
+    { crate = "ar_archive_writer", licence = "Apache-2.0 WITH LLVM-exception" },
+    { crate = "colored", licence = "MPL-2.0" },
+    { crate = "icu_collections", licence = "Unicode-3.0" },
+    { crate = "icu_locale_core", licence = "Unicode-3.0" },
+    { crate = "icu_normalizer", licence = "Unicode-3.0" },
+    { crate = "icu_normalizer_data", licence = "Unicode-3.0" },
+    { crate = "icu_properties", licence = "Unicode-3.0" },
+    { crate = "icu_properties_data", licence = "Unicode-3.0" },
+    { crate = "icu_provider", licence = "Unicode-3.0" },
+    { crate = "litemap", licence = "Unicode-3.0" },
+    { crate = "option-ext", licence = "MPL-2.0" },
+    { crate = "potential_utf", licence = "Unicode-3.0" },
+    { crate = "ruff_unicode_names2", licence = "(MIT OR Apache-2.0) AND Unicode-DFS-2016" },
+    { crate = "terminfo", licence = "WTFPL" },
+    { crate = "tinystr", licence = "Unicode-3.0" },
+    { crate = "unicode-ident", licence = "(MIT OR Apache-2.0) AND Unicode-3.0" },
+    { crate = "version-ranges", licence = "MPL-2.0" },
+    { crate = "writeable", licence = "Unicode-3.0" },
+    { crate = "yoke", licence = "Unicode-3.0" },
+    { crate = "yoke-derive", licence = "Unicode-3.0" },
+    { crate = "zerofrom", licence = "Unicode-3.0" },
+    { crate = "zerofrom-derive", licence = "Unicode-3.0" },
+    { crate = "zerotrie", licence = "Unicode-3.0" },
+    { crate = "zerovec", licence = "Unicode-3.0" },
+    { crate = "zerovec-derive", licence = "Unicode-3.0" },
+]

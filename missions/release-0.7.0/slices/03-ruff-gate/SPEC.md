@@ -10,7 +10,7 @@ intent: "Add the licence gate's dev-only table with ruff's entry and mission R12
 depends_on: [OPR.0.7.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [pyproject.toml, tools/licence_gate.py, tests/test_licence_gate.py]
@@ -43,10 +43,10 @@ US1
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write the failing tests first (item 3); run through the lane and record which fail.
-- [ ] Add the table (item 1) and the checks (item 2).
-- [ ] Run the oracle commands through the lane; ruff format and check on `src tests tools`.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Write the failing tests first (item 3); run through the lane and record which fail.
+- [x] Add the table (item 1) and the checks (item 2).
+- [x] Run the oracle commands through the lane; ruff format and check on `src tests tools`.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. Stage explicit paths only. No push.
 

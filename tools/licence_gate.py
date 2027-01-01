@@ -36,7 +36,10 @@ Exit status: 0 if everything passes, 1 otherwise, 2 on a usage or configuration 
 
 import argparse
 import importlib.metadata as md
+import json
 import re
+import shutil
+import subprocess
 import sys
 import tomllib
 import zipfile
@@ -51,6 +54,22 @@ ROOT = Path(__file__).resolve().parent.parent
 SKIPPED = frozenset({PROJECT, "pip"})
 _TOKEN = re.compile(r"\s*(\(|\)|[A-Za-z0-9.+:-]+)")
 _REQ_NAME = re.compile(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+# Licences the project treats as safe for a bundled crate (the licence-first rule's list).
+SAFE_CRATE_LICENCES = frozenset(
+    {
+        "MIT",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "Apache-2.0",
+        "ISC",
+        "Zlib",
+        "PSF-2.0",
+        "Unlicense",
+        "0BSD",
+        "CC0-1.0",
+        "BSL-1.0",
+    }
+)
 
 
 class SpdxError(ValueError):
@@ -187,6 +206,17 @@ class BuildTime:
 
 
 @dataclass(frozen=True)
+class DevOnly:
+    """A development tool admitted with its bundled crates; it must never reach the runtime."""
+
+    package: str
+    version: str
+    licence: str
+    bundled: tuple[tuple[str, str], ...]
+    decision: str
+
+
+@dataclass(frozen=True)
 class Config:
     """The parsed ``[tool.eta-chemkit.licence-gate]`` table."""
 
@@ -198,6 +228,7 @@ class Config:
     admits: tuple[Admit, ...]
     lock_only: tuple[LockOnly, ...]
     build_time: tuple[BuildTime, ...]
+    dev_only: tuple[DevOnly, ...] = ()
 
 
 def _strings(table: Mapping[str, Any], key: str, default: list[str] | None = None) -> list[str]:
@@ -228,6 +259,11 @@ def _tables(table: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
     if not isinstance(value, list) or not all(isinstance(e, dict) for e in value):
         raise ConfigError(f"'{key}' must be an array of tables")
     return value
+
+
+def _bundled(entry: Mapping[str, Any]) -> tuple[tuple[str, str], ...]:
+    crates = _tables(entry, "bundled")
+    return tuple((_text(c, "crate"), _text(c, "licence")) for c in crates)
 
 
 def load_config(path: Path) -> Config:
@@ -276,6 +312,16 @@ def load_config(path: Path) -> Config:
                 decision=_text(e, "decision"),
             )
             for e in _tables(table, "build-time")
+        ),
+        dev_only=tuple(
+            DevOnly(
+                package=normalise(_text(e, "package")),
+                version=_text(e, "version"),
+                licence=_text(e, "licence"),
+                bundled=_bundled(e),
+                decision=_text(e, "decision"),
+            )
+            for e in _tables(table, "dev-only")
         ),
     )
 
@@ -442,14 +488,162 @@ def _runtime_requirement_names(pyproject: Path, wheel: Path | None) -> set[str]:
     return names
 
 
+def _project_requirement_names(pyproject: Path) -> tuple[set[str], set[str], set[str]]:
+    """Return the names required by ``project.dependencies``, the extras and the dependency groups."""
+    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    project = data.get("project", {})
+    runtime = _requirement_names(project.get("dependencies", []))
+    extras: set[str] = set()
+    for extra in project.get("optional-dependencies", {}).values():
+        extras |= _requirement_names(extra)
+    groups: set[str] = set()
+    for group in data.get("dependency-groups", {}).values():
+        groups |= _requirement_names(item for item in group if isinstance(item, str))
+    return runtime, extras, groups
+
+
+def _no_dev_export(pyproject: Path) -> tuple[str, str | None]:
+    """Run ``uv export --frozen --no-dev --all-extras`` offline; return ``(stdout, error)``."""
+    uv = shutil.which("uv")
+    if uv is None:
+        return "", "uv is not on PATH"
+    command = [uv, "export", "--frozen", "--offline", "--no-dev", "--all-extras"]
+    command += ["--no-emit-project", "--no-hashes", "--format", "requirements-txt"]
+    try:
+        done = subprocess.run(
+            command, cwd=pyproject.parent, capture_output=True, text=True, check=False, timeout=50
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return "", str(exc)
+    if done.returncode != 0:
+        return "", f"uv export exited {done.returncode}: {done.stderr.strip()[:200]}"
+    return done.stdout, None
+
+
+def _wheel_mentions(wheel: Path, package: str) -> list[str]:
+    """Return what in the wheel names ``package``: Requires-Dist lines and file-list entries."""
+    found: list[str] = []
+    with zipfile.ZipFile(wheel) as archive:
+        for member in archive.namelist():
+            parts = [p for p in member.split("/") if p]
+            for part in parts:
+                stem = part.removesuffix(".exe").removesuffix(".py")
+                if normalise(stem) == package or re.match(
+                    rf"{re.escape(package)}-[^/]*\.(dist-info|data)$", normalise(part)
+                ):
+                    found.append(f"file {member}")
+                    break
+            if member.endswith(".dist-info/METADATA"):
+                message = Parser().parsestr(archive.read(member).decode("utf-8"))
+                for line in message.get_all("Requires-Dist") or []:
+                    if package in _requirement_names([line]):
+                        found.append(f"Requires-Dist {line}")
+    return found
+
+
+def _sbom_crates(name: str, path: Sequence[str] | None) -> tuple[set[tuple[str, str]], str | None]:
+    """Return the non-safe crates ``(name, licence)`` of an installed package's SBOM, or an error."""
+    dists = md.distributions(path=list(path)) if path is not None else md.distributions()
+    for dist in dists:
+        if normalise(dist.metadata.get("Name") or "") != name:
+            continue
+        boms = sorted((Path(_location(dist)) / "sboms").glob("*.cyclonedx.json"))
+        if not boms:
+            return set(), "no SBOM in its dist-info"
+        crates: set[tuple[str, str]] = set()
+        for bom in boms:
+            try:
+                components = json.loads(bom.read_text(encoding="utf-8")).get("components", [])
+            except (OSError, ValueError) as exc:
+                return set(), f"cannot read {bom.name}: {exc}"
+            for component in components:
+                licences = component.get("licenses") or [{}]
+                expression = " ".join(str(licences[0].get("expression", "")).split())
+                try:
+                    ok = bool(expression) and spdx_allowed(
+                        expression, SAFE_CRATE_LICENCES, frozenset()
+                    )
+                except SpdxError:
+                    ok = False
+                if not ok:
+                    crates.add((str(component.get("name", "?")), expression or "UNKNOWN"))
+        return crates, None
+    return set(), "not installed"
+
+
+def _dev_only(
+    entry: DevOnly,
+    lock_names: Mapping[str, str],
+    present: Mapping[str, str],
+    pyproject: Path,
+    wheel: Path | None,
+    export: str | None,
+    path: Sequence[str] | None,
+) -> tuple[list[str], list[str]]:
+    """Run the six dev-only checks for one package; return its rows and ``FAIL`` lines."""
+    tag = f"FAIL {entry.package}:{entry.version} [dev-only]"
+    fails: list[str] = []
+    locked_at = lock_names.get(entry.package)
+    if locked_at is None:
+        fails.append(f"{tag} check 1: stale, not in uv.lock")
+    elif locked_at != entry.version:
+        fails.append(f"{tag} check 1: uv.lock holds {locked_at}, not {entry.version}")
+    runtime, extras, groups = _project_requirement_names(pyproject)
+    if entry.package not in groups:
+        fails.append(f"{tag} check 2: not required by any [dependency-groups] entry")
+    if entry.package in runtime:
+        fails.append(f"{tag} check 3: in project.dependencies")
+    if entry.package in extras:
+        fails.append(f"{tag} check 3: in an extra of [project.optional-dependencies]")
+    text, error = (export, None) if export is not None else _no_dev_export(pyproject)
+    if error is not None:
+        fails.append(f"{tag} check 4: cannot run uv export: {error}")
+    elif entry.package in _requirement_names(
+        line for line in text.splitlines() if not line.startswith((" ", "\t", "#"))
+    ):
+        fails.append(f"{tag} check 4: in uv export --frozen --no-dev --all-extras")
+    if wheel is not None:
+        fails.extend(f"{tag} check 5: wheel has {m}" for m in _wheel_mentions(wheel, entry.package))
+    rows: list[str] = []
+    if entry.package in present:
+        crates, error = _sbom_crates(entry.package, path)
+        if error is not None:
+            fails.append(f"{tag} check 6: {error}")
+        else:
+            bundled = set(entry.bundled)
+            fails.extend(
+                f"{tag} check 6: SBOM crate not admitted: {n} ({lic})"
+                for n, lic in sorted(crates - bundled)
+            )
+            fails.extend(
+                f"{tag} check 6: admitted crate not in SBOM: {n} ({lic})"
+                for n, lic in sorted(bundled - crates)
+            )
+            rows.append(
+                f"{'':28} {'':14} dev-only  {'crates':13} "
+                + ", ".join(sorted(n for n, _ in crates))
+            )
+    status = "FAIL" if fails else "pass"
+    head = (
+        f"{entry.package:28} {entry.version:14} dev-only  {'checked':13} "
+        f"{entry.licence + ', ' + str(len(entry.bundled)) + ' admitted crates':50} {status}"
+    )
+    return [head, *rows], fails
+
+
 def run(
     config: Config,
     path: Sequence[str] | None,
     lock_path: Path,
     pyproject: Path,
     wheel: Path | None = None,
+    export: str | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Evaluate the environment; return the table rows and the ``FAIL`` lines."""
+    """Evaluate the environment; return the table rows and the ``FAIL`` lines.
+
+    ``export`` is the text of ``uv export --frozen --no-dev --all-extras``; when omitted and the
+    config has a ``dev-only`` entry, the gate runs that command offline itself.
+    """
     rows: list[str] = []
     found, fails = installed(path)
     present = {normalise(name): version for name, version, _ in found}
@@ -516,6 +710,10 @@ def run(
             rows.append(
                 f"{entry.package:28} {entry.version:14} build-time {'absent':13} {entry.licence:50} pass"
             )
+    for dev in config.dev_only:
+        dev_rows, dev_fails = _dev_only(dev, lock_names, present, pyproject, wheel, export, path)
+        rows.extend(dev_rows)
+        fails.extend(dev_fails)
     return rows, fails
 
 

@@ -306,3 +306,155 @@ def test_the_base_install_export_holds_neither_typer_nor_shellingham():
     )
     assert with_extra.returncode == 0, with_extra.stderr
     assert "typer==" in with_extra.stdout.lower() and "shellingham==" in with_extra.stdout.lower()
+
+
+# --- dev-only table (OPR.0.7.0.3, mission R12): ruff may never reach the runtime ---------------
+
+RUFF = "ruff"
+RUFF_VERSION = "0.17.8"
+BUNDLED = (("colored", "MPL-2.0"), ("icu_collections", "Unicode-3.0"))
+SBOM_COMPONENTS = (
+    ("serde", "MIT OR Apache-2.0"),
+    ("colored", "MPL-2.0"),
+    ("icu_collections", "Unicode-3.0"),
+)
+CLEAN_EXPORT = "pytest==9.0.0 \\\n    # via eta-chemkit\nnumpy==2.4.1\n"
+
+
+def dev_entry(**overrides):
+    fields = {
+        "package": RUFF,
+        "version": RUFF_VERSION,
+        "licence": "MIT",
+        "bundled": BUNDLED,
+        "decision": "TJ ruff A",
+    }
+    fields.update(overrides)
+    return gate.DevOnly(**fields)
+
+
+def write_sbom(site: Path, components=SBOM_COMPONENTS) -> None:
+    import json
+
+    folder = site / f"{RUFF}-{RUFF_VERSION}.dist-info" / "sboms"
+    folder.mkdir(parents=True)
+    body = {
+        "components": [
+            {"name": name, "version": "1.0", "licenses": [{"expression": licence}]}
+            for name, licence in components
+        ]
+    }
+    (folder / "ruff.cyclonedx.json").write_text(json.dumps(body), encoding="utf-8")
+
+
+def dev_pyproject(dependencies="", extra="", group='"pytest", "ruff==0.17.8"') -> str:
+    return (
+        '[project]\nname = "eta-chemkit"\nversion = "0.1.0"\n'
+        f"dependencies = [{dependencies}]\n"
+        f"[project.optional-dependencies]\ncli = [{extra}]\n"
+        f"[dependency-groups]\ndev = [{group}]\n"
+    )
+
+
+def make_wheel(path: Path, requires: str = "", members=("eta_chemkit/__init__.py",)) -> Path:
+    import zipfile
+
+    with zipfile.ZipFile(path, "w") as archive:
+        for member in members:
+            archive.writestr(member, "")
+        metadata = "Metadata-Version: 2.4\nName: eta-chemkit\nVersion: 0.1.0\n" + requires
+        archive.writestr("eta_chemkit-0.1.0.dist-info/METADATA", metadata)
+    return path
+
+
+def run_dev(
+    tmp_path,
+    *,
+    lock_version=RUFF_VERSION,
+    installed_version=RUFF_VERSION,
+    pyproject=None,
+    export=CLEAN_EXPORT,
+    wheel=None,
+    components=SBOM_COMPONENTS,
+    entry=None,
+):
+    root = tmp_path / f"dev{len(list(tmp_path.glob('dev*')))}"
+    site = root / "site"
+    site.mkdir(parents=True)
+    lock = {} if lock_version is None else {RUFF: lock_version}
+    if installed_version is not None:
+        write_dist(site, RUFF, installed_version, "MIT")
+        write_sbom(site, components)
+    write_lock(root / "uv.lock", lock)
+    (root / "pyproject.toml").write_text(pyproject or dev_pyproject(), encoding="utf-8")
+    config = make_config(dev_only=(entry or dev_entry(),))
+    return gate.run(
+        config,
+        [str(site)],
+        root / "uv.lock",
+        root / "pyproject.toml",
+        wheel,
+        export=export,
+    )
+
+
+def dev_fails(fails, check):
+    return [line for line in fails if "[dev-only]" in line and f"check {check}" in line]
+
+
+def test_dev_only_package_passes_all_six_checks(tmp_path):
+    rows, fails = run_dev(tmp_path, wheel=make_wheel(tmp_path / "clean.whl"))
+    assert fails == []
+    assert any(RUFF in row and RUFF_VERSION in row and "dev-only" in row for row in rows)
+
+
+def test_dev_only_check_1_lock_version_must_match(tmp_path):
+    _, fails = run_dev(tmp_path, lock_version="0.17.9", installed_version="0.17.9")
+    assert dev_fails(fails, 1)
+
+
+def test_dev_only_stale_entry_not_in_the_lock_fails(tmp_path):
+    _, fails = run_dev(tmp_path, lock_version=None, installed_version=None)
+    assert any("stale" in line for line in dev_fails(fails, 1))
+
+
+def test_dev_only_check_2_must_come_from_a_dependency_group(tmp_path):
+    _, fails = run_dev(tmp_path, pyproject=dev_pyproject(group='"pytest"'))
+    assert dev_fails(fails, 2)
+
+
+def test_dev_only_check_3_absent_from_dependencies_and_extras(tmp_path):
+    _, fails = run_dev(tmp_path, pyproject=dev_pyproject(extra='"ruff>=0.17"'))
+    assert dev_fails(fails, 3)
+    _, fails = run_dev(tmp_path, pyproject=dev_pyproject(dependencies='"ruff==0.17.8"'))
+    assert dev_fails(fails, 3)
+
+
+def test_dev_only_check_4_absent_from_the_no_dev_export(tmp_path):
+    _, fails = run_dev(tmp_path, export=CLEAN_EXPORT + "ruff==0.17.8\n")
+    assert dev_fails(fails, 4)
+
+
+def test_dev_only_check_5_absent_from_the_wheel(tmp_path):
+    wheel = make_wheel(
+        tmp_path / "bad.whl",
+        requires="Requires-Dist: ruff>=0.17\n",
+        members=("eta_chemkit/__init__.py", "ruff/__init__.py"),
+    )
+    _, fails = run_dev(tmp_path, wheel=wheel)
+    assert len(dev_fails(fails, 5)) >= 2  # the Requires-Dist line and the file
+
+
+def test_dev_only_check_6_sbom_crates_must_equal_bundled(tmp_path):
+    extra = (*SBOM_COMPONENTS, ("surprise", "GPL-3.0-only"))
+    _, fails = run_dev(tmp_path, components=extra)
+    assert any("surprise" in line for line in dev_fails(fails, 6))
+    _, fails = run_dev(tmp_path, components=SBOM_COMPONENTS[:2])
+    assert any("icu_collections" in line for line in dev_fails(fails, 6))
+
+
+def test_project_pyproject_declares_ruff_dev_only_with_25_crates():
+    config = gate.load_config(PROJECT_PYPROJECT)
+    (entry,) = [e for e in config.dev_only if e.package == "ruff"]
+    assert entry.version == "0.17.8" and entry.licence == "MIT"
+    assert len(entry.bundled) == 25 and "ruff" not in config.allowed
