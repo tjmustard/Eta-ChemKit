@@ -1,7 +1,13 @@
 """Geometry for Eta-ChemKit: transforms, measures, alignment, core overlay, bonds, Z-matrix."""
 
 from eta_chemkit.geom.alignment import AlignmentResult, kabsch_align
-from eta_chemkit.geom.mapping import MappingResult, infer_bonds, map_conserved_core
+from eta_chemkit.geom.mapping import (
+    BOND_RULES,
+    BondRule,
+    MappingResult,
+    infer_bonds,
+    map_conserved_core,
+)
 from eta_chemkit.geom.ring_scan import (
     RingClosure,
     ScanFrame,
@@ -26,6 +32,8 @@ from eta_chemkit.geom.zmatrix import ZMatrixRow, xyz_to_zmatrix, zmatrix_to_xyz
 
 __all__ = [
     "AlignmentResult",
+    "BOND_RULES",
+    "BondRule",
     "MappingResult",
     "RingClosure",
     "ScanFrame",

@@ -10,7 +10,7 @@ intent: "Add BondRule, the read-only BOND_RULES registry and infer_bonds(asset, 
 depends_on: [OPR.0.3.1.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: mapping
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/__init__.py, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/_bond_sets.py, tests/oracles/chemkit_v030_infer_bonds.py, tests/oracles/tsopt_covalent_graph.py, tests/test_geom_transforms.py]
@@ -61,11 +61,11 @@ US1, US4, US6, US7
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Oracles and sets (items 1-2), with pins.
-- [ ] Failing tests (items 6-7) through the lane on the unchanged code; record which fail.
-- [ ] `BondRule`, `BOND_RULES`, `infer_bonds(rule=)` (items 3-4); exports (item 5).
-- [ ] Oracle, whole suite and licence gate through the lane; the gated TSOpt run with the variable set.
-- [ ] Memory and time run; ledger; proof.
+- [x] Oracles and sets (items 1-2), with pins.
+- [x] Failing tests (items 6-7) through the lane on the unchanged code; record which fail.
+- [x] `BondRule`, `BOND_RULES`, `infer_bonds(rule=)` (items 3-4); exports (item 5).
+- [x] Oracle, whole suite and licence gate through the lane; the gated TSOpt run with the variable set.
+- [x] Memory and time run; ledger; proof.
 
 ## 4. The Negative Space (Constraints)
 

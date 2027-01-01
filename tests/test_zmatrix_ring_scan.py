@@ -1351,7 +1351,7 @@ def test_ring_scan_reexports_the_selector_and_names_are_exported():
     assert _ring_scan.select_ring_cut_bond is graphs.select_ring_cut_bond
     from eta_chemkit import geom
 
-    assert len(geom.__all__) == 24
+    assert len(geom.__all__) == 26
     for name in (
         "ScanZMatrix", "RingClosure", "ScanFrame", "build_focused_zmatrix",
         "build_double_ended_zmatrix", "select_ring_cut_bond", "scan_bond", "scan_angle", "scan_dihedral",

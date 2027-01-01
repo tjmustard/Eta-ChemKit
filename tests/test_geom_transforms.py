@@ -54,6 +54,8 @@ def test_geom_package_exports_and_is_not_imported_by_the_top_level():
             "measure_dihedral",
             "kabsch_align",
             "infer_bonds",
+            "BondRule",
+            "BOND_RULES",
             "map_conserved_core",
             "AlignmentResult",
             "MappingResult",
@@ -71,7 +73,7 @@ def test_geom_package_exports_and_is_not_imported_by_the_top_level():
             "scan_dihedral",
         ]
     )
-    assert len(geom.__all__) == 24
+    assert len(geom.__all__) == 26
     assert geom.__doc__
     code = "import sys, eta_chemkit; print('eta_chemkit.geom' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
@@ -1173,7 +1175,6 @@ def test_infer_bonds_missing_element_data_names_every_atom_before_any_distance()
         float("nan"),
         float("inf"),
         "1.2",
-        None,
         10**400,
         np.longdouble("1e400"),
         1e308,
