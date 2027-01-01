@@ -153,8 +153,8 @@ moved = perm.apply(water)
 assert perm.invert(moved) == water
 ```
 
-The public names are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `ChemKitError`,
-`ErrorPayload`, `ErrorCode`, `ERROR_CODES`, `read_xyz`, `read_xyz_trajectory` and `write_xyz`.
+The public names (the same 12 in `eta_chemkit` and `eta_chemkit.core`) are `ChemicalAsset`, `Bond`, `IndexPermutation`, `FrozenMap`, `ChemKitError`,
+`ErrorPayload`, `ErrorCode`, `ERROR_CODES`, `covalent_radius`, `read_xyz`, `read_xyz_trajectory` and `write_xyz`.
 
 > **Note:** XYZ carries only symbols, coordinates, charge, multiplicity and the `title`. Bonds,
 > `atom_map_ids` and other provenance are not written to XYZ. `ChemicalAsset.model_dump_json()`

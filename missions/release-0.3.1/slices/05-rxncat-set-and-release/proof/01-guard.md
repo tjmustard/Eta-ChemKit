@@ -45,3 +45,6 @@ Check env: `uv venv --python 3.12 <scratch>/chk` (0.00 s, 21 MB, exit 0) and `uv
 
 ## Ledger and lore
 `ensure-node --from-spec` exit 0 (skipped glob `tests/rdkit_check/*`; `tests/test_core_asset.py` is owned by core; node `eta_chemkit` gained `docs/Living_Master_Plan.md`); node description version text updated through `ensure-node --description-file` (exit 0). `hypergraph_updater.py --from-diff dcacabd --apply --slice OPR.0.3.1.5 --json` exit 0: nodes core, eta_chemkit, mapping; radius adds geom, graph, ring_scan; unmapped: `docs/ROADMAP.md`, mission PROGRESS/SPEC files, `spec/archive/*`, `spec/compiled/architecture.yml`. Lore stale candidates none. Lore proposal (never approved): ADR-0023 relates to ADR-0021 and proposes the title/text fix naming V and Ra.
+
+## Iteration 2 (audit FAIL 1/5: README name list)
+README "The public names" sentence now lists all 12 names of `eta_chemkit.__all__` and `eta_chemkit.core.__all__` (added `covalent_radius`); every name of both `__all__` and `eta_chemkit.geom.__all__` (26) appears in the README (checked by script). `hyper_readme.py check --release v0.3.1` exit 0. Full suite `uv run pytest -q -rs` under the grant: 42.25 s, 125 MB, exit 0, 1308 passed, 7 skipped. Not killed.
