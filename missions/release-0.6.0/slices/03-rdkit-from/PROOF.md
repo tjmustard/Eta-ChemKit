@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: live 172 passed 0 skipped in check env; parts 1, 2, 3 and licence gate exit 0 through the lane
+- proof/02-guard.md - guard CLEAR: live 179 passed 0 skipped; U1-U3 each fail under mutation in the full run; parts 1, 2, 3 and licence gate exit 0 through the lane
 
 ## Residue / caveats
 

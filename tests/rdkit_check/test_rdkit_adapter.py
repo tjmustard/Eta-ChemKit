@@ -370,6 +370,26 @@ def test_fragments_are_separated_rigidly_and_the_gap_is_recorded():
     assert "fragment_gap" not in adapters.from_smiles("CCO").provenance
 
 
+def test_fragment_gap_is_an_adapter_key_r13():
+    salt = adapters.from_smiles("C[NH3+].[Cl-]")
+    mol = embedded("C[NH3+].[Cl-]")
+    rdkit_adapter._separate_fragments(rdkit_adapter._Rd(), mol, 0)
+    mol.SetProp("eta_chemkit_provenance", json.dumps(dict(salt.provenance)))
+    again = adapters.from_rdkit_mol(mol)
+    assert dict(again.provenance)["fragment_gap"] == "4.0"
+    assert dict(again.provenance)["adapter_function"] == "from_rdkit_mol"
+    assert "smiles" not in again.provenance and "embed_seed" not in again.provenance
+    # an inherited gap on a single molecule is stripped
+    single = embedded("CCO")
+    single.SetProp("eta_chemkit_provenance", json.dumps({"fragment_gap": "4.0", "note": "kept"}))
+    prov = dict(adapters.from_rdkit_mol(single).provenance)
+    assert "fragment_gap" not in prov and prov["note"] == "kept"
+    # a multi-fragment geometry that is not from_smiles' placement makes no gap claim
+    overlapped = embedded("C[NH3+].[Cl-]")
+    overlapped.SetProp("eta_chemkit_provenance", json.dumps({"fragment_gap": "4.0"}))
+    assert "fragment_gap" not in adapters.from_rdkit_mol(overlapped).provenance
+
+
 def _without_provenance(asset: ChemicalAsset) -> dict:
     data = asset.model_dump()
     data.pop("provenance")
@@ -420,15 +440,43 @@ def test_r16_heavy_atom_molecules_and_implicit_hydrogens_are_refused():
         raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda m=m: adapters.from_rdkit_mol(m))
 
 
-def test_from_rdkit_mol_kekulizes_a_copy_and_leaves_the_callers_molecule_alone():
-    mol = embedded("c1ccc2ccccc2c1")
-    before = (Chem.MolToSmiles(mol), mol.GetConformer().GetPositions().tobytes(), mol.GetNumAtoms())
-    arom_before = [b.GetBondType() for b in mol.GetBonds()]
-    asset = adapters.from_rdkit_mol(mol)
-    assert all(b.order in (1.0, 2.0) for b in asset.bonds)
-    assert sum(1 for b in asset.bonds if b.order == 2.0) == 5
-    assert (Chem.MolToSmiles(mol), mol.GetConformer().GetPositions().tobytes(), mol.GetNumAtoms()) == before
-    assert [b.GetBondType() for b in mol.GetBonds()] == arom_before
+def _binary(mol) -> bytes:
+    """Everything RDKit pickles, private and computed properties included."""
+    return bytes(mol.ToBinary(Chem.PropertyPickleOptions.AllProps))
+
+
+@pytest.mark.parametrize("smiles", ["c1ccc2ccccc2c1", "C[C@H](F)Cl", "F/C=C/F", "CC(O)CC", "C[NH3+].[Cl-]", "C[CH2]"])
+def test_from_rdkit_mol_leaves_the_callers_molecule_alone(smiles):
+    """No property, tag, conformer or bond type of the caller's molecule changes (audit U1)."""
+    mol = embedded(smiles)
+    before = _binary(mol)
+    positions = mol.GetConformer().GetPositions().tobytes()
+    types = [b.GetBondType() for b in mol.GetBonds()]
+    adapters.from_rdkit_mol(mol)
+    assert _binary(mol) == before
+    assert mol.GetConformer().GetPositions().tobytes() == positions
+    assert [b.GetBondType() for b in mol.GetBonds()] == types
+    raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda: adapters.from_rdkit_mol(_flipped(mol)))
+
+
+def _flipped(mol):
+    """A copy whose first specified element is inverted, or a dummy-atom copy when there is none."""
+    copy = Chem.Mol(mol)
+    for atom in copy.GetAtoms():
+        if atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED:
+            atom.InvertChirality()
+            return copy
+    copy.GetAtomWithIdx(0).SetIsotope(13)
+    return copy
+
+
+def test_a_refused_molecule_is_not_touched_either():
+    mol = embedded("C[C@H](F)Cl")
+    bad = Chem.Mol(mol)
+    next(a for a in bad.GetAtoms() if a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED).InvertChirality()
+    before = _binary(bad)
+    raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda: adapters.from_rdkit_mol(bad))
+    assert _binary(bad) == before
 
 
 def test_from_rdkit_mol_keeps_a_kekule_form_it_is_given():
@@ -454,12 +502,51 @@ def test_from_rdkit_mol_picks_the_requested_conformer():
     assert second in ids
 
 
-def test_from_rdkit_mol_does_not_touch_the_log_state():
-    before = rdBase.LogStatus()
-    adapters.from_smiles("CCO")
-    adapters.from_rdkit_mol(embedded("CCO"))
-    raises(ErrorCode.INVALID_SMILES, lambda: adapters.from_smiles("C(C"))
-    assert rdBase.LogStatus() == before
+_LOG_CHILD = """
+import sys
+from rdkit import Chem, rdBase
+from eta_chemkit import adapters
+mode = sys.argv[1]
+before = rdBase.LogStatus()
+if mode == "plain":
+    Chem.MolFromSmiles("C(C")  # RDKit's own parse error goes to stderr
+else:
+    try:
+        adapters.from_smiles("C(C")
+    except Exception:
+        pass
+    adapters.from_smiles("C[C@H](F)Cl.[Cl-]")
+    mol = Chem.AddHs(Chem.MolFromSmiles("CCO"))
+    from rdkit.Chem import rdDistGeom
+    rdDistGeom.EmbedMolecule(mol, rdDistGeom.ETKDGv3())
+    adapters.from_rdkit_mol(mol)
+print("STATE-SAME" if rdBase.LogStatus() == before else "STATE-CHANGED:" + before + "|" + rdBase.LogStatus())
+# after the calls RDKit logs again: a parse error must reach stderr
+Chem.MolFromSmiles("C(C")
+"""
+
+
+def _log_child(mode: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-c", _LOG_CHILD, mode],
+        env=dict(os.environ, PYTHONPATH=str(ROOT / "src")),
+        capture_output=True,
+        text=True,
+        timeout=100,
+        check=False,
+    )
+
+
+def test_r18_the_adapter_blocks_rdkit_logs_and_restores_them():
+    """Fresh process per check, so test order cannot mask a blocker that is never released (audit U3)."""
+    plain = _log_child("plain")
+    assert plain.returncode == 0, plain.stderr[-500:]
+    assert "SMILES Parse Error" in plain.stderr  # control: without the adapter RDKit does log this
+    used = _log_child("adapter")
+    assert used.returncode == 0, used.stderr[-500:]
+    assert "STATE-SAME" in used.stdout, used.stdout
+    # the adapter's own calls logged nothing (its parse error is blocked); only the final plain call logs
+    assert used.stderr.count("Failed parsing SMILES") == 1, used.stderr[-800:]
 
 
 # ---- US7: refusals of from_rdkit_mol --------------------------------------------------------

@@ -63,6 +63,7 @@ _ADAPTER_KEYS = frozenset(
         "embed_threads",
         "stereo_unspecified",
         "multiplicity_source",
+        "fragment_gap",
     }
 )
 
@@ -152,7 +153,8 @@ def _check_bonds(rd: _Rd, mol: Any) -> bool:
 
 def _stereo_scan(rd: _Rd, mol: Any) -> tuple[list[Any], int]:
     """Potential stereo elements of ``mol``: the specified ones, and the count of unspecified ones."""
-    info = list(rd.chem.FindPotentialStereo(mol))
+    # On a copy: perceiving stereo writes private and computed properties onto the molecule it is given.
+    info = list(rd.chem.FindPotentialStereo(rd.chem.Mol(mol)))
     specified = [i for i in info if i.specified == rd.chem.StereoSpecified.Specified]
     return specified, len(info) - len(specified)
 
@@ -573,6 +575,23 @@ def _refuse_mol(rd: _Rd, mol: Any) -> None:
     _check_bonds(rd, mol)
 
 
+def _placed_gap(rd: _Rd, mol: Any, conf_id: int) -> str | None:
+    """``"4.0"`` when a multi-fragment input has ``from_smiles``' placement (consecutive x extents 4.0 A apart).
+
+    ``from_rdkit_mol`` never moves atoms, so it records ``fragment_gap`` only when the geometry it reads
+    really has that gap; any other multi-fragment geometry carries no such claim.
+    """
+    frags = rd.chem.GetMolFrags(mol)
+    if len(frags) < 2:
+        return None
+    pos = mol.GetConformer(conf_id).GetPositions()
+    for before, after in zip(frags, frags[1:]):
+        gap = float(pos[list(after), 0].min()) - float(pos[list(before), 0].max())
+        if abs(gap - _FRAGMENT_GAP) > 1e-6:
+            return None
+    return str(_FRAGMENT_GAP)
+
+
 def _from_rdkit_mol(rd: _Rd, mol: Any, conf_id: int) -> ChemicalAsset:
     ids = [int(c.GetId()) for c in mol.GetConformers()]
     if not ids:
@@ -613,13 +632,14 @@ def _from_rdkit_mol(rd: _Rd, mol: Any, conf_id: int) -> ChemicalAsset:
                 "re-assign the stereo tags from the conformer, or fix the geometry",
             )
     inherited = _guard(ErrorCode.UNSUPPORTED_STRUCTURE, "reading the provenance property", lambda: _inherited_provenance(mol))
+    gap = _guard(ErrorCode.UNSUPPORTED_STRUCTURE, "reading fragment placement", lambda: _placed_gap(rd, mol, conf_id))
     return _convert(
         rd,
         mol,
         conf_id,
         function="from_rdkit_mol",
         coords_kind="rdkit_conformer" if is_3d else "2d_depiction",
-        extra={},
+        extra={"fragment_gap": gap} if gap else {},
         inherited=inherited,
         unspecified=unspecified if is_3d else None,
     )
