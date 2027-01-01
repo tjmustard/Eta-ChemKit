@@ -2,7 +2,7 @@
 id: OPR.0.5.0.3
 slice: 03-xtb
 mission: release-0.5.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Build XtbRunner for energy, gradient, opt and hess with the argv pinned
 depends_on: [OPR.0.5.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: runners
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/runners/xtb_runner.py, src/eta_chemkit/runners/__init__.py, tests/_fake_engines.py, tests/test_runners.py]

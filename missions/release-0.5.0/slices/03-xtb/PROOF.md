@@ -12,6 +12,7 @@
 
 - proof/01-guard.md - guard CLEAR: 30 runner tests + parts 1-3 + licence gate exit 0; opt-only per R3
 - proof/02-guard.md - guard CLEAR: U1 and L1 fixed; 31 runner tests, parts 1-3 and licence gate exit 0
+- proof/03-qa.md - qa PASS: independent audit PASS 13c9e66..5d19db1: 29 fail-closed probes, parts 1-3 + licence gate exit 0; opt only per R3
 
 ## Residue / caveats
 

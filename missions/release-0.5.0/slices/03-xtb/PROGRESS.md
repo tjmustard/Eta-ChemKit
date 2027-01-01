@@ -6,9 +6,9 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: executed
-- status: active
-- last event: 2027-01-01T07:23:01+00:00 executed
+- hacf_status: audited
+- status: done
+- last event: 2027-01-01T07:26:06+00:00 audited
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -19,3 +19,4 @@
 - 2027-01-01T07:20:27+00:00 audit_failed
 - 2027-01-01T07:23:01+00:00 executing - iteration 2 re-execute OPR.0.5.0.3; escape_tracking: v1
 - 2027-01-01T07:23:01+00:00 executed
+- 2027-01-01T07:26:06+00:00 audited
