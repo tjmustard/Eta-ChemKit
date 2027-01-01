@@ -45,7 +45,10 @@ and every failure carries a machine-readable error code.
   with a degeneracy flag for near-collinear or reflection-degenerate sets (`AlignmentResult`).
 - **Conserved core**: `map_conserved_core` maps the atoms two structures share (`MappingResult`).
 - **Bonds**: `infer_bonds` bonds every pair with `d <= scale * (r_i + r_j)` (default
-  `scale=1.20`) and returns order-1.0 bonds.
+  `scale=1.20`) and returns order-1.0 bonds. `infer_bonds(a, rule=...)` takes a named rule;
+  `rule="rdkit_connectivity"` reproduces RDKit's `DetermineConnectivity` graph in pure numpy for
+  Z 1-96 on Linux x86-64, except V and Ra: ChemKit keeps Cordero 2008's 1.53 and 2.21 where RDKit
+  holds 1.52 and 2.20, so a pair with V or Ra within about 0.01 A of the limit can differ.
 - **`covalent_radius`**: the Cordero 2008 covalent radius, in angstrom, for elements Z 1-96.
   The data is packaged with the library and loaded on first use.
 

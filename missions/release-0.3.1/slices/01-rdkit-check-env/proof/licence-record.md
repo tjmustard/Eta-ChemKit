@@ -156,3 +156,22 @@ Other third-party code compiled into the RDKit libraries (no file of its own): *
 - **D.** `libRDKitChemDraw`: BSD-3-Clause is claimed in its README but no licence file exists upstream. Accept the README claim?
 
 Recommendation for all four: accept for the test-only environment, since nothing here is linked into ChemKit and the check environment is never the project env.
+
+## Addendum (OPR.0.3.1.4, lead ruling 01-01 03:05Z): test runner and ChemKit's own dependencies
+
+The check environment could not import `eta_chemkit` (no pytest, no pydantic). `tools/rdkit_check/requirements.txt` now also pins, hashed and at the versions `uv.lock` holds, pytest, pydantic and their resolved dependencies (10 distributions; `eta_chemkit` itself comes from `src/` on `PYTHONPATH`, nothing installed). All ten are in the project's own licence gate (same versions, same licences, gate passes with an unchanged allow-list). Licences read from each dist-info `METADATA` field in the rebuilt scratch venv (plain read, licence fields only):
+
+| Distribution | Version | Licence as declared |
+|---|---|---|
+| pytest | 9.2.0 | `License-Expression: MIT` |
+| pydantic | 2.14.4 | `License-Expression: MIT` |
+| pydantic-core | 2.50.5 | `License-Expression: MIT` |
+| annotated-types | 0.8.0 | `License-Expression: MIT` |
+| typing-extensions | 4.16.0 | `License-Expression: PSF-2.0` (TJ's named exception, ChemKit Q5 "A") |
+| typing-inspection | 0.4.5 | `License-Expression: MIT` |
+| iniconfig | 2.3.1 | `License-Expression: MIT` |
+| packaging | 26.4 | `License-Expression: Apache-2.0 OR BSD-2-Clause` (either; both allowed) |
+| pluggy | 1.7.0 | `License: MIT` |
+| pygments | 2.21.1 | `License-Expression: BSD-2-Clause` |
+
+No copyleft-only or unidentified entry. The install with `--require-hashes` exited 0 (0.27 s, 39 MB).

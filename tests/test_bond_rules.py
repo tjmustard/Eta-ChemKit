@@ -250,13 +250,14 @@ def test_the_cap_set_pair_bonds_under_both_scaled_rules():
 # ---- US6: structured errors ------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("rule", ["nope", "", "Cordero_scaled", "rdkit_connectivity"])
+@pytest.mark.parametrize("rule", ["nope", "", "Cordero_scaled", "rdkit_connectivity "])
 def test_an_unknown_rule_name_lists_the_registered_names(rule):
     with pytest.raises(ChemKitError) as info:
         infer_bonds(_water(), rule=rule)
     assert _code(info) == INPUT
     message = info.value.payload.message
     assert "cordero_scaled" in message and "pyykko_scaled" in message and repr(rule) in message
+    assert "rdkit_connectivity" in message
 
 
 @pytest.mark.parametrize("rule", [None, 1, 1.5, b"cordero_scaled", ["cordero_scaled"], ("a",), True])
@@ -326,7 +327,7 @@ FIELDS = {
 
 def test_bond_rule_fields_and_the_registered_values():
     assert set(BondRule.model_fields) == FIELDS
-    assert set(BOND_RULES) == {"cordero_scaled", "pyykko_scaled"}  # rdkit_connectivity: slice 04
+    assert set(BOND_RULES) == {"cordero_scaled", "pyykko_scaled", "rdkit_connectivity"}
     cordero, pyykko = BOND_RULES["cordero_scaled"], BOND_RULES["pyykko_scaled"]
     assert (cordero.name, cordero.radius_source, cordero.factor) == ("cordero_scaled", "cordero2008", 1.20)
     assert (pyykko.name, pyykko.radius_source, pyykko.factor) == ("pyykko_scaled", "pyykko2009", 1.30)
@@ -369,6 +370,104 @@ def test_the_top_level_exports_no_geom_name():
     assert not {"BondRule", "BOND_RULES", "infer_bonds"} & set(eta_chemkit.__all__)
 
 
+# ---- US5 / R8: rdkit_connectivity, hand-derived literals (live agreement: tests/rdkit_check) -----
+
+
+@pytest.mark.parametrize("name", sorted(sets.RDKIT_CASES))
+def test_rdkit_connectivity_synthetic_cases(name):
+    # The derivation of each literal is the comment above it in tests/_bond_sets.py.
+    asset, expected = sets.rdkit_cases()[name]
+    got = infer_bonds(asset, rule="rdkit_connectivity")
+    assert _edges(got) == expected, name
+    assert all(b.i < b.j and b.order == 1.0 for b in got)
+    assert [(b.i, b.j) for b in got] == sorted((b.i, b.j) for b in got)
+    assert got == infer_bonds(asset, rule="rdkit_connectivity")
+
+
+def _pair(a: str, b: str, length: float):
+    return (ChemicalAsset.from_symbols([a, b], [(0.0, 0.0, 0.0), (length, 0.0, 0.0)]),)
+
+
+def test_rdkit_connectivity_rule_fields():
+    rule = BOND_RULES["rdkit_connectivity"]
+    assert (rule.name, rule.radius_source, rule.metal_variant) == (
+        "rdkit_connectivity", "cordero2008", "l.s.",
+    )  # fmt: skip
+    assert (rule.form, rule.factor, rule.min_distance, rule.max_distance) == (
+        "additive", 0.45, 0.40, 5.45,
+    )  # fmt: skip
+    assert (rule.hydrogen_pass, rule.precision) == ("rdkit_quick_remove", "float32_widened")
+    assert "Release_2026_09_2" in rule.citation and "BSD-3-Clause" in rule.citation
+    assert "DetermineConnectivity" in rule.citation and "ConnectTheDots" in rule.citation
+    assert "V (Cordero 1.53, RDKit 1.52)" in rule.citation and "Ra (2.21, 2.20)" in rule.citation
+
+
+def test_rdkit_connectivity_lookup_is_low_spin_only_where_a_row_exists():
+    # Mn, Fe, Co take l.s.; every other element its default row (not a silent fallback: the rule).
+    # C-C at 1.95 is bonded (reach 1.97) and Mn-C at 2.4 (1.39 + 0.76 + 0.45 = 2.60; h.s. reach 2.82)
+    # is bonded, at 2.7 it is beyond l.s. but inside h.s.
+    assert _edges(infer_bonds(*_pair("C", "C", 1.95), rule="rdkit_connectivity")) == {(0, 1)}
+    assert _edges(infer_bonds(*_pair("Mn", "C", 2.4), rule="rdkit_connectivity")) == {(0, 1)}
+    assert _edges(infer_bonds(*_pair("Mn", "C", 2.7), rule="rdkit_connectivity")) == set()
+    assert _edges(infer_bonds(*_pair("Mn", "C", 2.7), rule="cordero_scaled")) == {(0, 1)}
+
+
+@pytest.mark.parametrize("scale", [1.2, 0.45, 1, 0.0, -1.0, float("nan"), "x", True])
+def test_scale_with_rdkit_connectivity_is_invalid_geometry_input(scale):
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(_water(), scale, rule="rdkit_connectivity")
+    assert _code(info) == INPUT and "scale" in info.value.payload.message
+
+
+def test_scale_none_is_the_rules_own_extension():
+    assert infer_bonds(_water(), None, rule="rdkit_connectivity") == infer_bonds(
+        _water(), rule="rdkit_connectivity"
+    )
+    assert _edges(infer_bonds(_water(), rule="rdkit_connectivity")) == {(0, 1), (0, 2)}
+
+
+def test_z_97_to_118_raise_missing_element_data_naming_every_atom_before_any_distance():
+    asset = ChemicalAsset.from_symbols(
+        ["C", "Bk", "C", "Og", "H", "Cf"],
+        [(0, 0, 0), (1e300, 0, 0), (2, 0, 0), (-1e300, 1e300, 0), (4, 0, 0), (5, 0, 0)],
+    )
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(asset, rule="rdkit_connectivity")
+    assert _code(info) == MISSING
+    assert info.value.payload.offending_atom_indices == (1, 3, 5)
+    assert "[1, 3, 5]" in info.value.payload.message
+
+
+def test_coordinates_beyond_the_hash_key_range_are_an_input_error_not_a_wrap():
+    asset = ChemicalAsset.from_symbols(["C", "C"], [(0.0, 0.0, 0.0), (5.0e9, 0.0, 0.0)])
+    with pytest.raises(ChemKitError) as info:
+        infer_bonds(asset, rule="rdkit_connectivity")
+    assert _code(info) == INPUT and "[1]" in info.value.payload.message
+    assert infer_bonds(asset) == ()
+
+
+def test_rdkit_connectivity_is_deterministic_and_leaves_the_asset_alone():
+    for asset in [*sets.h_clusters(10), *sets.order_lattices(10), *sets.seeded_boxes(5)]:
+        before = asset.model_copy()
+        got = infer_bonds(asset, rule="rdkit_connectivity")
+        assert got == infer_bonds(asset, rule="rdkit_connectivity") and asset == before
+
+
+def test_rdkit_boundary_set_preconditions_in_the_pair_test_itself():
+    assets = sets.rdkit_boundary_set()
+    assert len(assets) % 3 == 0 and len(assets) >= 3 * 27
+    for k in range(0, len(assets), 3):
+        below, at, above = assets[k : k + 3]
+        assert [_edges(infer_bonds(a, rule="rdkit_connectivity")) for a in (below, at, above)] == [
+            {(0, 1)}, {(0, 1)}, set(),
+        ], k  # fmt: skip
+
+
+def test_the_rdkit_sets_are_deterministic_and_sized():
+    assert sets.order_lattices(5) == sets.order_lattices(5) and len(sets.order_lattices()) == 60
+    assert sets.rdkit_boundary_set() == sets.rdkit_boundary_set()
+
+
 # ---- R1 / R8: RDKit is never part of the package -----------------------------------------------
 
 
@@ -398,7 +497,7 @@ def test_importing_the_package_leaves_rdkit_out_of_sys_modules():
 
 
 @pytest.mark.skipif(not os.environ.get("ETA_CHEMKIT_BENCH"), reason="informational 1e4-atom run")
-@pytest.mark.parametrize("rule", ["cordero_scaled", "pyykko_scaled"])
+@pytest.mark.parametrize("rule", ["cordero_scaled", "pyykko_scaled", "rdkit_connectivity"])
 def test_ten_thousand_atoms_per_rule_informational(rule):
     rng = np.random.default_rng(20261230)
     n = 10_000

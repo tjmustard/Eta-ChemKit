@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -63,7 +63,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.3.1.1
+    last_slice: OPR.0.3.1.4
   review:
     reviewed_at: '2027-01-01T02:24:56+00:00'
     reviewed_by: audit:OPR.0.3.1.1
@@ -403,7 +403,7 @@ nodes:
     summary: patched inputs, outputs
 - id: geom
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -454,7 +454,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.3.1.3
+    last_slice: OPR.0.3.1.4
   review:
     reviewed_at: '2027-01-01T02:16:59+00:00'
     reviewed_by: audit:OPR.0.3.1.3
@@ -564,32 +564,29 @@ nodes:
     last_slice: OPR.0.3.1.2
 - id: mapping
   dimension: Atomic
-  status: clean
+  status: dirty
   description: >-
-    src/eta_chemkit/geom/mapping.py (OPR.0.2.0.3): map_conserved_core(source, target,
-    core_indices_source, core_indices_target) -> MappingResult. Validation order:
-    source, target (as_asset), both core lists with the index rule (required, non-empty,
-    no repeats, in range; INVALID_ATOM_INDEX), LENGTH_MISMATCH on unequal lengths,
-    DEGENERATE_GEOMETRY on fewer than 3 pairs, CORE_MISMATCH (offending_atom_indices
-    = source indices) when paired atomic numbers differ. Aligns the whole source onto
-    target through kabsch_align with those pairs. MappingResult is a FrozenModel:
-    aligned, core_pairs (source, target) in pair order, deviations (per-pair Euclidean
-    distance after alignment, angstrom), core_rmsd (== alignment.rmsd exactly; max(deviations)
-    == alignment.max_deviation), alignment. OPR.0.3.1.3 changes infer_bonds to infer_bonds(asset,
-    scale=None, *, rule='cordero_scaled') -> tuple[Bond, ...] and adds BondRule (FrozenModel,
-    ten fields) and BOND_RULES (a FrozenMap with cordero_scaled and pyykko_scaled;
-    re-exported from eta_chemkit.geom only). Validation order: rule (a non-str or
-    unknown name raises INVALID_GEOMETRY_INPUT listing the names), asset, scale (None
-    = the rule's factor, else a positive real), then MISSING_ELEMENT_DATA naming every
-    atom with no radius in the rule's source (covalent_radius(z) for cordero_scaled
-    as in v0.3.0, else with the rule's source=/variant=) before any distance. cordero_scaled
-    (factor 1.20, Cordero 2008) is v0.3.0's loop unchanged: every pair i < j with
-    d_ij**2 <= (scale * (r_i + r_j))**2. pyykko_scaled (factor 1.30, Pyykko 2009 as
-    in Eta-TSOpt 56a8b81) bonds when sqrt((dx*dx + dy*dy) + dz*dz) <= scale * (r_i
-    + r_j), equal to TSOpt's covalent_graph. Bonds are Bond(order=1.0) sorted by (i,
-    j); squared distances are accumulated per axis in blocks of _BOND_BLOCK_ROWS =
-    256 rows (no (block, n, 3) array) inside numeric_guard; INVALID_ELEMENT_DATA propagates.
-    Tests: tests/test_bond_rules.py (both oracles, R5 sets), gated tests/test_bond_rules_tsopt.py.
+    src/eta_chemkit/geom/mapping.py: map_conserved_core(source, target, core_indices_source,
+    core_indices_target) -> MappingResult (validation: as_asset, index rule, LENGTH_MISMATCH,
+    DEGENERATE_GEOMETRY under 3 pairs, CORE_MISMATCH; kabsch_align; per-pair deviations).
+    infer_bonds(asset, scale=None, *, rule='cordero_scaled') -> tuple[Bond, ...];
+    BondRule (FrozenModel, ten fields) and BOND_RULES (FrozenMap: cordero_scaled,
+    pyykko_scaled, rdkit_connectivity; re-exported from eta_chemkit.geom only). Validation
+    order: rule (non-str or unknown: INVALID_GEOMETRY_INPUT listing names), asset,
+    scale (None = the rule's factor, else a positive real; any non-None scale with
+    rdkit_connectivity raises INVALID_GEOMETRY_INPUT), then MISSING_ELEMENT_DATA naming
+    every atom with no radius. cordero_scaled (1.20) is v0.3.0's loop: d**2 <= (scale*(r_i+r_j))**2.
+    pyykko_scaled (1.30, Pyykko 2009 as in Eta-TSOpt 56a8b81) equals TSOpt covalent_graph.
+    rdkit_connectivity (OPR.0.3.1.4) emulates RDKit 2026.9.2 DetermineConnectivity
+    in pure numpy via geom/_rdkit_rule.py (owned by geom): Cordero radii with the
+    l.s. row for Mn/Fe/Co and default rows elsewhere, additive 0.45 A, floor 0.40,
+    cap 5.45, float32-widened pair test, RDKit's spatial-hash candidate order and
+    hydrogen pass steps A and B. Z 97-118 raise MISSING_ELEMENT_DATA; coordinates
+    beyond ~1.6e7 A raise INVALID_GEOMETRY_INPUT. Named divergences: V and Ra radii
+    (Cordero 1.53, 2.21; RDKit 1.52, 2.20). Bonds are Bond(order=1.0) sorted (i, j).
+    Tests: tests/test_bond_rules.py (oracles, R5 sets, 19 hand-derived RDKit cases),
+    gated tests/test_bond_rules_tsopt.py, live tests/rdkit_check/test_rdkit_equivalence.py
+    (check env only).
   inputs:
   - data_type: kabsch_align, AlignmentResult and MIN_PAIRS
     source_id: alignment
@@ -627,12 +624,14 @@ nodes:
   - tests/_bond_sets.py
   - tests/oracles/chemkit_v030_infer_bonds.py
   - tests/oracles/tsopt_covalent_graph.py
+  - tests/oracles/rxncat_perceive_bonds.py
+  - tests/rdkit_check/test_rdkit_equivalence.py
   review:
     reviewed_at: '2027-01-01T02:16:59+00:00'
     reviewed_by: audit:OPR.0.3.1.3
     summary: patched description, inputs, outputs, edges.depends_on
   provenance:
-    last_slice: OPR.0.3.1.3
+    last_slice: OPR.0.3.1.4
 - id: zmatrix
   dimension: Atomic
   status: clean
@@ -690,7 +689,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -740,14 +739,14 @@ nodes:
     - geom
     member_of: []
   provenance:
-    last_slice: OPR.0.3.1.3
+    last_slice: OPR.0.3.1.4
   review:
     reviewed_at: '2027-01-01T02:16:59+00:00'
     reviewed_by: audit:OPR.0.3.1.3
     summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: clean
+  status: needs_review
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -793,7 +792,7 @@ nodes:
   - src/eta_chemkit/geom/ring_scan.py
   - tests/test_zmatrix_ring_scan.py
   provenance:
-    last_slice: OPR.0.3.1.3
+    last_slice: OPR.0.3.1.4
   review:
     reviewed_at: '2027-01-01T02:16:59+00:00'
     reviewed_by: audit:OPR.0.3.1.3

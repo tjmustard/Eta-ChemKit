@@ -10,7 +10,7 @@ intent: "Register rdkit_connectivity and implement it in pure numpy from the con
 depends_on: [OPR.0.3.1.1, OPR.0.3.1.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: mapping
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/_rdkit_rule.py, tests/test_bond_rules.py, tests/_bond_sets.py, "tests/rdkit_check/*", tests/oracles/rxncat_perceive_bonds.py]
@@ -62,12 +62,12 @@ US5, US6, US7
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Check the preconditions (item 0).
-- [ ] Oracle and adapter (item 1); the differential module (item 7); the synthetic literals (item 6).
-- [ ] Run the default suite through the lane on the unchanged code and record the new failures; run the live module once to see the oracle working (the rule is missing, so it fails as expected).
-- [ ] Registry entry, radii, engine, errors (items 2-5).
-- [ ] Default suite and licence gate through the lane (project env); live module through the lane (check env).
-- [ ] Memory and time; ledger; proof.
+- [x] Check the preconditions (item 0).
+- [x] Oracle and adapter (item 1); the differential module (item 7); the synthetic literals (item 6).
+- [x] Run the default suite through the lane on the unchanged code and record the new failures; run the live module once to see the oracle working (the rule is missing, so it fails as expected).
+- [x] Registry entry, radii, engine, errors (items 2-5).
+- [x] Default suite and licence gate through the lane (project env); live module through the lane (check env).
+- [x] Memory and time; ledger; proof.
 
 ## 4. The Negative Space (Constraints)
 
@@ -80,12 +80,12 @@ US5, US6, US7
 
 ## Proof contract
 
-- [ ] The preconditions of item 0 are cited (slice 01 audit, the licence record's outcome, the facts record).
-- [ ] `uv run pytest -q` and the licence gate exit 0 through the lane in the project env; the rdkit module is collected and skipped there with R2's reason.
-- [ ] `pytest tests/rdkit_check -q` in the check env, through the lane, with `CHEMKIT_REQUIRE_RDKIT_CHECK=1`: exit 0, zero edge differences; platform, rdkit version, per-set counts and 0 skipped recorded.
-- [ ] Every R8 synthetic literal passes in the default suite and agrees with live RDKit.
-- [ ] R18: the float32 images of ChemKit's rule radii equal RDKit's `GetRcovalent` for Z 1-96.
-- [ ] Scale with this rule and Z 97-118 raise as US6 states; `BOND_RULES` has exactly three keys.
+- [x] The preconditions of item 0 are cited (slice 01 audit, the licence record's outcome, the facts record).
+- [x] `uv run pytest -q` and the licence gate exit 0 through the lane in the project env; the rdkit module is collected and skipped there with R2's reason.
+- [x] `pytest tests/rdkit_check -q` in the check env, through the lane, with `CHEMKIT_REQUIRE_RDKIT_CHECK=1`: exit 0, zero edge differences; platform, rdkit version, per-set counts and 0 skipped recorded.
+- [x] Every R8 synthetic literal passes in the default suite and agrees with live RDKit.
+- [x] R18: the float32 images of ChemKit's rule radii equal RDKit's `GetRcovalent` for Z 1-96.
+- [x] Scale with this rule and Z 97-118 raise as US6 states; `BOND_RULES` has exactly three keys.
 
 ## Source material
 
