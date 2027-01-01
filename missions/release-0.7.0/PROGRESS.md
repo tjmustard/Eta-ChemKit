@@ -21,7 +21,7 @@
 | OPR.0.7.0.6 | 06-cli-read | audited | OPR.0.7.0.5 | 2027-01-01T11:24:06+00:00 audited |
 | OPR.0.7.0.7 | 07-cli-write | audited | OPR.0.7.0.6 | 2027-01-01T11:44:20+00:00 audited |
 | OPR.0.7.0.8 | 08-cli-run | audited | OPR.0.7.0.7 | 2027-01-01T11:59:20+00:00 audited |
-| OPR.0.7.0.9 | 09-skill | compiled | OPR.0.7.0.11 | 2027-01-01T10:20:14+00:00 compiled |
+| OPR.0.7.0.9 | 09-skill | executed | OPR.0.7.0.11 | 2027-01-01T12:37:24+00:00 executed |
 | OPR.0.7.0.10 | 10-release | compiled | OPR.0.7.0.3 | 2027-01-01T10:20:14+00:00 compiled |
 | OPR.0.7.0.11 | 11-typer-swap | audited | OPR.0.7.0.8 | 2027-01-01T12:28:26+00:00 audited |
 <!-- END HACF GENERATED: slice-table -->

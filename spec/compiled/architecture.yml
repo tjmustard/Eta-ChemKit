@@ -1169,3 +1169,22 @@ nodes:
     reviewed_at: '2027-01-01T12:27:35+00:00'
     reviewed_by: audit:OPR.0.7.0.11
     summary: patched description
+- id: agent_skill
+  dimension: Module
+  status: dirty
+  files:
+  - tools/gen_api_reference.py
+  - tests/test_api_reference.py
+  - skills/eta-chemkit/**
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - eta_chemkit
+    - cli
+    implements: []
+    member_of:
+    - eta_chemkit
+  provenance:
+    last_slice: OPR.0.7.0.9

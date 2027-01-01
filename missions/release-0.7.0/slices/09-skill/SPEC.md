@@ -10,7 +10,7 @@ intent: "Write skills/eta-chemkit/SKILL.md for one-script CodeMode use with one 
 depends_on: [OPR.0.7.0.11]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: agent_skill
 parent: eta_chemkit
 hacf_touches: ["skills/eta-chemkit/**", tools/gen_api_reference.py, tests/test_api_reference.py]
@@ -47,12 +47,12 @@ US13, US14
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `tests/test_api_reference.py` first (items 2, 3, 5); run it through the lane and record the failures.
-- [ ] `tools/gen_api_reference.py` with its formatters (item 4); generate `API_REFERENCE.md` (item 6).
-- [ ] `SKILL.md` with the marked example (items 1-2).
-- [ ] Run `tests/test_api_reference.py`, part 2 (with it) and `tests/test_cli.py` through the lane, separately; `gen_api_reference.py --check`; the licence gate.
-- [ ] Build and run the floor, 3.13 and 3.14 envs outside the repo through the lane, recording licences first (item 7).
-- [ ] `hypergraph_updater.py --from-diff` (creates the proposed `agent_skill` node per mission §5.8); write the proof with `hyper_spec.py proof`.
+- [x] Write `tests/test_api_reference.py` first (items 2, 3, 5); run it through the lane and record the failures.
+- [x] `tools/gen_api_reference.py` with its formatters (item 4); generate `API_REFERENCE.md` (item 6).
+- [x] `SKILL.md` with the marked example (items 1-2).
+- [x] Run `tests/test_api_reference.py`, part 2 (with it) and `tests/test_cli.py` through the lane, separately; `gen_api_reference.py --check`; the licence gate.
+- [x] Build and run the floor, 3.13 and 3.14 envs outside the repo through the lane, recording licences first (item 7).
+- [x] `hypergraph_updater.py --from-diff` (creates the proposed `agent_skill` node per mission §5.8); write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the env builds of item 7 go through the lane too; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
 
