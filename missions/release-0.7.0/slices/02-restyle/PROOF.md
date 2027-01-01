@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: 59 files AST-identical, surface sha256 equal, 10 per-file ignores, parts 1-4, gen_api --check and gate exit 0, 20 nodes flagged
+- proof/02-qa.md - qa PASS: AST-identical 59 files (F541 only), surface sha256 equal, parts 1-4 unchanged counts, rdkit_check 263 passed, ledger 21 nodes reconciled
 
 ## Residue / caveats
 

@@ -2,7 +2,7 @@
 id: OPR.0.7.0.2
 slice: 02-restyle
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Restyle src/, tests/ and tools/ with ruff format and safe fixes only, p
 depends_on: [OPR.0.7.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: ["src/**/*.py", "tests/**/*.py", "tools/**/*.py", pyproject.toml, ".git-blame-ignore-revs", missions/release-0.7.0/NOTES.md]
