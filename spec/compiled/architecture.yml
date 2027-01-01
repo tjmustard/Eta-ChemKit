@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -33,20 +33,19 @@ nodes:
     lazy name for type checkers only. import eta_chemkit loads no numpy, pydantic
     or subpackage. pyproject.toml builds with hatchling, reads the version from __init__.py,
     needs Python >=3.12, runtime deps pydantic>=2.6 and numpy>=2.4.1, console script
-    eta-chem (cli.main:main), empty extras cli, oin, rdkit, dev group pytest, and
-    holds [tool.eta-chemkit.licence-gate]: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause,
-    Apache-2.0), deny (ase), licence maps, admissions (typing-extensions PSF-2.0;
-    numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama 0.4.6 BSD-3-Clause) and
-    a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages. tools/licence_gate.py
-    (adapted from Eta-RxnCat) judges each installed dist except eta-chemkit and pip
-    by License-Expression, then exact License classifiers, then an exact SPDX License
-    field; denied, unnamed or duplicate dists fail; every uv.lock package must be
-    installed at its locked version or match a non-stale passing lock-only entry;
-    build-time packages fail if in uv.lock, the env, any requirement or a --wheel
-    Requires-Dist. Exit 0 pass, 1 fail, 2 config/usage. LICENSE is MIT; .gitignore
-    excludes .venv, dist, __pycache__, HACF state paths and tests/candidate_outputs/OPR.0.3.0.*/.
-    tools/rdkit_check/requirements.txt: hashed pins for a scratch RDKit env, never
-    the project env.
+    eta-chem (cli.main:main), extra cli = typer>=0.35.0 (oin, rdkit empty), dev group
+    pytest + eta-chemkit[cli], and holds [tool.eta-chemkit.licence-gate]: allowed
+    SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase), licence maps,
+    admissions (typing-extensions PSF-2.0; shellingham ISC; numpy 0BSD/Zlib/CC0-1.0),
+    a lock-only entry (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec
+    1.1.1 MPL-2.0). uv.lock pins 19 packages. tools/licence_gate.py (adapted from
+    Eta-RxnCat) judges each installed dist (not eta-chemkit, pip) by License-Expression,
+    then exact classifiers, then an exact License field; denied, unnamed or duplicate
+    dists fail; every uv.lock package must be installed at its locked version or match
+    a non-stale passing lock-only entry; build-time packages fail if in uv.lock, the
+    env, any requirement or a --wheel Requires-Dist. Exit 0 pass, 1 fail, 2 config.
+    LICENSE is MIT; .gitignore excludes .venv, dist, __pycache__, HACF state and tests/candidate_outputs/OPR.0.3.0.*/.
+    tools/rdkit_check/requirements.txt: hashed pins for a scratch RDKit env only.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -75,8 +74,8 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.11
   review:
-    reviewed_at: '2027-01-01T11:07:01+00:00'
-    reviewed_by: audit:OPR.0.7.0.5
+    reviewed_at: '2027-01-01T12:27:35+00:00'
+    reviewed_by: audit:OPR.0.7.0.11
     summary: patched description
 - id: core
   dimension: Module
@@ -1109,35 +1108,33 @@ nodes:
     summary: reviewed; nothing patched
 - id: cli
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/cli/**
   - tests/test_cli.py
   description: >-
-    The eta-chem command line (0.7.0). main.py imports only stdlib, eta_chemkit.__version__
-    and cli._io at module level: COMMANDS (frozen Command/Arg/Opt dataclasses) for
-    validate, diff, align, scan dihedral, zmat convert and run; build_parser() makes
-    argparse (allow_abbrev off); _join_negative_numbers rewrites a float, I,J or I,J,K,L
-    option followed by a negative value as --flag=value; _check_shape enforces exclusive
-    groups and engine-only options. main(argv) installs SIGTERM/SIGHUP handlers raising
-    _Terminated (a BaseException) only for its own duration, restoring the previous
-    ones in a finally, and returns 0/1 (result), 2 (usage), 3 (ChemKitError: ErrorPayload
-    JSON on stdout under --json, else [CODE] message on stderr; messages pass through
-    _io.clean), 4 (a write failed after the result: model still on stdout, one line
-    per failure plus 'already written:'), 70 (bug), 129/143 (SIGHUP/SIGTERM, one stderr
-    line), 130 (SIGINT), 141 (BrokenPipe). Commands load lazily from cli._commands,
-    call _io.check_input and _io.check_outputs first, compute, and return _io.CommandResult(model,
-    exit_code, text, writes); main runs the writes only after the result exists. validate:
-    preflight -> ValidationReport. diff: diff_topology, exit 1 iff CHEMICALLY_CHANGED.
-    zmat convert: XYZ <-> ZMatrixOutput. align: kabsch_align -> AlignOutput; --out.
-    scan dihedral: R8 targets then geom scan_dihedral -> ScanOutput; --out-dir frame_NNNN.xyz.
-    run: mace/uma refused first (MISSING_OPTIONAL_BACKEND, exit 3, nothing read);
-    XtbRunner/PyscfRunner built with only the options given (--executable/--python
-    passed through, ADR-0033), runner.run(asset, task) (default opt for xtb, energy
-    for pyscf) -> CalculationRecord, exit 0 iff CONVERGED else 1; --record appends
-    via append_jsonl, --out writes output_asset (or one stderr line when there is
-    none). Writes: write_new (O_EXCL temp + os.link) without --force, write_xyz atomic
-    replace with it; each XYZ read back. cli.models: AlignOutput, ScanOutput, ZMatrixOutput.
+    The eta-chem command line (0.7.0), on Typer behind the [cli] extra. main.py imports
+    only stdlib, __version__ and cli._io at module level: COMMANDS (frozen Command/Arg/Opt
+    dataclasses) for validate, diff, align, scan dihedral, zmat convert and run. main(argv)
+    imports typer in a try; any failure returns MISSING_OPTIONAL_BACKEND (exit 3,
+    suggested_fix pip install 'eta-chemkit[cli]', JSON on stdout under --json else
+    [CODE] line on stderr). build_app builds the Typer app from COMMANDS (Literal
+    choices, parser= for I,J and I,J,K,L); _parse runs typer.main.get_command(...).main(standalone_mode=False);
+    the leaf only runs _check_shape (R6 exclusive groups, engine-only options) and
+    records values; main dispatches after. _help_text serves --help from get_help
+    without processing parameters (no pydantic, R10), after walking the tokens before
+    it (known commands, known options, values checked by COMMANDS' converters and
+    choices); else the framework parses and a bad value is exit 2. Usage errors exit
+    2, nothing on stdout. main installs SIGTERM/SIGHUP handlers raising _Terminated
+    only for its own duration, restoring them in a finally; exits 0/1 result, 2 usage,
+    3 ChemKitError (ErrorPayload JSON under --json, else [CODE] message; _io.clean),
+    4 write failed after the result, 70 bug, 129/143 signal, 130 SIGINT or typer.Abort,
+    141 BrokenPipe (_GuardedStdout for help and version). Commands load lazily from
+    cli._commands (SimpleNamespace of values), check inputs and outputs first and
+    return _io.CommandResult; main runs writes after the result exists. validate:
+    preflight. diff: exit 1 iff CHEMICALLY_CHANGED. zmat convert, align (--out), scan
+    dihedral (--out-dir frames), run (xtb/pyscf runners; mace/uma refused; --record
+    JSONL, --out). cli.models: AlignOutput, ScanOutput, ZMatrixOutput.
   inputs:
   - data_type: command-line argv (eta-chem, python -m eta_chemkit.cli, main(argv))
     external: command_line
@@ -1169,6 +1166,6 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.11
   review:
-    reviewed_at: '2027-01-01T11:58:55+00:00'
-    reviewed_by: audit:OPR.0.7.0.8
-    summary: patched description, outputs, edges.depends_on
+    reviewed_at: '2027-01-01T12:27:35+00:00'
+    reviewed_by: audit:OPR.0.7.0.11
+    summary: patched description
