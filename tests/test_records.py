@@ -110,7 +110,7 @@ def opt_pair():
 
 def test_five_new_codes_are_appended_in_order_and_the_count_is_52():
     names = [m.name for m in ErrorCode]
-    assert names[-6:] == [
+    assert names[46:52] == [
         "TOPOLOGY_SEARCH_LIMIT",
         "MAX_STEPS",
         "RUNTIME_ERROR",
@@ -119,7 +119,7 @@ def test_five_new_codes_are_appended_in_order_and_the_count_is_52():
         "INVALID_RECORD",
     ]
     assert all(m.value == m.name for m in ErrorCode)
-    assert len(ErrorCode) == 52
+    assert len(ErrorCode) == 56
     assert "PREFLIGHT_FAILED" not in {m.name for m in ErrorCode}
 
 

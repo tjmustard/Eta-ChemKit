@@ -67,7 +67,7 @@ def test_the_19_new_codes_are_registered():
     }  # fmt: skip
     assert len(new) == 19
     assert {m.value for m in ErrorCode} >= new
-    assert len(ErrorCode) == 52
+    assert len(ErrorCode) == 56
 
 
 # ---- the report -------------------------------------------------------------------------

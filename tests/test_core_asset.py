@@ -194,12 +194,16 @@ _EXPECTED_CODES = sorted(
         "ENGINE_OUTPUT_UNPARSEABLE",
         "INVALID_RUNNER_INPUT",
         "INVALID_RECORD",
+        "INVALID_ADAPTER_INPUT",
+        "INVALID_SMILES",
+        "EMBED_FAILED",
+        "UNSUPPORTED_STRUCTURE",
     ]
 )
 
 
 def test_error_code_list_is_pinned_and_value_equals_name():
-    assert len(ErrorCode) == 52
+    assert len(ErrorCode) == 56
     assert sorted(m.value for m in ErrorCode) == _EXPECTED_CODES
     assert ERROR_CODES == frozenset(_EXPECTED_CODES)
     for member in ErrorCode:

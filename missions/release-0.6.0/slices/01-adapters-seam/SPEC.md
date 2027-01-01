@@ -10,7 +10,7 @@ intent: "Append the four adapter error codes with mission R1's exact older-test 
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: adapters
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/core/errors.py, "src/eta_chemkit/adapters/*.py", tests/test_adapters.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_geom_transforms.py, tests/test_preflight_validator.py, tests/test_records.py]
@@ -47,11 +47,11 @@ US1, US2, US9
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `tests/test_adapters.py` and R1's three edits first; run through the lane and record which fail.
-- [ ] Append the four codes (item 1).
-- [ ] `_backend.py`, then `adapters/__init__.py`, then `rdkit_adapter.py`'s checks (items 3-5).
-- [ ] Run parts 1, 2 and 3 and the licence gate through the lane; record part 3's wall time and RSS.
-- [ ] `hyper_ledger.py ensure-node` for `adapters` (Module, `member_of: eta_chemkit`, `depends_on: core`); `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Write `tests/test_adapters.py` and R1's three edits first; run through the lane and record which fail.
+- [x] Append the four codes (item 1).
+- [x] `_backend.py`, then `adapters/__init__.py`, then `rdkit_adapter.py`'s checks (items 3-5).
+- [x] Run parts 1, 2 and 3 and the licence gate through the lane; record part 3's wall time and RSS.
+- [x] `hyper_ledger.py ensure-node` for `adapters` (Module, `member_of: eta_chemkit`, `depends_on: core`); `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Every test runs through the host heavy-job lane (CPU, under 60 s and 300 MB per run). Stage explicit paths only.
 
