@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: red 47 failed then 57 passed; lane test_cli 344, parts 1-3 (615 with test_cli, 25.6 s) and gate exit 0; signals 143/129/130 leave no group or scratch
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
