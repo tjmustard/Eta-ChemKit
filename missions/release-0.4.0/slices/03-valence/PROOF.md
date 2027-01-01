@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: 116 targeted pass; lane p1 604 pass 21.8s, p2 820 pass 15.5s; licence gate exit 0
+- proof/02-qa.md - qa PASS: lane p1 604 pass 26.2s, p2 820 pass 16.2s, exit 0; table and B2H6 both branches pinned
 
 ## Residue / caveats
 
