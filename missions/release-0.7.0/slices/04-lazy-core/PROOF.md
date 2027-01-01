@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: new tests red 3/9 then 9/9; parts 1-3 and gate exit 0; mutation A and B fail
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

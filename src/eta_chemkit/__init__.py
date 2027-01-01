@@ -2,20 +2,34 @@
 
 __version__ = "0.6.0"
 
-from eta_chemkit.core import (
-    ERROR_CODES,
-    Bond,
-    ChemicalAsset,
-    ChemKitError,
-    ErrorCode,
-    ErrorPayload,
-    FrozenMap,
-    IndexPermutation,
-    covalent_radius,
-    read_xyz,
-    read_xyz_trajectory,
-    write_xyz,
-)
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from eta_chemkit.core import (
+        ERROR_CODES,
+        Bond,
+        ChemicalAsset,
+        ChemKitError,
+        ErrorCode,
+        ErrorPayload,
+        FrozenMap,
+        IndexPermutation,
+        covalent_radius,
+        read_xyz,
+        read_xyz_trajectory,
+        write_xyz,
+    )
+    from eta_chemkit.logging import CalculationRecord, append_jsonl, read_jsonl
+    from eta_chemkit.runners import PyscfRunner, XtbRunner
+    from eta_chemkit.validators import (
+        PROFILES,
+        TIERS,
+        TopologyDiffResult,
+        ValidationReport,
+        diff_topology,
+        graph_key,
+        preflight,
+    )
 
 __all__ = [
     "ERROR_CODES",
@@ -44,9 +58,24 @@ __all__ = [
     "write_xyz",
 ]
 
-# These names load their module on first access, so `import eta_chemkit` still imports none of
-# `validators`, `geom`, `logging` or `runners` (releases 0.4.0 R18 and 0.5.0 R23).
+# These names load their module on first access, so `import eta_chemkit` imports none of `core`
+# (and so no numpy or pydantic), `validators`, `geom`, `logging` or `runners` (releases 0.4.0 R18,
+# 0.5.0 R23 and 0.7.0 Q-2 A). `core` itself is a lazy submodule entry, so `eta_chemkit.core`
+# stays reachable as an attribute.
 _LAZY = {
+    "core": "eta_chemkit",
+    "ERROR_CODES": "eta_chemkit.core",
+    "Bond": "eta_chemkit.core",
+    "ChemKitError": "eta_chemkit.core",
+    "ChemicalAsset": "eta_chemkit.core",
+    "ErrorCode": "eta_chemkit.core",
+    "ErrorPayload": "eta_chemkit.core",
+    "FrozenMap": "eta_chemkit.core",
+    "IndexPermutation": "eta_chemkit.core",
+    "covalent_radius": "eta_chemkit.core",
+    "read_xyz": "eta_chemkit.core",
+    "read_xyz_trajectory": "eta_chemkit.core",
+    "write_xyz": "eta_chemkit.core",
     "PROFILES": "eta_chemkit.validators",
     "TIERS": "eta_chemkit.validators",
     "TopologyDiffResult": "eta_chemkit.validators",
@@ -64,11 +93,16 @@ _LAZY = {
 
 def __getattr__(name: str) -> object:
     module = _LAZY.get(name)
-    if module is not None:
-        import importlib
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    import importlib
 
-        return getattr(importlib.import_module(module), name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    if name == "core":
+        value: object = importlib.import_module("eta_chemkit.core")
+    else:
+        value = getattr(importlib.import_module(module), name)
+    globals()[name] = value  # cache: later access is a plain global lookup
+    return value
 
 
 def __dir__() -> list[str]:

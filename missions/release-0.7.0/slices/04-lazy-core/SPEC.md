@@ -10,7 +10,7 @@ intent: "Make the 12 core names of eta_chemkit/__init__.py lazy through the exis
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_lazy_exports.py, pyproject.toml]
@@ -44,10 +44,10 @@ US3
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write the item 4 tests; run through the lane and record which fail.
-- [ ] Change `eta_chemkit/__init__.py` (items 1-3).
-- [ ] Run parts 1, 2 and 3 through the lane; the licence gate.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Write the item 4 tests; run through the lane and record which fail.
+- [x] Change `eta_chemkit/__init__.py` (items 1-3).
+- [x] Run parts 1, 2 and 3 through the lane; the licence gate.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Stage explicit paths only. No push.
 
@@ -60,9 +60,9 @@ US3
 
 ## Proof contract
 
-- [ ] US3: the new tests fail before the change (recorded), then pass: no numpy, pydantic or `eta_chemkit.core` after `import eta_chemkit`; same objects for all 12 names; `eta_chemkit.core` reachable; caching; pickling and `isinstance`.
-- [ ] Parts 1, 2 and 3 pass through the lane with their v0.6.0 counts plus the new tests; the licence gate exits 0.
-- [ ] The CHANGELOG sentence for slice 10 is in the proof.
+- [x] US3: the new tests fail before the change (recorded), then pass: no numpy, pydantic or `eta_chemkit.core` after `import eta_chemkit`; same objects for all 12 names; `eta_chemkit.core` reachable; caching; pickling and `isinstance`.
+- [x] Parts 1, 2 and 3 pass through the lane with their v0.6.0 counts plus the new tests; the licence gate exits 0.
+- [x] The CHANGELOG sentence for slice 10 is in the proof.
 
 ## Source material
 

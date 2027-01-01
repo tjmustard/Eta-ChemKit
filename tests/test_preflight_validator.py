@@ -456,6 +456,21 @@ def test_validators_import_no_rdkit_or_networkx_and_only_core_and_geom():
                     }, name
 
 
+def _is_type_checking_guard(node: ast.stmt) -> bool:
+    """An exact `if TYPE_CHECKING:` or `if typing.TYPE_CHECKING:` with no else branch."""
+    if not isinstance(node, ast.If) or node.orelse:
+        return False
+    test = node.test
+    if isinstance(test, ast.Name):
+        return test.id == "TYPE_CHECKING"
+    return (
+        isinstance(test, ast.Attribute)
+        and test.attr == "TYPE_CHECKING"
+        and isinstance(test.value, ast.Name)
+        and test.value.id == "typing"
+    )
+
+
 def test_core_geom_and_top_level_do_not_import_validators():
     root = VALIDATORS_DIR.parent
     for sub in ("core", "geom"):
@@ -463,8 +478,12 @@ def test_core_geom_and_top_level_do_not_import_validators():
             assert "validators" not in path.read_text(), path.name
     # The top level re-exports the validators names lazily (R18): a module-level import would
     # load `geom`, so only an import inside `__getattr__` may name `validators`.
+    # OPR.0.7.0.4: the one exception is an exact module-level `if TYPE_CHECKING:` with no `else`;
+    # that guard never runs, so it loads nothing. An import in an `else` branch still fails.
     tree = ast.parse((root / "__init__.py").read_text())
     for node in tree.body:
+        if _is_type_checking_guard(node):
+            continue
         for sub in ast.walk(node):
             if isinstance(sub, ast.ImportFrom | ast.Import) and not isinstance(
                 node, ast.FunctionDef
