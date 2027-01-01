@@ -10,7 +10,7 @@ intent: "Create eta_chemkit.cli with an argparse front end built from a framewor
 depends_on: [OPR.0.7.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py, pyproject.toml, uv.lock, missions/release-0.7.0/NOTES.md]
@@ -46,11 +46,11 @@ US4, US5
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write the budget test and the item 6 tests first; run through the lane and record failures.
-- [ ] `COMMANDS`, the parser builder, `main`, `__main__`, the stubs, `[project.scripts]`; `uv sync` so the console script installs (items 1-3).
-- [ ] `_io` (item 4).
-- [ ] Run `tests/test_cli.py`, part 3 and `tests/test_lazy_exports.py` through the lane; measure (item 7); the licence gate.
-- [ ] `hypergraph_updater.py --from-diff` (creates the proposed `cli` node per mission §5.8); write the proof with `hyper_spec.py proof`.
+- [x] Write the budget test and the item 6 tests first; run through the lane and record failures.
+- [x] `COMMANDS`, the parser builder, `main`, `__main__`, the stubs, `[project.scripts]`; `uv sync` so the console script installs (items 1-3).
+- [x] `_io` (item 4).
+- [x] Run `tests/test_cli.py`, part 3 and `tests/test_lazy_exports.py` through the lane; measure (item 7); the licence gate.
+- [x] `hypergraph_updater.py --from-diff` (creates the proposed `cli` node per mission §5.8); write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Stage explicit paths only. No push.
 

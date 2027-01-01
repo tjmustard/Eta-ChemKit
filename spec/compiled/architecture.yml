@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -72,7 +72,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.7.0.4
+    last_slice: OPR.0.7.0.5
   review:
     reviewed_at: '2027-01-01T10:43:47+00:00'
     reviewed_by: audit:OPR.0.7.0.4
@@ -1106,3 +1106,25 @@ nodes:
     reviewed_at: '2027-01-01T09:47:12+00:00'
     reviewed_by: audit:OPR.0.6.0.5
     summary: reviewed; nothing patched
+- id: cli
+  dimension: Module
+  status: dirty
+  files:
+  - tests/test_cli.py
+  - missions/release-0.7.0/NOTES.md
+  - src/eta_chemkit/cli/**
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - core
+    - geom
+    - validators
+    - runners
+    - logging
+    implements: []
+    member_of:
+    - eta_chemkit
+  provenance:
+    last_slice: OPR.0.7.0.5

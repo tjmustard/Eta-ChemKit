@@ -15,6 +15,9 @@ dependencies = [
     "numpy>=2.4.1",
 ]
 
+[project.scripts]
+eta-chem = "eta_chemkit.cli.main:main"
+
 [project.optional-dependencies]
 cli = []
 oin = []

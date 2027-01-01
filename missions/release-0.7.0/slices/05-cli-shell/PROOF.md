@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: new tests red 148/149 then 149/149; part 3 + test_cli 22.77 s so test_cli joins part 3; parts 1-3, lazy and gate exit 0
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
