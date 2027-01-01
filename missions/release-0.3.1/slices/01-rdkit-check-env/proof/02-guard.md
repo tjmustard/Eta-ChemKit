@@ -1,3 +1,12 @@
+---
+slice: OPR.0.3.1.1
+candidate_sha: 73603f4
+artifact_type: guard
+verdict: CLEAR
+money_evidence: "OPR.0.3.1.1 proof: RDKit check environment, licence record and
+  source facts (builder guard evidence re-registered; content unchanged)"
+---
+
 # OPR.0.3.1.1 proof: RDKit check environment, licence record and source facts
 
 Start `29e42cd`. No change under `src/`, `tests/`, `pyproject.toml` or `uv.lock`; the only tracked additions are `tools/rdkit_check/requirements.txt` and this proof directory.
@@ -29,11 +38,11 @@ Water's two O-H bonds. The version string RDKit prints is `2026.09.2`, its own s
 
 ## Licence record
 
-`proof/licence-record.md`: every distribution and every file in `numpy.libs/` (1), `pillow.libs/` (18) and `rdkit.libs/` (86) with upstream, licence, option taken and where read. **Stop-rule outcome: four entries need TJ** (Eigen compiled into RDKit, InChI archive licence, Murtagh `hc`, ChemDraw library), listed as lettered questions A-D there; nothing else is copyleft-only or unidentified. Per the lead's note the slice is finished around them, not stopped.
+`proof/04-guard.md`: every distribution and every file in `numpy.libs/` (1), `pillow.libs/` (18) and `rdkit.libs/` (86) with upstream, licence, option taken and where read. **Stop-rule outcome: four entries need TJ** (Eigen compiled into RDKit, InChI archive licence, Murtagh `hc`, ChemDraw library), listed as lettered questions A-D there; nothing else is copyleft-only or unidentified. Per the lead's note the slice is finished around them, not stopped.
 
 ## RDKit facts
 
-`proof/rdkit-facts.md` (written earlier): licence read first, every mission section 1 fact confirmed, with one refinement (hash cell index truncates toward zero on the double coordinate) and one unknown (whether `removeBond` keeps adjacency order); no contradiction of section 1 or R8.
+`proof/03-guard.md` (written earlier): licence read first, every mission section 1 fact confirmed, with one refinement (hash cell index truncates toward zero on the double coordinate) and one unknown (whether `removeBond` keeps adjacency order); no contradiction of section 1 or R8.
 
 ## Proof contract
 

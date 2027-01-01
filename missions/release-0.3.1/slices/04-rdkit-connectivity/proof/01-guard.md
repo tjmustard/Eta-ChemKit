@@ -1,3 +1,12 @@
+---
+slice: OPR.0.3.1.4
+candidate_sha: 924f80b
+artifact_type: guard
+verdict: CLEAR
+money_evidence: Red run 30 failed before the rule; live RDKit differential with
+  0 edge differences on 563 structures
+---
+
 # OPR.0.3.1.4 proof: rdkit_connectivity, proven live against RDKit
 
 Start `4bb8c1310920cf9bff03440b4daf68eeecff4ac1`. Runs by hand under the standing operator grant (row qitem-20270101015541-0f8b92925896c595): `timeout -s KILL 120 /usr/bin/time`, one at a time, none killed. The live module had no measured history; its first run (1.2 s, 80 MB) was plainly a few seconds, as the red run had been.

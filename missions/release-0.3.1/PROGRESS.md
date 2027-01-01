@@ -5,9 +5,9 @@
 
 ## Acceptance
 
-- [ ] Scope complete
-- [ ] Implementation in progress
-- [ ] QA / review pass
+- [x] Scope complete
+- [x] Implementation in progress
+- [x] QA / review pass
 - [ ] Merge / ship
 
 <!-- BEGIN HACF GENERATED: slice-table -->

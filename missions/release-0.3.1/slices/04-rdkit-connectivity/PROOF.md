@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/04-qa.md - qa PASS: live RDKit 2026.9.2 differential: 0 edge differences on 692 slice structures + 900 auditor structures; full suite 1307 passed
+- proof/01-guard.md - guard CLEAR: Red run 30 failed before the rule; live RDKit differential with 0 edge differences on 563 structures
 
 ## Residue / caveats
 

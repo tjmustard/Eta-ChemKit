@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/03-qa.md - qa PASS: cordero_scaled = v0.3.0 oracle (0 diffs, 549 structures, all scales); pyykko_scaled = Eta-TSOpt covalent_graph (0 diffs, + 3 ADR-0016 structures); full suite 1272 passed rc=0
+- proof/01-guard.md - guard CLEAR: Run uv run pytest tests/test_bond_rules.py tests/test_geom_transforms.py -q exit 0, 253 passed, 3 skipped
 
 ## Residue / caveats
 

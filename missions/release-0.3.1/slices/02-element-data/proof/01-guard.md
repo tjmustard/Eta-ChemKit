@@ -1,3 +1,11 @@
+---
+slice: OPR.0.3.1.2
+candidate_sha: d79d519
+artifact_type: guard
+verdict: CLEAR
+money_evidence: "Targeted run: uv run pytest tests/test_core_elements.py -q exit 0, 177 passed"
+---
+
 # OPR.0.3.1.2 proof: element data (Pyykko column, Cordero low-spin rows, source and variant lookup)
 
 Start `29e42cd`. Lore anchor commit `d889727` (own commit, before this slice's work).

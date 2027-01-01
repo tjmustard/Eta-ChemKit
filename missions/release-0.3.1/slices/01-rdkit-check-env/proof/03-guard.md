@@ -1,3 +1,12 @@
+---
+slice: OPR.0.3.1.1
+candidate_sha: 73603f4
+artifact_type: guard
+verdict: CLEAR
+money_evidence: "Builder guard evidence: RDKit facts record (rdkit-facts.md),
+  the facts verdicts against mission §1 and R8"
+---
+
 # RDKit behaviour facts for `rdkit_connectivity` (OPR.0.3.1.1, requirement 4)
 
 Facts only, in the builder's words; no RDKit code is copied here. Line numbers refer to the files at tag

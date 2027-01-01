@@ -1,3 +1,12 @@
+---
+slice: OPR.0.3.1.1
+candidate_sha: 73603f4
+artifact_type: guard
+verdict: CLEAR
+money_evidence: "Licence record: four entries (Eigen, InChI, libRDKithc,
+  libRDKitChemDraw) carry TJ's letter 1 (option A)"
+---
+
 # Licence record (OPR.0.3.1.1, requirement 3)
 
 Licences only; no code of any package or native library was read. Environment: the scratch venv built from `tools/rdkit_check/requirements.txt` (CPython 3.12.16, Linux x86-64).
@@ -18,7 +27,7 @@ Each is test-only exposure: the wheel is installed only in the scratch check env
 
 | Distribution | Version | Licence as declared | Read from | Note |
 |---|---|---|---|---|
-| rdkit | 2026.9.2 | `License: BSD-3-Clause` | METADATA; the tag's `license.txt` read in full (proof/rdkit-facts.md) | the wheel's dist-info `LICENSE.md` is MIT, Christopher Kuenneth 2022: the wheel-packaging project's own licence, not RDKit's |
+| rdkit | 2026.9.2 | `License: BSD-3-Clause` | METADATA; the tag's `license.txt` read in full (proof/03-guard.md) | the wheel's dist-info `LICENSE.md` is MIT, Christopher Kuenneth 2022: the wheel-packaging project's own licence, not RDKit's |
 | pillow | 13.0.0 | `License-Expression: MIT-CMU` | METADATA and `licenses/LICENSE` | the LICENSE file carries the bundled libraries' licences (below) |
 | numpy | 2.5.5 | `License-Expression: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0` | METADATA and `licenses/LICENSE.txt` | as published; the bundled runtime libraries are in `numpy.libs` below; TJ's numpy exception (A) covers the declared expression, including GPL-3.0 WITH GCC-exception-3.1 |
 

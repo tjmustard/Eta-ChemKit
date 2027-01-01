@@ -1,3 +1,12 @@
+---
+slice: OPR.0.3.1.3
+candidate_sha: ce40aa7
+artifact_type: guard
+verdict: CLEAR
+money_evidence: Run uv run pytest tests/test_bond_rules.py
+  tests/test_geom_transforms.py -q exit 0, 253 passed, 3 skipped
+---
+
 # OPR.0.3.1.3 proof: bond rule API (cordero_scaled, pyykko_scaled)
 
 Start `1d7051f`. All runs by hand under the standing operator grant (row qitem-20270101015541-0f8b92925896c595): `timeout -s KILL 120 /usr/bin/time -v <cmd>`, one at a time, none killed.
