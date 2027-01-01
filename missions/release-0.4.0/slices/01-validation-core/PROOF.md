@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: full suite exit 0, 1384 passed 7 skipped in 46.6 s through the grant; licence gate exit 0; collapsed 10^4 case 0.80 s, 32.4 MB
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

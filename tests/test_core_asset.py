@@ -170,12 +170,31 @@ _EXPECTED_CODES = sorted(
         "RING_CLOSURE_STRAIN",
         "CUT_BOND_FALLBACK",
         "ISOLATED_ATOM",
+        "INVALID_VALIDATION_INPUT",
+        "NUCLEAR_CLASH",
+        "CHARGE_MULTIPLICITY_MISMATCH",
+        "REPORT_TRUNCATED",
+        "VALENCE_EXCEEDED",
+        "VDW_CLASH",
+        "METAL_IN_ORGANIC_PROFILE",
+        "COORDINATION_IMPLAUSIBLE",
+        "ACTIVE_BOND_OUT_OF_RANGE",
+        "ATOMS_RELABELED",
+        "BOND_BROKEN",
+        "BOND_FORMED",
+        "BOND_ORDER_CHANGED",
+        "TOPOLOGY_CHANGED",
+        "COMPOSITION_CHANGED",
+        "CHARGE_STATE_CHANGED",
+        "FRAGMENT_COUNT_CHANGED",
+        "STEREO_INVERTED",
+        "TOPOLOGY_SEARCH_LIMIT",
     ]
 )
 
 
 def test_error_code_list_is_pinned_and_value_equals_name():
-    assert len(ErrorCode) == 28
+    assert len(ErrorCode) == 47
     assert sorted(m.value for m in ErrorCode) == _EXPECTED_CODES
     assert ERROR_CODES == frozenset(_EXPECTED_CODES)
     for member in ErrorCode:

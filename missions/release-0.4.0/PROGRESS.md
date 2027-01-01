@@ -13,7 +13,7 @@
 <!-- BEGIN HACF GENERATED: slice-table -->
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
-| OPR.0.4.0.1 | 01-validation-core | compiled |  | 2027-01-01T03:55:35+00:00 compiled |
+| OPR.0.4.0.1 | 01-validation-core | executed |  | 2027-01-01T04:08:00+00:00 executed |
 | OPR.0.4.0.2 | 02-profiles-structure | compiled | OPR.0.4.0.1 | 2027-01-01T03:55:35+00:00 compiled |
 | OPR.0.4.0.3 | 03-valence | compiled | OPR.0.4.0.2 | 2027-01-01T03:55:35+00:00 compiled |
 | OPR.0.4.0.4 | 04-element-data-quantities | compiled |  | 2027-01-01T03:55:35+00:00 compiled |

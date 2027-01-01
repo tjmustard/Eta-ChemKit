@@ -45,6 +45,26 @@ class ErrorCode(StrEnum):
     RING_CLOSURE_STRAIN = "RING_CLOSURE_STRAIN"
     CUT_BOND_FALLBACK = "CUT_BOND_FALLBACK"
     ISOLATED_ATOM = "ISOLATED_ATOM"
+    # v0.4.0: pre-flight validation and topology diff
+    INVALID_VALIDATION_INPUT = "INVALID_VALIDATION_INPUT"
+    NUCLEAR_CLASH = "NUCLEAR_CLASH"
+    CHARGE_MULTIPLICITY_MISMATCH = "CHARGE_MULTIPLICITY_MISMATCH"
+    REPORT_TRUNCATED = "REPORT_TRUNCATED"
+    VALENCE_EXCEEDED = "VALENCE_EXCEEDED"
+    VDW_CLASH = "VDW_CLASH"
+    METAL_IN_ORGANIC_PROFILE = "METAL_IN_ORGANIC_PROFILE"
+    COORDINATION_IMPLAUSIBLE = "COORDINATION_IMPLAUSIBLE"
+    ACTIVE_BOND_OUT_OF_RANGE = "ACTIVE_BOND_OUT_OF_RANGE"
+    ATOMS_RELABELED = "ATOMS_RELABELED"
+    BOND_BROKEN = "BOND_BROKEN"
+    BOND_FORMED = "BOND_FORMED"
+    BOND_ORDER_CHANGED = "BOND_ORDER_CHANGED"
+    TOPOLOGY_CHANGED = "TOPOLOGY_CHANGED"
+    COMPOSITION_CHANGED = "COMPOSITION_CHANGED"
+    CHARGE_STATE_CHANGED = "CHARGE_STATE_CHANGED"
+    FRAGMENT_COUNT_CHANGED = "FRAGMENT_COUNT_CHANGED"
+    STEREO_INVERTED = "STEREO_INVERTED"
+    TOPOLOGY_SEARCH_LIMIT = "TOPOLOGY_SEARCH_LIMIT"
 
 
 ERROR_CODES: frozenset[str] = frozenset(member.value for member in ErrorCode)
@@ -79,6 +99,11 @@ class ChemKitError(Exception):
     def __init__(self, payload: ErrorPayload | None = None, /, **fields: Any) -> None:
         if payload is None:
             payload = ErrorPayload(**fields)
+        elif not isinstance(payload, ErrorPayload):
+            raise TypeError(
+                "the positional argument of ChemKitError must be an ErrorPayload, "
+                f"got {type(payload).__name__}; pass keyword fields instead"
+            )
         elif fields:
             raise TypeError("pass either a payload or keyword fields, not both")
         self.payload = payload

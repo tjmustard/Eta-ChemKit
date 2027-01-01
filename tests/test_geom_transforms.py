@@ -1489,7 +1489,7 @@ def _tiny_asset():
 
 def test_v030_error_codes_are_appended_in_order():
     names = [m.name for m in ErrorCode]
-    assert names[-6:] == [
+    assert names[22:28] == [
         "INVALID_ZMATRIX",
         "NO_CUTTABLE_BOND",
         "INVALID_SCAN_DEFINITION",
@@ -1497,7 +1497,7 @@ def test_v030_error_codes_are_appended_in_order():
         "CUT_BOND_FALLBACK",
         "ISOLATED_ATOM",
     ]
-    assert len(ErrorCode) == 28
+    assert len(ErrorCode) == 47
 
 
 def test_underflowing_angle_arm_is_degenerate_not_an_error_or_warning(recwarn):

@@ -10,7 +10,7 @@ intent: "Register the 19 new error codes, fix M3, and create eta_chemkit.validat
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/core/errors.py, src/eta_chemkit/validators/__init__.py, src/eta_chemkit/validators/preflight.py, tests/test_preflight_validator.py, tests/_validator_fixtures.py, tests/test_core_asset.py]
@@ -51,12 +51,12 @@ US1, US2, US3, US4
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write the failing tests (items 10-11) and run them through the lane on the unchanged code; record which fail.
-- [ ] Codes, the R18 pin amendment, and M3 (items 1-2).
-- [ ] The package, the report, and the R7 contract (items 3-5).
-- [ ] The clash pass with its cap, then parity and the tier gate (items 6-9).
-- [ ] Measure the collapsed 10⁴ case (time, `tracemalloc` peak) through the lane; run the whole suite and the licence gate through the lane.
-- [ ] Ledger and updater (item 12); write the proof with `hyper_spec.py proof`.
+- [x] Write the failing tests (items 10-11) and run them through the lane on the unchanged code; record which fail.
+- [x] Codes, the R18 pin amendment, and M3 (items 1-2).
+- [x] The package, the report, and the R7 contract (items 3-5).
+- [x] The clash pass with its cap, then parity and the tier gate (items 6-9).
+- [x] Measure the collapsed 10⁴ case (time, `tracemalloc` peak) through the lane; run the whole suite and the licence gate through the lane.
+- [x] Ledger and updater (item 12); write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test and timing through the host heavy-job lane (`hacf-host.py job run`; the standing grant covers measured runs under 60 s and 300 MB). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 
