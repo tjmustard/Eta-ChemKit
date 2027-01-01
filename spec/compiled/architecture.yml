@@ -1171,14 +1171,35 @@ nodes:
     summary: patched description
 - id: agent_skill
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - tools/gen_api_reference.py
   - tests/test_api_reference.py
   - skills/eta-chemkit/**
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    The agent CodeMode skill (0.7.0). skills/eta-chemkit/SKILL.md is hand-written:
+    Agent Skills frontmatter (name eta-chemkit, description <= 1,024 chars), one-script
+    use of eta_chemkit, the import map, ChemKitError.payload faults, 0-based indices,
+    external engines never auto-installed, R5's run exit rule, R7's scan mode sentence,
+    the eta-chem pointer with its [cli] install line and exit 3, and exactly one <!--
+    runnable-example --> python block (read two XYZ files, preflight, kabsch_align,
+    diff_topology, print JSON). skills/eta-chemkit/API_REFERENCE.md is written only
+    by tools/gen_api_reference.py (stdlib plus eta_chemkit, deterministic): each public
+    module's __all__ sorted, signatures from inspect.signature and annotations from
+    typing.get_type_hints through its own formatters (empty FrozenMap and PEP 695
+    aliases included), model fields, constants, first docstring lines, every ERROR_CODES
+    entry and the CLI from eta_chemkit.cli.main.COMMANDS; an unknown default or a
+    0x rendering exits 2, --check exits 1 on any difference. tests/test_api_reference.py
+    checks the skill (markers, frontmatter, statements, runs the example) and the
+    reference's drift cases.
+  inputs:
+  - data_type: public API (__all__, signatures, model fields, ERROR_CODES)
+    source_id: eta_chemkit
+  - data_type: COMMANDS command spec and EXIT_ constants
+    source_id: cli
+  outputs:
+  - data_type: skills/eta-chemkit/API_REFERENCE.md (generated markdown)
+    external: agent_skill_files
   edges:
     depends_on:
     - eta_chemkit
@@ -1188,3 +1209,7 @@ nodes:
     - eta_chemkit
   provenance:
     last_slice: OPR.0.7.0.9
+  review:
+    reviewed_at: '2027-01-01T12:43:17+00:00'
+    reviewed_by: audit:OPR.0.7.0.9
+    summary: patched description, inputs, outputs

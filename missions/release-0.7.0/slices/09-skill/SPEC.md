@@ -2,7 +2,7 @@
 id: OPR.0.7.0.9
 slice: 09-skill
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Write skills/eta-chemkit/SKILL.md for one-script CodeMode use with one 
 depends_on: [OPR.0.7.0.11]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: agent_skill
 parent: eta_chemkit
 hacf_touches: ["skills/eta-chemkit/**", tools/gen_api_reference.py, tests/test_api_reference.py]
