@@ -10,7 +10,7 @@ intent: "Release v0.6.0: version 0.6.0 with its pin, the README and CHANGELOG st
 depends_on: [OPR.0.6.0.1, OPR.0.6.0.2, OPR.0.6.0.3, OPR.0.6.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_core_asset.py, README.md, CHANGELOG.md, docs/Living_Master_Plan.md, docs/ROADMAP.md, uv.lock, missions/release-0.6.0/NOTES.md]
@@ -45,11 +45,11 @@ US8, US9
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Version and pin (item 1).
-- [ ] README and CHANGELOG (items 2-3), checked line by line against mission §5.4 and the R-rows named.
-- [ ] Living Master Plan working copy (item 4).
-- [ ] Gate runs (item 5); part 3's wall time and RSS recorded; part 4 only if part 3 measures 30 s or more.
-- [ ] NOTES; `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Version and pin (item 1).
+- [x] README and CHANGELOG (items 2-3), checked line by line against mission §5.4 and the R-rows named.
+- [x] Living Master Plan working copy (item 4).
+- [x] Gate runs (item 5); part 3's wall time and RSS recorded; part 4 only if part 3 measures 30 s or more.
+- [x] NOTES; `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Every run goes through the host heavy-job lane. Stage explicit paths only. No push.
 

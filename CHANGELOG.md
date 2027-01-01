@@ -5,6 +5,66 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+### Added
+- **`eta_chemkit.adapters`**: the optional RDKit adapter, `from_smiles`, `from_rdkit_mol` and
+  `to_rdkit_mol`, imported as `from eta_chemkit.adapters import ...` (D-5: they are not exported
+  from `eta_chemkit`, whose `_LAZY` map is unchanged). RDKit comes from the caller's environment;
+  ChemKit depends on nothing new and `uv.lock` is unchanged. The `rdkit` extra stays empty, so
+  `pip install eta-chemkit[rdkit]` installs nothing (Q-2 A). Without RDKit each function raises
+  `MISSING_OPTIONAL_BACKEND`. Tested with RDKit 2026.09.2 on Linux x86-64; macOS not measured.
+  - `from_smiles` embeds with ETKDGv3, seed 61453 (`seed=` overrides it), one thread, and records
+    the method, seed, thread count, RDKit version and the count of unspecified stereo elements
+    in provenance. The same SMILES, seed, RDKit version and platform give bitwise-identical
+    coordinates. Only `randomSeed` and `numThreads` differ from RDKit's ETKDGv3 defaults (R25).
+  - `from_rdkit_mol` accepts explicit hydrogens only (D-1; the remedy is
+    `Chem.AddHs(mol, addCoords=True)`), kekulises aromatic molecules (D-2) and refuses what a
+    `ChemicalAsset` cannot hold (R17).
+  - `to_rdkit_mol` keeps the asset's Kekulé form and sets no aromatic flag (R9: every sanitize
+    operation except aromaticity perception and radical finding, so radical electrons are not set,
+    R15). It refuses a charged asset with no `formal_charges` (R3).
+  - Multi-fragment SMILES: fragments are shifted rigidly along +x with a 4.0 Å gap
+    (`provenance["fragment_gap"]`); the inter-fragment coordinates are arbitrary.
+  - Multiplicity parity is checked in the adapter. `embed_3d=False` gives RDKit depiction
+    coordinates (not Å) and refuses a SMILES with specified stereo. A dative `->` bond is refused.
+- **Four new `ErrorCode` members** (56 in all): `INVALID_ADAPTER_INPUT`, `INVALID_SMILES`,
+  `EMBED_FAILED` and `UNSUPPORTED_STRUCTURE`.
+- **`ChemicalAsset.formal_charges`**: optional per-atom formal charges (integers, summing to
+  `charge`), `None` by default and omitted from the dump when `None`, so v0.5.0 JSON reproduces
+  byte for byte. `IndexPermutation.apply` permutes it. `graph_key` and `diff_topology` ignore it.
+- **`ck-record/2`**: a `CalculationRecord` whose input or output asset carries `formal_charges`.
+  Any other record stays `ck-record/1`. `read_jsonl` reads both; a v0.5.0 reader refuses a
+  `/2` line as an unknown schema. `RECORD_SCHEMAS` names both.
+
+### Changed
+- `asset.model_copy(update={"charge": ...})` now checks `formal_charges` and raises
+  `INVALID_CHARGE` when the new total disagrees (R6). Likewise
+  `record.model_copy(update={"input_asset": charged})` on a `/1` record raises unless the same
+  update passes `record_schema="ck-record/2"`.
+- `PREFLIGHT_FAILED`'s allowed set is every code except the runner codes, so it grows by the four
+  adapter codes (R22).
+- The five `len(ErrorCode) == 52` pins became `56` and the four new names were appended to
+  `_EXPECTED_CODES`; `names[-6:]` in `tests/test_records.py` became `names[46:52]`, which
+  selects the same six names. The version pin moved to `"0.6.0"`. Additions only: no existing test
+  changed meaning.
+- `__version__` is `"0.6.0"`.
+
+### Notes
+- **Not reproducible or not preserved:** coordinates across RDKit versions and platforms, and
+  across SMILES that spell one molecule; stereo the SMILES leaves unspecified (the seed decides
+  it; counted in `stereo_unspecified`, not judged); `graph_key(bonds="asset")` across Kekulé forms
+  (the default `bonds="infer"` does not depend on them); radical sites (the multiplicity rides in
+  the `eta_chemkit_multiplicity` molecule property; without it a methyl radical reads back as
+  `INVALID_MULTIPLICITY` and a triplet as a singlet); `formal_charges` through XYZ, Z-matrix and
+  runner-output geometry, which carry none.
+- RDKit's log is blocked per call with its scoped log blocker, which restores the caller's state.
+  Embedding can be slow on large or strained molecules; there is no timeout.
+
+### Deferred
+- **The OIN-SMILES adapter.** It waits for TJ's go. No `oin` module exists and the `oin` extra
+  stays empty.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

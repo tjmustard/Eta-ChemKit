@@ -78,7 +78,7 @@ def test_v050_names_are_lazy_and_resolve_to_their_module():
     """OPR.0.5.0.6 (R23): the new names load their package on first access only."""
     code = (
         "import importlib, sys, eta_chemkit\n"
-        "assert eta_chemkit.__version__ == '0.5.0', eta_chemkit.__version__\n"
+        "assert eta_chemkit.__version__ == '0.6.0', eta_chemkit.__version__\n"
         "for m in ('runners', 'logging', 'validators', 'geom'):\n"
         "    assert 'eta_chemkit.' + m not in sys.modules, m\n"
         f"names = {NEW_NAMES!r}\n"

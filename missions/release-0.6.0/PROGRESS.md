@@ -17,5 +17,5 @@
 | OPR.0.6.0.2 | 02-formal-charges | audited | OPR.0.6.0.1 | 2027-01-01T08:46:47+00:00 audited |
 | OPR.0.6.0.3 | 03-rdkit-from | audited | OPR.0.6.0.1, OPR.0.6.0.2 | 2027-01-01T09:16:27+00:00 audited |
 | OPR.0.6.0.4 | 04-rdkit-to | audited | OPR.0.6.0.3 | 2027-01-01T09:36:14+00:00 audited |
-| OPR.0.6.0.5 | 05-release | compiled | OPR.0.6.0.1, OPR.0.6.0.2, OPR.0.6.0.3, OPR.0.6.0.4 | 2027-01-01T08:20:19+00:00 compiled |
+| OPR.0.6.0.5 | 05-release | executed | OPR.0.6.0.1, OPR.0.6.0.2, OPR.0.6.0.3, OPR.0.6.0.4 | 2027-01-01T09:42:23+00:00 executed |
 <!-- END HACF GENERATED: slice-table -->

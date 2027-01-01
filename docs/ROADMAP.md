@@ -9,10 +9,10 @@
 - v0.3.1: Selectable Bond Rule for `infer_bonds`
 - v0.4.0: Validation & Three-Tier Topology Diff (the van der Waals clash warning is deferred)
 - v0.5.0: Calculation Logging & External Runner Contract (xtb `opt` and PySCF `energy`; MACE and UMA are deferred)
+- v0.6.0: Optional Standalone Adapters (the RDKit adapter and `formal_charges`; OIN-SMILES is deferred, on hold)
 
 ## Planned
 
-- v0.6.0: Optional Standalone Adapters
 - v0.7.0: Deterministic CLI & Agent CodeMode Skill
 - v0.9.0: Verification Harness & Ecosystem Integration Plan
 - v0.9.1: Eta-RxnCat Audit & Migration

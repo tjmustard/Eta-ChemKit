@@ -19,6 +19,7 @@
 - a selectable, closed set of named bond rules for `infer_bonds`, so each caller keeps its own bond graphs: ChemKit's own, Eta-TSOpt's and Eta-RxnCat's RDKit-compatible one (v0.3.1);
 - a pre-flight validator that reports physical and chemical faults before an engine run, a three-tier topology diff that tells a harmless relabelling from a real change, and an exact graph key, all in pure Python and numpy (v0.4.0);
 - one frozen, JSONL-serialisable `CalculationRecord` for every engine run, and a runner contract that drives externally installed engines in an isolated scratch directory and process group with a hard timeout, failing closed: xTB geometry optimisation and PySCF single-point energies ship, MACE and UMA are deferred (v0.5.0).
+- optional RDKit adapters between a SMILES string or an RDKit molecule and the structure, with a seeded, recorded 3D embedding, per-atom formal charges and the `ck-record/2` schema that carries them; the OIN-SMILES adapter is deferred (v0.6.0).
 <!-- /hacf:pitch -->
 
 ---
@@ -337,6 +338,131 @@ assert read_jsonl("runs.jsonl")[-1] == record
 print(record.status)          # CONVERGED, MAX_STEPS, TIMEOUT, MISSING_OPTIONAL_BACKEND, ...
 ```
 
+### Optional adapters (v0.6.0)
+`eta_chemkit.adapters` is a new package with three functions that connect a `ChemicalAsset` to
+RDKit: `from_smiles`, `from_rdkit_mol` and `to_rdkit_mol`. They are **not** re-exported from
+`eta_chemkit`; import them from the subpackage:
+
+```python
+from eta_chemkit.adapters import from_smiles, from_rdkit_mol, to_rdkit_mol
+
+ethanol = from_smiles("CCO")                      # explicit hydrogens, 3D (ETKDGv3, seed 61453, one thread)
+mol = to_rdkit_mol(ethanol)                       # an rdkit.Chem.Mol with one conformer
+assert from_rdkit_mol(mol).symbols == ethanol.symbols
+```
+
+`import eta_chemkit` and `import eta_chemkit.adapters` import no RDKit. Each function imports it
+when called.
+
+**RDKit comes from your environment.** ChemKit does not depend on RDKit and installs none:
+`pip install eta-chemkit[rdkit]` installs nothing extra (the `rdkit` extra is empty, and so is
+`oin`). Install RDKit yourself. Without it each function raises `MISSING_OPTIONAL_BACKEND`. Any
+other failure of the import (for example a broken install) raises the same code, with the exception
+type named and no path in the message. The backend is whatever `import rdkit` resolves to in your
+environment. Tested with RDKit 2026.09.2 on Linux x86-64 (CPython 3.12); macOS is not measured.
+RDKit's documented API is the only thing the adapter uses, and there is no version floor:
+`provenance["rdkit_version"]` records the version that built each asset.
+
+Only `ChemKitError` escapes. The four new codes are `INVALID_ADAPTER_INPUT` (a wrong argument type
+or value), `INVALID_SMILES`, `EMBED_FAILED` and `UNSUPPORTED_STRUCTURE`. They are in
+`PREFLIGHT_FAILED`'s allowed set (it is every code except the runner codes), which is harmless.
+None of the functions changes the molecule or asset you give it.
+
+**`from_smiles(smiles, embed_3d=True, *, seed=61453)`**
+- Hydrogens become explicit atoms. Dummy atoms, isotope labels, a reaction SMILES (any `>`, so a
+  dative `->` bond is refused too), an empty string and a string over 100,000 characters are refused.
+  Error messages quote the first 200 characters and the length; provenance keeps the whole string.
+- With `embed_3d=True` it embeds with ETKDGv3, one conformer, **seed 61453 and one thread**. The
+  adapter changes only those two parameters from RDKit's documented ETKDGv3 defaults. An
+  embedding that RDKit cannot produce is `EMBED_FAILED`. It can be slow on large or strained
+  molecules; there is no atom cap and no timeout, so bound the call yourself.
+- With `embed_3d=False` you get RDKit's 2D depiction (z = 0), labelled
+  `provenance["coords_kind"] = "2d_depiction"`. **Depiction coordinates are in RDKit depiction
+  units, not Å**, and are not input for `preflight` or a runner. A SMILES that specifies any stereo
+  element is **refused** (`UNSUPPORTED_STRUCTURE`, "use embed_3d=True, or remove the stereo
+  marks"), because a flat depiction cannot keep it.
+- A SMILES with several fragments (a salt) is embedded, then fragments 2 to n are shifted
+  rigidly along +x so each sits 4.0 Å past the previous one's extent (`provenance["fragment_gap"]`
+  is `4.0`). The placement is not chemical: inter-fragment coordinates are arbitrary, and every
+  distance, angle and stereo label inside a fragment is unchanged.
+- The total multiplicity must match the electron count; the parity is checked in the adapter
+  (`INVALID_MULTIPLICITY` names the expected parity). The asset's own constructor has no such check;
+  an asset-level parity check is a follow-up.
+
+**`from_rdkit_mol(mol, *, conf_id=-1)`**
+- **Hydrogens must be atoms** (D-1). A molecule with implicit hydrogens, or with `[nH]` or
+  `[NH4+]`, raises `UNSUPPORTED_STRUCTURE`. The remedy is `Chem.AddHs(mol, addCoords=True)`
+  before the call.
+- Refused, each naming the atom, bond or feature: an unsanitised molecule (sanitise it first),
+  dummy atoms, isotopes, query atoms and bonds, enhanced stereo groups, substance groups, a
+  conformer that is not 3D when the molecule has a specified stereo element, a specified chiral tag
+  or double-bond stereo that disagrees with the conformer, and any bond other than single, double,
+  triple or aromatic. A dative bond is refused.
+- Aromatic molecules are kekulised on a copy, so the asset's bonds have orders 1.0, 2.0 and 3.0
+  (D-2). A bond order of 1.5 is never written.
+- `charge` is the sum of the atoms' formal charges and `formal_charges` holds them per atom (below).
+  `atom_map_ids` is the atom map numbers, or `None` when all are 0.
+
+**`to_rdkit_mol(asset)`**
+- The bonds are the molecule's bonds and **no aromatic flag is set** (D-2, R9): the molecule
+  is sanitised with every documented operation except aromaticity perception and radical finding
+  (`SANITIZE_SETAROMATICITY`, `SANITIZE_FINDRADICALS`). So a Kekulé form that RDKit would not
+  choose (naphthalene's central double bond, say) survives the trip.
+- It refuses, as `UNSUPPORTED_STRUCTURE`: a bond order other than 1.0, 2.0 and 3.0 (kekulise
+  first); more than one atom and no bonds (build bonds first, for example with `infer_bonds`);
+  and **a charged asset with no `formal_charges`** (R3: "per-atom charges unknown"). A neutral
+  asset with `formal_charges=None` is built with every formal charge 0. A single atom (an ion) is
+  accepted.
+- **Radical sites are not carried** (R15). The molecule has no radical electrons set. The
+  multiplicity rides in the molecule property `eta_chemkit_multiplicity`, which `from_rdkit_mol`
+  trusts as written. If that property is stripped, `from_rdkit_mol` falls back to counting radical
+  electrons: a methyl radical then reads back as `INVALID_MULTIPLICITY` and a triplet as a
+  singlet. With the property it round-trips. The molecule also carries `eta_chemkit_charge`,
+  `eta_chemkit_provenance` (sorted-key JSON) and `eta_chemkit_version`.
+- Stereo is assigned from the 3D conformer unless `coords_kind` is `2d_depiction`. A flat 3D asset
+  (all z = 0.0) is read as 3D.
+
+**What is and is not reproducible.** The same SMILES string, seed, RDKit version and platform give
+bitwise-identical coordinates in any process (one thread, a fixed seed, no clock or hash-seed
+input; proven live). Not reproducible, or not preserved:
+- coordinates across RDKit versions and across platforms (measured on Linux x86-64 only);
+- coordinates across SMILES strings that spell the same molecule;
+- stereo the SMILES leaves unspecified: the seed decides it, and it is **counted, not judged**,
+  in `provenance["stereo_unspecified"]` (a stereocentre or double bond left unspecified is embedded
+  like any other; the comparison of R2 covers specified elements only);
+- `graph_key(bonds="asset")` across Kekulé forms: two spellings of one polycyclic aromatic can get
+  non-equivalent Kekulé forms and so different keys, while the default `bonds="infer"` does not
+  depend on the Kekulé form (naphthalene's central-double-bond form differs from the other two
+  under `bonds="asset"`, and all three agree under `"infer"`);
+- radical sites, and `formal_charges` through XYZ, Z-matrix and runner-output geometry (below);
+- RDKit's own embedding of the molecule `to_rdkit_mol` returns.
+
+**RDKit's log.** Each call runs under RDKit's documented scoped log blocker
+(`rdBase.BlockLogs`), which restores the caller's state when the call ends. The adapter never
+leaves logging enabled that you disabled. RDKit's log is process-wide, so messages from RDKit calls
+in other threads during the call are blocked too.
+
+**`OIN-SMILES` is deferred.** The OIN-SMILES adapter is not in v0.6.0 and there is no `oin`
+module. It waits for TJ's go, and the `oin` extra stays empty. `eta_chemkit.adapters` is the seam it
+will plug into.
+
+**`formal_charges` and `ck-record/2`.** `ChemicalAsset` has a new optional field, `formal_charges`:
+one integer per atom, summing to `charge` (`INVALID_CHARGE` otherwise, `LENGTH_MISMATCH` for a wrong
+length). It is `None` by default and omitted from `model_dump()` and JSON when `None`, so a v0.5.0
+asset or record reproduces byte for byte. The adapters write `None` when every atom's charge is
+0 and a tuple otherwise (a zwitterion's net-zero charges are a tuple).
+- `graph_key` and `diff_topology` ignore `formal_charges` (the key stays `ck1`).
+- A `CalculationRecord` whose input or output asset carries `formal_charges` is
+  **`ck-record/2`**; any other stays `ck-record/1`. **A v0.5.0 reader refuses a `/2` line as an
+  unknown schema.** `read_jsonl` here reads both. `RECORD_SCHEMAS` names the two.
+- `asset.model_copy(update={"charge": n})` now checks `formal_charges` and raises `INVALID_CHARGE`
+  when they disagree. Likewise
+  `record.model_copy(update={"input_asset": charged})` on a `/1` record raises a
+  `ValidationError` unless the same update passes `record_schema="ck-record/2"`.
+- Charge sites are dropped, as `None`, by the XYZ reader, the Z-matrix builders and a runner's
+  output geometry (it has no bonds either); the record still carries the input's. A permutation
+  (`IndexPermutation.apply`) reorders `formal_charges` with the atoms.
+
 ## Get Started
 
 ### 1. Prerequisites
@@ -371,7 +497,7 @@ The 12 names of `eta_chemkit.core` (also in `eta_chemkit`) are `ChemicalAsset`, 
 `ErrorPayload`, `ErrorCode`, `ERROR_CODES`, `covalent_radius`, `read_xyz`, `read_xyz_trajectory` and `write_xyz`. `eta_chemkit` adds the seven `validators` names, the three `logging` names and the two runners, loaded on first access.
 
 > **Note:** XYZ carries only symbols, coordinates, charge, multiplicity and the `title`. Bonds,
-> `atom_map_ids` and other provenance are not written to XYZ. `ChemicalAsset.model_dump_json()`
+> `atom_map_ids`, `formal_charges` and other provenance are not written to XYZ. `ChemicalAsset.model_dump_json()`
 > and `ChemicalAsset.model_validate_json()` are the lossless form.
 
 > **Note:** A malformed XYZ file raises `ChemKitError`. Its message starts with `line <N>: `, and
@@ -379,7 +505,7 @@ The 12 names of `eta_chemkit.core` (also in `eta_chemkit`) are `ChemicalAsset`, 
 
 ## Directory Structure
 
-- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0) and the Z-matrix and ring-scan modules (v0.3.0); `validators/` holds the pre-flight validator, the graph engine, `graph_key` and the topology diff (v0.4.0); `logging/` holds `CalculationRecord` and its JSONL log, and `runners/` the runner contract and the xtb and PySCF runners (v0.5.0).
+- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0) and the Z-matrix and ring-scan modules (v0.3.0); `validators/` holds the pre-flight validator, the graph engine, `graph_key` and the topology diff (v0.4.0); `logging/` holds `CalculationRecord` and its JSONL log, and `runners/` the runner contract and the xtb and PySCF runners (v0.5.0); `adapters/` holds the optional RDKit adapter (v0.6.0).
 - `tests/` - the acceptance suite and the licence-gate test.
 - `tools/` - `licence_gate.py`, the exact licence check over the locked and installed environment, and `build_scan_fixtures.py`, which writes scan fixture candidates for review (v0.3.0).
 - `docs/` - the roadmap and the living master plan.
@@ -392,7 +518,7 @@ Pre-1.0: the public API may change between minor versions.
 v0.1.0 is tested on Linux with Python 3.12.16, in the locked environment and in a lowest-direct
 environment. Python 3.13 and macOS have not been run. v0.2.0 adds `eta_chemkit.geom`,
 covalent radii and bond inference. v0.3.0 adds the Z-matrix round trip, the ring-scan builders and
-scans, and the fewest-cut selector. v0.3.1 adds the selectable bond rules. v0.4.0 adds the pre-flight validator, the three-tier topology diff and `graph_key`; its limits are listed above and in `CHANGELOG.md`. v0.5.0 adds calculation records and the runner contract with xtb (`opt`) and PySCF (`energy`); MACE and UMA are deferred, and no engine has been run against it. Not yet
+scans, and the fewest-cut selector. v0.3.1 adds the selectable bond rules. v0.4.0 adds the pre-flight validator, the three-tier topology diff and `graph_key`; its limits are listed above and in `CHANGELOG.md`. v0.5.0 adds calculation records and the runner contract with xtb (`opt`) and PySCF (`energy`); MACE and UMA are deferred, and no engine has been run against it. v0.6.0 adds the optional RDKit adapter (tested with RDKit 2026.09.2 on Linux x86-64; macOS not measured) and `formal_charges`; the OIN-SMILES adapter is deferred. Not yet
 included: `SystemState`, element masses, van der Waals radii (and so the van der Waals clash warning), and the extended XYZ and trajectory
 writers.
 
@@ -408,9 +534,9 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 - v0.3.1: Selectable Bond Rule for `infer_bonds`
 - v0.4.0: Validation & Three-Tier Topology Diff (without the van der Waals clash warning, deferred)
 - v0.5.0: Calculation Logging & External Runner Contract (xtb `opt` and PySCF `energy`; MACE and UMA deferred)
+- v0.6.0: Optional Standalone Adapters (the RDKit adapter and `formal_charges`; OIN-SMILES deferred)
 
 ### Planned
-- v0.6.0: Optional Standalone Adapters
 - v0.7.0: Deterministic CLI & Agent CodeMode Skill
 - v0.9.0: Verification Harness & Ecosystem Integration Plan
 - v0.9.1: Eta-RxnCat Audit & Migration

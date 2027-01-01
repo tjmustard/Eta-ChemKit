@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: live 251 passed 0 skipped; parts 1, 2 (1042 passed 7 skipped), 3 and licence gate exit 0 through the lane; uv.lock equals main
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
