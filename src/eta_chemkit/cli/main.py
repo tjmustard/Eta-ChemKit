@@ -153,9 +153,10 @@ COMMANDS: tuple[Command, ...] = (
             Opt("--step", "Step between targets, degrees.", type="float", required=True, metavar="D"),
             Opt(
                 "--mode",
-                "How the rotation is shared (default: double). double: side A (the atoms on "
-                "I's side) rotates by -D/2 and side B by +D/2; single: only side B rotates by D. "
-                "This is the SDK's mode, not the double-ended Z-matrix builder.",
+                "How the rotation is shared (default: double). "
+                "`double`: side A (atoms on i's side) rotates by -\u0394/2 and side B by "
+                "+\u0394/2; `single`: only side B rotates by \u0394. This is the SDK's `mode`, "
+                "not the double-ended Z-matrix builder.",
                 default="double",
                 choices=MODE_CHOICES,
             ),
@@ -261,14 +262,22 @@ _CONVERTERS = {
 
 
 def _join_negative_numbers(argv: list[str]) -> list[str]:
-    """Write ``--start -1e1`` as ``--start=-1e1``, for the options that take a number.
+    """Write ``--start -1e1`` as ``--start=-1e1``, for the options that take numbers.
 
-    argparse reads ``-1e1`` and ``-inf`` as options (only plain ``-5`` or ``-.5`` count as a number
-    to it), so a negative number given as a separate argument would be a usage error. Joining the
+    argparse reads ``-1e1``, ``-inf`` and ``-1,0,1,3`` as options (only plain ``-5`` or ``-.5``
+    count as a number to it), so a negative value given as a separate argument would be a usage
+    error instead of the API's own code (R6). A float option takes one number, a pair or quad
+    option a comma list of integers; anything else is left for argparse to refuse. Joining the
     two uses argparse's own documented ``--flag=value`` form; a value that is not a number, and
     everything after ``--``, is left as it is.
     """
-    flags = {opt.flag for spec in COMMANDS for opt in spec.options if opt.type == "float"}
+    flags = {
+        opt.flag
+        for spec in COMMANDS
+        for opt in spec.options
+        if opt.type in ("float", "int_pair", "int_quad")
+    }
+    floats = {opt.flag for spec in COMMANDS for opt in spec.options if opt.type == "float"}
     joined: list[str] = []
     k = 0
     while k < len(argv):
@@ -279,7 +288,8 @@ def _join_negative_numbers(argv: list[str]) -> list[str]:
         nxt = argv[k + 1] if k + 1 < len(argv) else None
         if token in flags and nxt is not None and nxt.startswith("-") and nxt != "--":
             try:
-                float(nxt)
+                for part in nxt.split(","):  # a number, or a comma list of integers (I,J or I,J,K,L)
+                    (float if token in floats else int)(part)
             except ValueError:
                 pass
             else:
@@ -416,7 +426,7 @@ def _finish(result: _io.CommandResult, as_json: bool) -> int:
     for line in failed:
         print(line, file=sys.stderr)
     if failed and done:
-        print("already written: " + ", ".join(done), file=sys.stderr)
+        print(_io.clean("already written: " + ", ".join(done)), file=sys.stderr)
     if as_json:
         if result.model is None:
             raise RuntimeError("the command returned no model under --json")

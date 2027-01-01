@@ -208,7 +208,12 @@ def write_new(path: str, text: str) -> None:
 
 
 def setup_streams() -> None:
-    """Stderr never raises on a character its encoding lacks (R3 (6))."""
+    """Stderr never raises on a character its encoding lacks, and argparse's own output (help,
+    usage) goes out as UTF-8 whatever the locale, like every other byte on stdout (R3 (6))."""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    except (AttributeError, ValueError, OSError):
+        pass
     try:
         sys.stderr.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
     except (AttributeError, ValueError, OSError):

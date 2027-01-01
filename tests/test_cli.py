@@ -2051,3 +2051,117 @@ def test_us5_write_rows_are_one_line_that_parses_with_the_model_the_exit_code_na
     assert out.endswith("\n") and out.count("\n") == 1
     assert "Traceback" not in out and "Traceback" not in err
     {**vars(cli_models), **vars(core)}[model_name].model_validate_json(out)
+
+
+# --------------------------------------------------------------------------------------
+# OPR.0.7.0.7 iteration 2: negative integer lists, R7's help verbatim, clean "already written"
+# --------------------------------------------------------------------------------------
+
+R7_SENTENCE = (
+    "`double`: side A (atoms on i's side) rotates by -\u0394/2 and side B by +\u0394/2; "
+    "`single`: only side B rotates by \u0394. This is the SDK's `mode`, not the double-ended "
+    "Z-matrix builder."
+)
+
+
+def test_a_negative_atom_index_is_the_apis_code_exit_3_not_a_usage_error(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _peroxide(tmp_path)
+    for joined in (["--atoms", "-1,0,1,3"], ["--atoms=-1,0,1,3"]):
+        code, out, _ = _run_json(
+            capsys, ["scan", "dihedral", path, *joined, "--start", "0", "--end", "30", "--step", "15"]
+        )
+        assert code == 3
+        assert ErrorPayload.model_validate_json(out).error_code == "INVALID_ATOM_INDEX"
+
+
+def test_a_negative_active_bond_is_the_apis_code_exit_3_not_a_usage_error(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    for joined in (["--active-bond", "-1,2"], ["--active-bond=-1,2"]):
+        code, out, _ = _run_json(capsys, ["validate", path, "--profile", "ts_guess", *joined])
+        assert code == 3
+        assert ErrorPayload.model_validate_json(out).error_code in {
+            "INVALID_ATOM_INDEX",
+            "INVALID_VALIDATION_INPUT",
+        }
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["scan", "dihedral", "{p}", "--atoms", "-1,abc", "--start", "0", "--end", "30", "--step", "15"],
+        ["scan", "dihedral", "{p}", "--atoms", "-1,0,1", "--start", "0", "--end", "30", "--step", "15"],
+        ["validate", "{p}", "--active-bond", "-1,abc"],
+        ["validate", "{p}", "--active-bond", "-1,2,3"],
+    ],
+    ids=lambda a: " ".join(a[3:5]),
+)
+def test_a_negative_list_that_is_not_integers_of_the_right_shape_stays_a_usage_error(
+    tmp_path, capsys, argv
+):
+    path = _peroxide(tmp_path)
+    assert _main()([part.format(p=path) for part in argv]) == 2
+    assert capsys.readouterr().out == ""
+
+
+def _help_child(env_extra, argv):
+    env = {**os.environ, **env_extra}
+    return subprocess.run(
+        [sys.executable, "-I", "-m", "eta_chemkit.cli", *argv],
+        capture_output=True, env=env, check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"PYTHONIOENCODING": "ascii"},
+        {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"},
+        {"PYTHONIOENCODING": "utf-8"},
+    ],
+    ids=["ascii", "C-locale", "utf-8"],
+)
+def test_scan_help_carries_r7s_sentence_verbatim_in_any_locale(env):
+    done = _help_child({**env, "COLUMNS": "2000", "PYTHONPATH": os.pathsep.join(sys.path)},
+                       ["scan", "dihedral", "--help"])
+    assert done.returncode == 0, done.stderr
+    assert R7_SENTENCE in " ".join(done.stdout.decode("utf-8").split())
+    assert b"Traceback" not in done.stderr
+
+
+def test_scan_help_into_a_closed_pipe_is_still_exit_141(tmp_path):
+    read_end, write_end = os.pipe()
+    os.close(read_end)
+    try:
+        done = subprocess.run(
+            [sys.executable, "-I", "-m", "eta_chemkit.cli", "scan", "dihedral", "--help"],
+            stdout=write_end, stderr=subprocess.PIPE, check=False,
+            env={**os.environ, "PYTHONIOENCODING": "ascii", "PYTHONPATH": os.pathsep.join(sys.path)},
+        )
+    finally:
+        os.close(write_end)
+    assert done.returncode == 141 and done.stderr == b""
+
+
+@pytest.mark.parametrize("json_flag", [["--json"], []], ids=["json", "plain"])
+def test_already_written_line_and_every_path_line_have_no_raw_escape(
+    tmp_path, capsys, monkeypatch, json_flag
+):
+    path = _peroxide(tmp_path)
+    target = tmp_path / "f\x1b[31mdir"
+    real = _io().write_new
+
+    def failing(where, text):
+        if where.endswith("frame_0002.xyz"):
+            raise OSError(errno.EIO, "Input/output error")
+        real(where, text)
+
+    monkeypatch.setattr(_io(), "write_new", failing)
+    code = _main()(["scan", "dihedral", path, *SCAN3, "--out-dir", str(target), *json_flag])
+    captured = capsys.readouterr()
+    assert code == 4
+    assert "\x1b" not in captured.err and "\x1b" not in captured.out
+    assert "already written:" in captured.err and "\\x1b" in captured.err.split("already written:")[1]
