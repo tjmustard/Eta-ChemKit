@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: ruff dev-only table + R12 six checks; 8 red then 36 green; gate 0 failures; lane parts 1-4 exit 0
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
