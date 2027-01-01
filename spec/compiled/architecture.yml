@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -19,8 +19,7 @@ nodes:
     Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
     sets __version__ = "0.3.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
     ERROR_CODES, Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap,
-    IndexPermutation, covalent_radius, read_xyz, read_xyz_trajectory, write_xyz (imported
-    from core asset, elements, errors, frozen, io_xyz and permutations). pyproject.toml
+    IndexPermutation, covalent_radius, read_xyz, read_xyz_trajectory, write_xyz. pyproject.toml
     builds with hatchling, reads the version from __init__.py, needs Python >=3.12,
     runtime deps pydantic>=2.6 and numpy>=2.4.1, empty extras cli, oin, rdkit, dev
     group pytest, and holds the [tool.eta-chemkit.licence-gate] table: allowed SPDX
@@ -36,10 +35,11 @@ nodes:
     a non-stale lock-only entry whose licence passes. Build-time packages fail if
     found in uv.lock, the environment, runtime, optional or group requirements, or
     an optional --wheel's Requires-Dist. It prints a report table and FAIL lines;
-    exit 0 pass, 1 fail, 2 config or usage error. tests/test_licence_gate.py covers
-    these rules with synthetic metadata. LICENSE is MIT; README covers install and
-    licence; CHANGELOG.md records releases; .gitignore excludes .venv, dist, __pycache__,
-    HACF state paths and tests/candidate_outputs/OPR.0.3.0.*/.
+    exit 0 pass, 1 fail, 2 config/usage error. tests/test_licence_gate.py covers these
+    rules. LICENSE is MIT; README covers install and licence; CHANGELOG.md records
+    releases; .gitignore excludes .venv, dist, __pycache__, HACF state paths and tests/candidate_outputs/OPR.0.3.0.*/.
+    tools/rdkit_check/requirements.txt: hashed rdkit/pillow/numpy pins for a scratch
+    RDKit check env, never the project env.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -65,9 +65,9 @@ nodes:
   provenance:
     last_slice: OPR.0.3.1.1
   review:
-    reviewed_at: '2027-01-01T01:25:15+00:00'
-    reviewed_by: audit:OPR.0.3.0.6
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T02:24:56+00:00'
+    reviewed_by: audit:OPR.0.3.1.1
+    summary: patched description
 - id: core
   dimension: Module
   status: clean

@@ -2,7 +2,7 @@
 id: OPR.0.3.1.1
 slice: 01-rdkit-check-env
 mission: release-0.3.1
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Pin and build the separate RDKit check environment outside the reposito
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: [tools/rdkit_check/requirements.txt, "missions/release-0.3.1/slices/01-rdkit-check-env/proof/*"]

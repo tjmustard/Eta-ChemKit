@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: hashed install exit 0 and water smoke printed two O-H bonds with rdkit 2026.09.2; licence record covers all 105 bundled libs and 3 dists
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
