@@ -10,7 +10,7 @@ intent: "Build from_smiles and from_rdkit_mol on one shared converter with seede
 depends_on: [OPR.0.6.0.1, OPR.0.6.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: adapters
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/adapters/*.py", tests/test_adapters.py, tests/rdkit_check/test_rdkit_adapter.py]
@@ -47,12 +47,12 @@ US3, US4, US5, US7
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Read the RDKit documentation pages each call needs and list them (the proof's citation table).
-- [ ] Write the live module's tests for US3, US4, US5, US7 and R16 first; run them in the check environment through the lane and record which fail.
-- [ ] The converter and the R2 comparator (items 3-4).
-- [ ] `from_smiles` (item 1), then `from_rdkit_mol` (item 2), provenance and error mapping (items 5-6).
-- [ ] The live module with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` in the scratch check environment through the lane, 0 skipped, wall time, RSS, platform and `rdkit.__version__` recorded; parts 2 and 3 and the licence gate through the lane.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Read the RDKit documentation pages each call needs and list them (the proof's citation table).
+- [x] Write the live module's tests for US3, US4, US5, US7 and R16 first; run them in the check environment through the lane and record which fail.
+- [x] The converter and the R2 comparator (items 3-4).
+- [x] `from_smiles` (item 1), then `from_rdkit_mol` (item 2), provenance and error mapping (items 5-6).
+- [x] The live module with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` in the scratch check environment through the lane, 0 skipped, wall time, RSS, platform and `rdkit.__version__` recorded; parts 2 and 3 and the licence gate through the lane.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** The check environment is built from `tools/rdkit_check/requirements.txt` in scratch, outside every repository and `.venv`, as release-0.3.1 did. Every run goes through the host heavy-job lane. Stage explicit paths only.
 

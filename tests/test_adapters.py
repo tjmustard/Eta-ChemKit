@@ -287,10 +287,16 @@ def test_a_smiles_with_a_gt_sign_is_capped_and_its_length_is_given():
     assert "C" * 201 not in rep["message"]
 
 
-# ---- past the checks: a benign fake rdkit reaches the placeholder ----------------------
+# ---- past the checks: a benign fake rdkit without the submodules the conversion needs ------
 
 
-def test_with_a_benign_backend_each_function_raises_the_placeholder(tmp_path):
+def test_with_a_benign_backend_the_conversions_name_the_missing_submodule_and_to_rdkit_mol_is_a_placeholder(
+    tmp_path,
+):
+    """OPR.0.6.0.3: from_* go on to need rdkit.Chem.rdCIPLabeler and friends; a fake without them fails closed.
+
+    ``to_rdkit_mol`` is still the slice 01 placeholder (built in OPR.0.6.0.4).
+    """
     root = make_fake(tmp_path / "fakes", "rdkit", "")
     (root / "rdkit" / "Chem.py").write_text("class Mol:\n    pass\n")
     rep = run_json(
@@ -307,8 +313,15 @@ print(json.dumps([
 """,
         fake=root,
     )
-    assert [r["code"] for r in rep] == ["UNSUPPORTED_STRUCTURE"] * 3 + ["INVALID_ADAPTER_INPUT"]
-    assert all("not yet built" in r["message"] for r in rep[:3])
+    assert [r["code"] for r in rep] == [
+        "MISSING_OPTIONAL_BACKEND",
+        "MISSING_OPTIONAL_BACKEND",
+        "UNSUPPORTED_STRUCTURE",
+        "INVALID_ADAPTER_INPUT",
+    ]
+    assert all("rdkit.Chem.rdCIPLabeler" in r["message"] for r in rep[:2])
+    assert "not yet built" in rep[2]["message"]
+    assert all(r["cause"] == "None" for r in rep)
 
 
 # ---- the package surface and US9 -------------------------------------------------------

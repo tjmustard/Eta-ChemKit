@@ -1048,12 +1048,13 @@ nodes:
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/adapters/__init__.py
   - src/eta_chemkit/adapters/_backend.py
   - src/eta_chemkit/adapters/rdkit_adapter.py
   - tests/test_adapters.py
+  - tests/rdkit_check/test_rdkit_adapter.py
   description: >-
     Optional adapters between ChemicalAsset and other chemistry toolkits (release
     0.6.0). src/eta_chemkit/adapters/__init__.py: docstring states the OIN-SMILES
@@ -1094,7 +1095,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.6.0.2
+    last_slice: OPR.0.6.0.3
   review:
     reviewed_at: '2027-01-01T08:46:36+00:00'
     reviewed_by: audit:OPR.0.6.0.2
