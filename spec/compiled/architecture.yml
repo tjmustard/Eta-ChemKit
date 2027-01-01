@@ -27,10 +27,10 @@ nodes:
     lazily through a module __getattr__, the seven eta_chemkit.validators names (so
     import eta_chemkit loads neither validators nor geom). pyproject.toml builds with
     hatchling, reads the version from __init__.py, needs Python >=3.12, runtime deps
-    pydantic>=2.6 and numpy>=2.4.1, empty extras cli, oin, rdkit, dev group pytest
-    and ruff, and holds the [tool.eta-chemkit.licence-gate] table: allowed SPDX ids
-    (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase), classifier and License-field
-    maps to SPDX ids, per-package admissions (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0),
+    pydantic>=2.6 and numpy>=2.4.1, empty extras cli, oin, rdkit, dev group pytest,
+    and holds the [tool.eta-chemkit.licence-gate] table: allowed SPDX ids (MIT, BSD-2-Clause,
+    BSD-3-Clause, Apache-2.0), deny (ase), classifier and License-field maps to SPDX
+    ids, per-package admissions (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0),
     a lock-only entry (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec
     1.1.1 MPL-2.0). uv.lock pins 14 packages. tools/licence_gate.py, adapted from
     Eta-RxnCat, judges each installed distribution except eta-chemkit and pip by the

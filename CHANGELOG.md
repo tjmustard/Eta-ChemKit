@@ -34,8 +34,6 @@ All notable changes to this project are recorded here. The format follows
   `ATOMS_RELABELED`, `BOND_BROKEN`, `BOND_FORMED`, `BOND_ORDER_CHANGED`, `TOPOLOGY_CHANGED`,
   `COMPOSITION_CHANGED`, `CHARGE_STATE_CHANGED`, `FRAGMENT_COUNT_CHANGED`, `STEREO_INVERTED` and
   `TOPOLOGY_SEARCH_LIMIT`. `VDW_CLASH` is registered but never emitted in this release.
-- **ruff** as a development dependency (`[dependency-groups] dev`), MIT, with the project's
-  sources brought to ruff's defaults in a separate style commit.
 
 ### Changed
 - `ChemKitError(x)` with a positional argument that is not an `ErrorPayload` now raises
@@ -53,8 +51,10 @@ All notable changes to this project are recorded here. The format follows
   rotor check (a later release).
 - **R4, heavy atoms never move at equal element order (T-2, TJ to confirm).** `diff_topology` is
   index-anchored for heavy atoms: at equal element order only hydrogens and degree-1 atoms may
-  move in `EQUIVALENT_RELABELED`. Any reorder that moves heavy atoms (a renumbered benzene or C60,
-  a heavy-atom automorphism such as semibullvalene's) is `CHEMICALLY_CHANGED`. When the element
+  move in `EQUIVALENT_RELABELED`. A reorder that moves heavy atoms is `CHEMICALLY_CHANGED` unless it
+  is an automorphism of the indexed graph (a benzene ring rotation with the bonds remapped reads
+  `IDENTICAL_INDEXED`); a renumbered benzene or C60 whose indexed bonds then differ, or a
+  heavy-atom isomorphism such as semibullvalene's, is `CHEMICALLY_CHANGED`. When the element
   sequences differ by index (an engine reorder), any isomorphism is admissible. Order-independent
   identity is `graph_key`'s job. TJ confirms, or asks for the alternative (any isomorphism plus a
   `HEAVY_ATOMS_RELABELED` warning).
@@ -67,8 +67,9 @@ All notable changes to this project are recorded here. The format follows
 - **Boron under inferred bonds.** A boron count above its charged maximum (diborane's bridging
   hydrogens) is a WARNING that names possible multicentre bonding, so B2H6 passes `preflight`; with
   caller-given bonds it is an ERROR. TJ was told and may override.
-- **Restyle.** Every project `.py` file was formatted with ruff in one commit with no semantic
-  change (the AST is identical apart from import order and a few named hand edits).
+- **Restyle.** Every project `.py` file was brought to one consistent style in a separate commit
+  with no semantic change (the AST is identical apart from import order and a few named hand
+  edits). Lint and format tooling is not a project dependency: it is pending a licence decision.
 
 ### Known limitations
 - **H-transfer transition-state guesses** need a caller `active_bond_range` such as `(1.10, 2.60)`;
