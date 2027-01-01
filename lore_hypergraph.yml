@@ -15,14 +15,14 @@ nodes:
     path: lore/ADRs/ADR-0001-chemicalasset-validates-in-one-before-validator-with-a-fixed.md
   content_sha256: f5ed903491bcfb97e8a9c6cf5567e89e27b89cfda7bc931cd34f9b3c17fcc4ef
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - asset
     files:
     - src/eta_chemkit/core/asset.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -54,10 +54,6 @@ nodes:
     path: lore/ADRs/ADR-0002-chemkit-models-behave-as-values-frozenmodel-forbid-extras-va.md
   content_sha256: 77d752bc428367f2e7a33e20d473d01e8f8f07f95bf52c1d01afe73082d45ca4
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - frozen
     - asset
@@ -68,6 +64,10 @@ nodes:
     - src/eta_chemkit/core/asset.py
     - src/eta_chemkit/core/permutations.py
     - src/eta_chemkit/core/errors.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -99,14 +99,14 @@ nodes:
     path: lore/ADRs/ADR-0003-chemkit-xyz-dialect-exact-comment-grammar-sign-of-zero-after.md
   content_sha256: ce26d658961166592dad6feab47b207828421adec0ebcea1fb449870f9b820f9
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - io_xyz
     files:
     - src/eta_chemkit/core/io_xyz.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -139,14 +139,14 @@ nodes:
   content_sha256: 5d7c1263691e93f6954cb144666322851d52a604132b1244d6655b8400499865
   anchors:
     components: []
-    files: []
+    files:
+    - tools/licence_gate.py
+    - pyproject.toml
     symbols: []
   planned:
     components:
     - licence_gate
-    files:
-    - tools/licence_gate.py
-    - pyproject.toml
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -178,16 +178,16 @@ nodes:
     path: lore/ADRs/ADR-0005-all-chemkit-indices-are-0-based-the-handoff-i-j-k-l-1-2-3-4.md
   content_sha256: c0c537a29a8d45aafea7e1c8b8d87ca25b5f538967940272cdd674fbbc082c88
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - permutations
     - asset
     files:
     - src/eta_chemkit/core/permutations.py
     - src/eta_chemkit/core/asset.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -219,15 +219,15 @@ nodes:
     path: lore/ADRs/ADR-0006-angle-degeneracy-is-a-zero-length-arm-only-dihedral-degenera.md
   content_sha256: 49312ded274218534e2d5545673ffddf4d397456ce202ddfb77b0d2918477b89
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - geom
     - transforms
     files:
     - src/eta_chemkit/geom/transforms.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -259,10 +259,6 @@ nodes:
     path: lore/ADRs/ADR-0007-kabsch-flags-near-collinear-and-reflection-degenerate-pair-s.md
   content_sha256: 712e6b7bb82c3bd88e6c12e2e543e769ee1318f4f0d1e1880b4585f48077fe71
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - geom
     - alignment
@@ -270,6 +266,10 @@ nodes:
     files:
     - src/eta_chemkit/geom/alignment.py
     - src/eta_chemkit/geom/mapping.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -302,16 +302,16 @@ nodes:
   anchors:
     components:
     - core
-    files:
-    - src/eta_chemkit/core/elements.py
-    - src/eta_chemkit/core/errors.py
-    symbols: []
-  planned:
-    components:
     - elements
     - errors
     files:
+    - src/eta_chemkit/core/elements.py
+    - src/eta_chemkit/core/errors.py
     - src/eta_chemkit/core/data/element_data.csv
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -343,14 +343,14 @@ nodes:
     path: lore/ADRs/ADR-0009-one-shared-input-index-and-numeric-guard-rule-for-geom-with.md
   content_sha256: 8be75d9492a86f0bddb03f5bda1f467dfa3744b15716164995c8d0eac75e070b
   anchors:
-    components: []
-    files: []
-    symbols: []
-  planned:
     components:
     - geom
     files:
     - src/eta_chemkit/geom/_checks.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0001
   supersedes: []
@@ -385,14 +385,14 @@ nodes:
   anchors:
     components:
     - core
-    files:
-    - src/eta_chemkit/core/elements.py
-    symbols: []
-  planned:
-    components:
     - elements
     files:
+    - src/eta_chemkit/core/elements.py
     - src/eta_chemkit/core/data/element_data.csv
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -463,15 +463,15 @@ nodes:
   anchors:
     components:
     - mapping
-    files: []
-    symbols: []
-  planned:
-    components:
     - graph
     - ring_scan
     files:
     - src/eta_chemkit/geom/_graph.py
     - src/eta_chemkit/geom/ring_scan.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -506,15 +506,15 @@ nodes:
     components:
     - mapping
     - permutations
-    files: []
-    symbols: []
-  planned:
-    components:
     - graph
     - ring_scan
     files:
     - src/eta_chemkit/geom/_graph.py
     - src/eta_chemkit/geom/ring_scan.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -549,13 +549,13 @@ nodes:
     components:
     - transforms
     - alignment
-    files: []
-    symbols: []
-  planned:
-    components:
     - zmatrix
     files:
     - src/eta_chemkit/geom/zmatrix.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to:
   - ADR-0006
   supersedes: []
@@ -633,15 +633,15 @@ nodes:
   anchors:
     components:
     - io_xyz
-    files: []
-    symbols: []
-  planned:
-    components:
     - ring_scan
     files:
     - tools/build_scan_fixtures.py
     - tests/_geometry_builders.py
     - tests/test_scan_fixtures.py
+    symbols: []
+  planned:
+    components: []
+    files: []
   relates_to: []
   supersedes: []
   superseded_by: null
@@ -675,15 +675,15 @@ nodes:
   anchors:
     components:
     - graph
+    - ring_scan
     files:
     - src/eta_chemkit/geom/_graph.py
     - tests/test_geom_graph.py
+    - src/eta_chemkit/geom/ring_scan.py
     symbols: []
   planned:
-    components:
-    - ring_scan
-    files:
-    - src/eta_chemkit/geom/ring_scan.py
+    components: []
+    files: []
   relates_to:
   - ADR-0012
   supersedes: []
