@@ -2,7 +2,7 @@
 id: OPR.0.6.0.3
 slice: 03-rdkit-from
 mission: release-0.6.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Build from_smiles and from_rdkit_mol on one shared converter with seede
 depends_on: [OPR.0.6.0.1, OPR.0.6.0.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: adapters
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/adapters/*.py", tests/test_adapters.py, tests/rdkit_check/test_rdkit_adapter.py]
@@ -67,12 +67,12 @@ US3, US4, US5, US7
 
 ## Proof contract
 
-- [ ] The live module passes with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` and 0 skipped through the lane (wall time, RSS, platform and rdkit version recorded); parts 2 and 3 and the licence gate exit 0; part 2 shows the new module as one collected skip.
-- [ ] US3: every R23 SMILES converts with explicit Hs in parse order, `preflight` reports no ERROR under both bond sources, and provenance holds exactly the §5.4 keys.
-- [ ] US4: coordinates are bitwise-identical in one process and in a fresh process with a different `PYTHONHASHSEED`; two seeds differ on n-octane.
-- [ ] US5: every specified stereo element is kept; unspecified ones embed and are counted; a forced mismatch raises `EMBED_FAILED`.
-- [ ] US7: each refusal of `from_smiles` and `from_rdkit_mol` in mission §5.3 gives its code; no RDKit or Pydantic exception escapes; R16's `AddHs(addCoords=True)` remedy succeeds on every R23 molecule.
-- [ ] A citation table names the RDKit documentation page for every RDKit call, and lists any behaviour the docs do not state.
+- [x] The live module passes with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` and 0 skipped through the lane (wall time, RSS, platform and rdkit version recorded); parts 2 and 3 and the licence gate exit 0; part 2 shows the new module as one collected skip.
+- [x] US3: every R23 SMILES converts with explicit Hs in parse order, `preflight` reports no ERROR under both bond sources, and provenance holds exactly the §5.4 keys.
+- [x] US4: coordinates are bitwise-identical in one process and in a fresh process with a different `PYTHONHASHSEED`; two seeds differ on n-octane.
+- [x] US5: every specified stereo element is kept; unspecified ones embed and are counted; a forced mismatch raises `EMBED_FAILED`.
+- [x] US7: each refusal of `from_smiles` and `from_rdkit_mol` in mission §5.3 gives its code; no RDKit or Pydantic exception escapes; R16's `AddHs(addCoords=True)` remedy succeeds on every R23 molecule.
+- [x] A citation table names the RDKit documentation page for every RDKit call, and lists any behaviour the docs do not state.
 
 ## Source material
 

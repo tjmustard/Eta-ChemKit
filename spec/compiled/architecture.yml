@@ -1048,7 +1048,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/adapters/__init__.py
   - src/eta_chemkit/adapters/_backend.py
@@ -1057,26 +1057,30 @@ nodes:
   - tests/rdkit_check/test_rdkit_adapter.py
   description: >-
     Optional adapters between ChemicalAsset and other chemistry toolkits (release
-    0.6.0). src/eta_chemkit/adapters/__init__.py: docstring states the OIN-SMILES
-    adapter is deferred pending TJ's go; __all__ = [from_rdkit_mol, from_smiles, to_rdkit_mol];
-    _LAZY name-to-module map with module __getattr__ (unknown names raise AttributeError)
-    and __dir__ (sorted __all__); imports no third-party module; eta_chemkit/__init__.py
-    does not import it. src/eta_chemkit/adapters/_backend.py: require(name) imports
-    a package or submodule with importlib.import_module, caches nothing; ImportError
-    -> MISSING_OPTIONAL_BACKEND 'is not installed', any other Exception -> 'import
-    raised <type>', both raised from None with no path or exception text, suggested_fix
-    naming the package to install into the same environment; BaseException propagates
-    (R14b). src/eta_chemkit/adapters/rdkit_adapter.py (slice 01 seam only): from_smiles(smiles,
-    embed_3d=True, *, seed=61453) checks smiles str, embed_3d bool, seed int not bool
-    in [0, 2**31) (INVALID_ADAPTER_INPUT), then empty / over 100,000 characters /
-    containing '>' (INVALID_SMILES, SMILES quoted to 200 characters plus its length),
-    then require('rdkit'); from_rdkit_mol(mol, *, conf_id=-1) checks conf_id int not
-    bool, requires rdkit and rdkit.Chem, then mol is a Chem.Mol; to_rdkit_mol(asset)
-    checks ChemicalAsset then requires rdkit. Past the checks each raises UNSUPPORTED_STRUCTURE
-    'not yet built' (conversions land in OPR.0.6.0.3/.4). No module-level rdkit import.
-    Tests: tests/test_adapters.py (22 tests, suite part 3: US1 with raising rdkit
-    and oin_smiles fakes, US2 three failure modes per function in subprocesses, argument
-    checks before require, the four codes' order, R22, __all__/__dir__, no oin_adapter).
+    0.6.0). __init__.py: OIN-SMILES deferred pending TJ's go; __all__ = [from_rdkit_mol,
+    from_smiles, to_rdkit_mol] behind a _LAZY map with module __getattr__/__dir__;
+    no third-party import. _backend.py: require(name) imports on demand; ImportError
+    -> MISSING_OPTIONAL_BACKEND 'not installed', other Exception -> 'import raised
+    <type>', from None, no path or text; BaseException propagates (R14b). rdkit_adapter.py:
+    argument checks then require; from_smiles parses (removeHs False, then RemoveHs
+    keeping mapped H, heavy atoms first), refuses dummies, isotopes, non single/double/triple/aromatic
+    bonds and stereo under embed_3d=False, AddHs, seeded single-thread ETKDGv3 (seed
+    0..2**31-1, default 61453) or a 2D depiction, shifts fragments 2..n rigidly along
+    +x 4.0 A past the previous extent (fragment_gap), then the R2 comparator (CIP
+    labels of FindPotentialStereo's specified elements, input tags against AssignStereochemistryFrom3D
+    on copies; mismatch EMBED_FAILED). from_rdkit_mol refuses no conformer, a missing
+    conf_id, unsanitized molecules, query atoms/bonds, enhanced stereo, substance
+    groups, H counts above H neighbours (R16), dummies, isotopes, other bond types,
+    non-3D conformers with stereo and tags disagreeing with the geometry (UNSUPPORTED_STRUCTURE);
+    it works on copies and never mutates the caller's molecule. Shared converter _convert:
+    Kekulizes a copy, formal_charges None when all 0, atom_map_ids None when all 0,
+    multiplicity from eta_chemkit_multiplicity or radical electrons + 1 with an adapter
+    parity check (INVALID_MULTIPLICITY), provenance per mission 5.4 with inherited
+    adapter keys stripped (R13). Every RDKit call is wrapped so only ChemKitError
+    escapes; rdBase.BlockLogs blocks RDKit logs per call. to_rdkit_mol still raises
+    'not yet built' (OPR.0.6.0.4). Tests: tests/test_adapters.py (suite part 3, no
+    rdkit); tests/rdkit_check/test_rdkit_adapter.py (live, check env only; a skip
+    in part 2).
   inputs:
   - data_type: SMILES strings, rdkit.Chem.Mol objects and call arguments
     external: python_caller
@@ -1085,8 +1089,10 @@ nodes:
   - data_type: rdkit package imported on demand from the caller environment
     external: rdkit
   outputs:
-  - data_type: ChemicalAsset or rdkit.Chem.Mol (later slices); ChemKitError with MISSING_OPTIONAL_BACKEND,
-      INVALID_ADAPTER_INPUT, INVALID_SMILES or UNSUPPORTED_STRUCTURE
+  - data_type: ChemicalAsset from from_smiles and from_rdkit_mol (rdkit.Chem.Mol from
+      to_rdkit_mol in OPR.0.6.0.4); ChemKitError with MISSING_OPTIONAL_BACKEND, INVALID_ADAPTER_INPUT,
+      INVALID_SMILES, EMBED_FAILED, UNSUPPORTED_STRUCTURE, INVALID_MULTIPLICITY or
+      an asset validator code passed through
     external: python_caller
   edges:
     depends_on:
@@ -1097,6 +1103,6 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.3
   review:
-    reviewed_at: '2027-01-01T08:46:36+00:00'
-    reviewed_by: audit:OPR.0.6.0.2
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T09:15:46+00:00'
+    reviewed_by: audit:OPR.0.6.0.3
+    summary: patched description, outputs
