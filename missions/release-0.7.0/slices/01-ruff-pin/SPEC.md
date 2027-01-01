@@ -10,7 +10,7 @@ intent: "Pin ruff in the dev dependency group with its hashes in uv.lock, record
 depends_on: [OPR.0.7.0.9]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: blocked
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [pyproject.toml, uv.lock]
@@ -46,11 +46,11 @@ US1
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Download the ruff `<V>` wheels to a scratch directory outside the repository; read the licence metadata, LICENSE and SBOM of each; write the record (items 1-2). Stop here on any difference.
-- [ ] Add the pin and the config to `pyproject.toml`; `uv lock`; `uv sync`; show the `uv.lock` diff (items 3-4).
-- [ ] Record the baseline numbers (item 5).
-- [ ] Run the oracle commands through the lane (the licence gate test file and the gate).
-- [ ] Commit `pyproject.toml` and `uv.lock` by explicit path; quote the hook's output (item 7); write the proof with `hyper_spec.py proof`.
+- [x] Download the ruff `<V>` wheels to a scratch directory outside the repository; read the licence metadata, LICENSE and SBOM of each; write the record (items 1-2). Stop here on any difference.
+- [x] Add the pin and the config to `pyproject.toml`; `uv lock`; `uv sync`; show the `uv.lock` diff (items 3-4).
+- [x] Record the baseline numbers (item 5).
+- [x] Run the oracle commands through the lane (the licence gate test file and the gate).
+- [x] Commit `pyproject.toml` and `uv.lock` by explicit path; quote the hook's output (item 7); write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. Stage explicit paths only. No push.
 

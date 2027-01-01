@@ -24,7 +24,18 @@ oin = []
 rdkit = []
 
 [dependency-groups]
-dev = ["pytest", "eta-chemkit[cli]"]
+dev = ["pytest", "eta-chemkit[cli]", "ruff==0.17.8"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".agents", "docs", "spec", "missions", "lore", "skills"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+unfixable = ["F401"]
+
+[tool.ruff.format]
 
 [tool.hatch.version]
 path = "src/eta_chemkit/__init__.py"
