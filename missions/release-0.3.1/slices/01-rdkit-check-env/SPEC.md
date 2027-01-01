@@ -10,7 +10,7 @@ intent: "Pin and build the separate RDKit check environment outside the reposito
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [tools/rdkit_check/requirements.txt, "missions/release-0.3.1/slices/01-rdkit-check-env/proof/*"]
@@ -56,11 +56,11 @@ none: a spike that gates slices 04-05; it delivers no user story on its own.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write `tools/rdkit_check/requirements.txt` via `uv pip compile --generate-hashes` through the lane.
-- [ ] Build the scratch venv with `--require-hashes` through the lane; record jobs.
-- [ ] Write the licence record; apply the stop rule.
-- [ ] Read the RDKit sources (licence first) and eta-rxncat's `perceive_bonds`; write the facts record.
-- [ ] Smoke run; write the proof; hand back.
+- [x] Write `tools/rdkit_check/requirements.txt` via `uv pip compile --generate-hashes` through the lane.
+- [x] Build the scratch venv with `--require-hashes` through the lane; record jobs.
+- [x] Write the licence record; apply the stop rule.
+- [x] Read the RDKit sources (licence first) and eta-rxncat's `perceive_bonds`; write the facts record.
+- [x] Smoke run; write the proof; hand back.
 
 ## 4. The Negative Space (Constraints)
 

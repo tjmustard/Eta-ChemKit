@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: clean
+  status: dirty
   files:
   - LICENSE
   - README.md
@@ -14,6 +14,7 @@ nodes:
   - tools/licence_gate.py
   - tests/test_licence_gate.py
   - CHANGELOG.md
+  - tools/rdkit_check/requirements.txt
   description: >-
     Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
     sets __version__ = "0.3.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
@@ -62,7 +63,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.0.3.0.6
+    last_slice: OPR.0.3.1.1
   review:
     reviewed_at: '2027-01-01T01:25:15+00:00'
     reviewed_by: audit:OPR.0.3.0.6
