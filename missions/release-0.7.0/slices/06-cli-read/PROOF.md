@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: red 36 failed then 195/195; parts 1-3 and licence gate exit 0; R3 rows marked
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

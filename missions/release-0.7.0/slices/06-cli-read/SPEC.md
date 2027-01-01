@@ -10,7 +10,7 @@ intent: "Implement eta-chem validate, diff and zmat convert over the existing pu
 depends_on: [OPR.0.7.0.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py]
@@ -47,11 +47,11 @@ US6, US7, US8, US5
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Write the tests first (items 1-8) in `tests/test_cli.py`; run it through the lane and record the failures.
-- [ ] `cli/models.py` (item 1).
-- [ ] The three commands in `cli/_commands.py`, each returning `(model, exit_code, writes=())` per §5.2, chemistry imported inside the function (items 2-6).
-- [ ] Run `tests/test_cli.py` and part 3 through the lane, as slice 05 recorded in `NOTES.md` (part 3 with `tests/test_cli.py` if it joined, else part 3 and part 4 separately; `tests/test_cli.py` alone as the oracle lists); the licence gate.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, with R3's rows marked end-to-end or unit-only.
+- [x] Write the tests first (items 1-8) in `tests/test_cli.py`; run it through the lane and record the failures.
+- [x] `cli/models.py` (item 1).
+- [x] The three commands in `cli/_commands.py`, each returning `(model, exit_code, writes=())` per §5.2, chemistry imported inside the function (items 2-6).
+- [x] Run `tests/test_cli.py` and part 3 through the lane, as slice 05 recorded in `NOTES.md` (part 3 with `tests/test_cli.py` if it joined, else part 3 and part 4 separately; `tests/test_cli.py` alone as the oracle lists); the licence gate.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, with R3's rows marked end-to-end or unit-only.
 
 **Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
 
@@ -66,11 +66,11 @@ US6, US7, US8, US5
 
 ## Proof contract
 
-- [ ] US6: `validate --json` equals `preflight(...)` as a `ValidationReport`; exit 0 passed, 1 not; `ts_guess` without bond and `--active-bond` with `organic` give `INVALID_VALIDATION_INPUT`, exit 3.
-- [ ] US7: `diff --json` equals `diff_topology(...)`; exit 1 iff `CHEMICALLY_CHANGED`, else 0.
-- [ ] US8: `--to-zmat --json` equals `ZMatrixOutput` of `xyz_to_zmatrix` plus charge and multiplicity; `--to-xyz` round-trips; malformed and non-`ZMatrixOutput` JSON give `INVALID_ZMATRIX`, exit 3, input bytes never echoed.
-- [ ] US5: the parametrised `--json` test passes for every row of item 7; R3's rows are listed as end-to-end or unit-only.
-- [ ] `tests/test_cli.py` and part 3 pass through the lane (R20 as slice 05 recorded); the R10 budget test still passes; the licence gate exits 0.
+- [x] US6: `validate --json` equals `preflight(...)` as a `ValidationReport`; exit 0 passed, 1 not; `ts_guess` without bond and `--active-bond` with `organic` give `INVALID_VALIDATION_INPUT`, exit 3.
+- [x] US7: `diff --json` equals `diff_topology(...)`; exit 1 iff `CHEMICALLY_CHANGED`, else 0.
+- [x] US8: `--to-zmat --json` equals `ZMatrixOutput` of `xyz_to_zmatrix` plus charge and multiplicity; `--to-xyz` round-trips; malformed and non-`ZMatrixOutput` JSON give `INVALID_ZMATRIX`, exit 3, input bytes never echoed.
+- [x] US5: the parametrised `--json` test passes for every row of item 7; R3's rows are listed as end-to-end or unit-only.
+- [x] `tests/test_cli.py` and part 3 pass through the lane (R20 as slice 05 recorded); the R10 budget test still passes; the licence gate exits 0.
 
 ## Source material
 

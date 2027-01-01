@@ -453,11 +453,8 @@ def test_unexpected_exception_is_exit_70_with_a_traceback_and_empty_stdout(
 @pytest.mark.parametrize(
     "argv",
     [
-        ["validate", "a.xyz"],
-        ["diff", "a.xyz", "b.xyz"],
         ["align", "a.xyz", "b.xyz"],
         ["scan", "dihedral", "a.xyz", *SCAN_OK],
-        ["zmat", "convert", "a.xyz"],
         ["run", "xtb", "a.xyz"],
         ["run", "uma", "a.xyz"],
     ],
@@ -965,3 +962,373 @@ def test_out_dir_trailing_separator_on_a_file_or_missing_parent_is_still_refused
     (tmp_path / "plain").write_text("x")
     assert _refused(out_dir=str(tmp_path / "plain") + "/") == "IO_ERROR"
     assert _refused(out_dir=str(tmp_path / "nope" / "deeper") + "/") == "IO_ERROR"
+
+
+# --------------------------------------------------------------------------------------
+# OPR.0.7.0.6: validate, diff, zmat convert and the CLI output models (US5-US8, R3 (1), R6, R17)
+# --------------------------------------------------------------------------------------
+
+WATER = "3\nwater\nO 0.0 0.0 0.1173\nH 0.0 0.7572 -0.4692\nH 0.0 -0.7572 -0.4692\n"
+WATER_BROKEN = "3\nwater broken\nO 0.0 0.0 0.1173\nH 0.0 0.7572 -0.4692\nH 0.0 -4.7572 -0.4692\n"
+# Two atoms at the same point: the pre-flight validator must refuse it.
+CLASH = "2\nclash\nC 0.0 0.0 0.0\nC 0.0 0.0 0.0\n"
+MARKER = "ZZ-DISTINCT-MARKER-ZZ"
+
+
+def _xyz(tmp_path, name, text):
+    path = tmp_path / name
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def _run_json(capsys, argv):
+    code = _main()([*argv, "--json"])
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+def _one_line(out):
+    assert out.endswith("\n") and out.count("\n") == 1, out
+    assert "Traceback" not in out
+    return out
+
+
+def test_cli_models_round_trip_and_are_frozen_models():
+    from eta_chemkit.cli.models import AlignOutput, ScanOutput, ZMatrixOutput
+    from eta_chemkit.core import ChemicalAsset
+    from eta_chemkit.core.frozen import FrozenModel
+    from eta_chemkit.geom import (
+        ZMatrixRow,
+        kabsch_align,
+        scan_dihedral,
+        xyz_to_zmatrix,
+    )
+
+    for cls in (AlignOutput, ScanOutput, ZMatrixOutput):
+        assert issubclass(cls, FrozenModel)
+    assert set(ZMatrixOutput.model_fields) == {"rows", "charge", "multiplicity"}
+    assert set(AlignOutput.model_fields) == {"aligned", "result"}
+    assert set(ScanOutput.model_fields) == {"frames"}
+    from eta_chemkit.core import read_xyz
+
+    asset = read_xyz(_write_tmp(WATER))
+    assert isinstance(asset, ChemicalAsset)
+    rows = tuple(xyz_to_zmatrix(asset))
+    assert all(isinstance(r, ZMatrixRow) for r in rows)
+    z = ZMatrixOutput(rows=rows, charge=0, multiplicity=1)
+    assert ZMatrixOutput.model_validate_json(z.model_dump_json()) == z
+    assert kabsch_align and scan_dihedral  # the API the other two models are built from
+
+
+def _write_tmp(text):
+    import tempfile
+
+    handle = tempfile.NamedTemporaryFile("w", suffix=".xyz", delete=False, encoding="utf-8")
+    with handle:
+        handle.write(text)
+    return handle.name
+
+
+def test_cli_package_resolves_the_models_lazily_to_the_models_module():
+    import eta_chemkit.cli as cli
+    from eta_chemkit.cli import models
+
+    assert cli.ZMatrixOutput is models.ZMatrixOutput
+    assert cli.AlignOutput is models.AlignOutput
+    assert cli.ScanOutput is models.ScanOutput
+
+
+def test_validate_passed_json_equals_the_api_and_exits_0(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.validators import ValidationReport, preflight
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, _ = _run_json(capsys, ["validate", path])
+    report = ValidationReport.model_validate_json(_one_line(out))
+    assert code == 0 and report.passed
+    assert report == preflight(read_xyz(Path(path)), "organic")
+    assert ValidationReport.model_validate_json(report.model_dump_json()) == report
+
+
+def test_validate_not_passed_exits_1_with_the_api_report(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.validators import ValidationReport, preflight
+
+    path = _xyz(tmp_path, "c.xyz", CLASH)
+    code, out, _ = _run_json(capsys, ["validate", path])
+    report = ValidationReport.model_validate_json(_one_line(out))
+    assert code == 1 and not report.passed
+    assert report == preflight(read_xyz(Path(path)), "organic")
+
+
+def test_validate_without_json_prints_the_report_and_keeps_the_exit(tmp_path, capsys):
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    assert _main()(["validate", path]) == 0
+    assert "passed" in capsys.readouterr().out
+
+
+def test_validate_ts_guess_without_active_bond_is_invalid_validation_input_exit_3(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, _ = _run_json(capsys, ["validate", path, "--profile", "ts_guess"])
+    assert code == 3
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_VALIDATION_INPUT"
+
+
+def test_validate_active_bond_with_another_profile_is_exit_3(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, _ = _run_json(capsys, ["validate", path, "--active-bond", "0,1"])
+    assert code == 3
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "INVALID_VALIDATION_INPUT"
+
+
+def test_validate_ts_guess_with_a_bond_equals_the_api(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.validators import ValidationReport, preflight
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, _ = _run_json(
+        capsys, ["validate", path, "--profile", "ts_guess", "--active-bond", "0,1", "--active-bond", "0,2"]
+    )
+    report = ValidationReport.model_validate_json(_one_line(out))
+    expected = preflight(read_xyz(Path(path)), "ts_guess", active_bonds=[(0, 1), (0, 2)])
+    assert report == expected and code == (0 if expected.passed else 1)
+
+
+def test_validate_out_of_range_active_bond_is_the_apis_code_exit_3_never_2(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    code, out, _ = _run_json(
+        capsys, ["validate", path, "--profile", "ts_guess", "--active-bond", "0,99"]
+    )
+    from eta_chemkit.core import ChemKitError, read_xyz
+    from eta_chemkit.validators import preflight
+
+    with pytest.raises(ChemKitError) as api:
+        preflight(read_xyz(Path(path)), "ts_guess", active_bonds=[(0, 99)])
+    payload = ErrorPayload.model_validate_json(_one_line(out))
+    assert code == 3 and payload.error_code == api.value.payload.error_code
+
+
+def test_validate_missing_input_is_io_error_exit_3(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    code, out, _ = _run_json(capsys, ["validate", str(tmp_path / "none.xyz")])
+    assert code == 3
+    assert ErrorPayload.model_validate_json(_one_line(out)).error_code == "IO_ERROR"
+
+
+def test_validate_directory_input_is_io_error_exit_3(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    code, out, _ = _run_json(capsys, ["validate", str(tmp_path)])
+    assert code == 3
+    assert ErrorPayload.model_validate_json(out).error_code == "IO_ERROR"
+
+
+def test_validate_passes_read_xyz_a_path_not_a_str(tmp_path, monkeypatch, capsys):
+    import eta_chemkit.core as core
+
+    seen = []
+    real = core.read_xyz
+
+    def spy(arg):
+        seen.append(type(arg))
+        return real(arg)
+
+    monkeypatch.setattr("eta_chemkit.core.read_xyz", spy)
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    assert _main()(["validate", path, "--json"]) == 0
+    capsys.readouterr()
+    assert seen and all(t is Path or issubclass(t, Path) for t in seen)
+
+
+def test_diff_unchanged_json_equals_the_api_and_exits_0(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.validators import TopologyDiffResult, diff_topology
+
+    a = _xyz(tmp_path, "a.xyz", WATER)
+    b = _xyz(tmp_path, "b.xyz", WATER)
+    code, out, _ = _run_json(capsys, ["diff", a, b])
+    result = TopologyDiffResult.model_validate_json(_one_line(out))
+    assert code == 0 and result.tier != "CHEMICALLY_CHANGED"
+    assert result == diff_topology(read_xyz(Path(a)), read_xyz(Path(b)))
+
+
+def test_diff_changed_exits_1_exactly_when_the_tier_is_chemically_changed(tmp_path, capsys):
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.validators import TopologyDiffResult, diff_topology
+
+    a = _xyz(tmp_path, "a.xyz", WATER)
+    b = _xyz(tmp_path, "b.xyz", WATER_BROKEN)
+    code, out, _ = _run_json(capsys, ["diff", a, b])
+    result = TopologyDiffResult.model_validate_json(_one_line(out))
+    assert result == diff_topology(read_xyz(Path(a)), read_xyz(Path(b)))
+    assert result.tier == "CHEMICALLY_CHANGED" and code == 1
+
+
+def test_diff_missing_file_is_io_error_exit_3_naming_the_path_as_given(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    a = _xyz(tmp_path, "a.xyz", WATER)
+    missing = str(tmp_path / "gone.xyz")
+    code, out, _ = _run_json(capsys, ["diff", a, missing])
+    payload = ErrorPayload.model_validate_json(_one_line(out))
+    assert code == 3 and payload.error_code == "IO_ERROR" and missing in payload.message
+
+
+def test_diff_checks_both_inputs_before_computing(tmp_path, monkeypatch, capsys):
+    import eta_chemkit.validators as validators
+
+    called = []
+    monkeypatch.setattr(validators, "diff_topology", lambda *a, **k: called.append(1))
+    a = _xyz(tmp_path, "a.xyz", WATER)
+    assert _main()(["diff", str(tmp_path / "gone.xyz"), a, "--json"]) == 3
+    capsys.readouterr()
+    assert called == []
+
+
+def test_zmat_to_zmat_json_equals_zmatrix_output_of_the_api(tmp_path, capsys):
+    from eta_chemkit.cli.models import ZMatrixOutput
+    from eta_chemkit.core import read_xyz
+    from eta_chemkit.geom import xyz_to_zmatrix
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    asset = read_xyz(Path(path))
+    for extra in ([], ["--to-zmat"]):
+        code, out, _ = _run_json(capsys, ["zmat", "convert", path, *extra])
+        model = ZMatrixOutput.model_validate_json(_one_line(out))
+        assert code == 0
+        assert model == ZMatrixOutput(
+            rows=tuple(xyz_to_zmatrix(asset)), charge=asset.charge, multiplicity=asset.multiplicity
+        )
+
+
+def test_zmat_to_xyz_round_trips_the_file_to_zmat_wrote(tmp_path, capsys):
+    from eta_chemkit.core import ChemicalAsset, write_xyz
+    from eta_chemkit.cli.models import ZMatrixOutput
+    from eta_chemkit.geom import zmatrix_to_xyz
+
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    _, out, _ = _run_json(capsys, ["zmat", "convert", path])
+    zfile = _xyz(tmp_path, "z.json", out)
+    z = ZMatrixOutput.model_validate_json(out)
+    expected = zmatrix_to_xyz(z.rows, z.charge, z.multiplicity)
+    code, out2, _ = _run_json(capsys, ["zmat", "convert", zfile, "--to-xyz"])
+    assert code == 0
+    assert ChemicalAsset.model_validate_json(_one_line(out2)) == expected
+    assert _main()(["zmat", "convert", zfile, "--to-xyz"]) == 0
+    assert capsys.readouterr().out == write_xyz(expected)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        f"not json {MARKER}",
+        f'{{"rows": "{MARKER}", "charge": 0, "multiplicity": 1}}',
+        f'{{"{MARKER}": 1}}',
+        f"[1, 2, \"{MARKER}\"]",
+        f'{{"rows": [], "charge": "{MARKER}", "multiplicity": 1}}',
+    ],
+    ids=["not-json", "bad-rows", "unknown-field", "not-an-object", "bad-charge"],
+)
+def test_zmat_to_xyz_malformed_input_is_invalid_zmatrix_and_never_echoes_bytes(
+    tmp_path, capsys, content
+):
+    from eta_chemkit.core import ErrorPayload
+
+    path = _xyz(tmp_path, "z.json", content)
+    code, out, err = _run_json(capsys, ["zmat", "convert", path, "--to-xyz"])
+    payload = ErrorPayload.model_validate_json(_one_line(out))
+    assert code == 3 and payload.error_code == "INVALID_ZMATRIX"
+    assert len(payload.message) <= 200
+    assert MARKER not in out and MARKER not in err
+    code = _main()(["zmat", "convert", path, "--to-xyz"])
+    captured = capsys.readouterr()
+    assert code == 3 and MARKER not in captured.out + captured.err
+
+
+def test_zmat_to_xyz_non_utf8_input_is_invalid_zmatrix(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    path = tmp_path / "z.json"
+    path.write_bytes(b'{"rows": "\xff\xfe"}')
+    code, out, err = _run_json(capsys, ["zmat", "convert", str(path), "--to-xyz"])
+    assert code == 3
+    assert ErrorPayload.model_validate_json(out).error_code == "INVALID_ZMATRIX"
+    assert "Traceback" not in err
+
+
+def test_zmat_to_xyz_chemkit_error_from_the_api_keeps_its_own_code(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    # Valid ZMatrixOutput shape, but an empty row list: zmatrix_to_xyz decides what that means.
+    path = _xyz(tmp_path, "z.json", '{"rows": [], "charge": 0, "multiplicity": 1}')
+    code, out, _ = _run_json(capsys, ["zmat", "convert", path, "--to-xyz"])
+    payload = ErrorPayload.model_validate_json(_one_line(out))
+    assert code == 3 and payload.error_code != "IO_ERROR"
+
+
+def test_zmat_to_xyz_is_bounded_by_the_input_size_ceiling(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    path = tmp_path / "big.json"
+    with open(path, "wb") as handle:
+        handle.truncate(64 * 1024 * 1024 + 1)
+    code, out, _ = _run_json(capsys, ["zmat", "convert", str(path), "--to-xyz"])
+    assert code == 3 and ErrorPayload.model_validate_json(out).error_code == "IO_ERROR"
+
+
+def test_zmat_convert_both_directions_is_usage_exit_2(tmp_path, capsys):
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    assert _main()(["zmat", "convert", path, "--to-zmat", "--to-xyz", "--json"]) == 2
+    assert capsys.readouterr().out == ""
+
+
+def test_zmat_to_zmat_on_a_non_xyz_file_is_a_chemkit_error_not_exit_70(tmp_path, capsys):
+    path = _xyz(tmp_path, "bad.xyz", "this is not xyz\n")
+    code, out, err = _run_json(capsys, ["zmat", "convert", path])
+    assert code == 3 and "Traceback" not in err
+
+
+US5_ROWS = {
+    "validate-passed": (0, ["validate", "{w}"], "ValidationReport"),
+    "validate-not-passed": (1, ["validate", "{c}"], "ValidationReport"),
+    "validate-ts-guess-no-bond": (3, ["validate", "{w}", "--profile", "ts_guess"], "ErrorPayload"),
+    "diff-unchanged": (0, ["diff", "{w}", "{w}"], "TopologyDiffResult"),
+    "diff-changed": (1, ["diff", "{w}", "{b}"], "TopologyDiffResult"),
+    "diff-missing-file": (3, ["diff", "{w}", "{missing}"], "ErrorPayload"),
+    "zmat-to-zmat": (0, ["zmat", "convert", "{w}"], "ZMatrixOutput"),
+    "zmat-to-xyz": (0, ["zmat", "convert", "{z}", "--to-xyz"], "ChemicalAsset"),
+    "zmat-bad-json": (3, ["zmat", "convert", "{bad}", "--to-xyz"], "ErrorPayload"),
+}
+
+
+@pytest.mark.parametrize("row", list(US5_ROWS), ids=list(US5_ROWS))
+def test_us5_every_json_row_is_one_line_that_parses_with_the_model_the_exit_code_names(
+    row, tmp_path, capsys
+):
+    import eta_chemkit.cli.models as cli_models
+    import eta_chemkit.core as core
+    import eta_chemkit.validators as validators
+
+    files = {
+        "w": _xyz(tmp_path, "w.xyz", WATER),
+        "c": _xyz(tmp_path, "c.xyz", CLASH),
+        "b": _xyz(tmp_path, "b.xyz", WATER_BROKEN),
+        "bad": _xyz(tmp_path, "bad.json", "{not json"),
+        "missing": str(tmp_path / "missing.xyz"),
+    }
+    _, zout, _ = _run_json(capsys, ["zmat", "convert", files["w"]])
+    files["z"] = _xyz(tmp_path, "z.json", zout)
+    expected_code, argv, model_name = US5_ROWS[row]
+    code, out, err = _run_json(capsys, [part.format(**files) for part in argv])
+    assert code == expected_code
+    assert out.endswith("\n") and out.count("\n") == 1
+    assert "Traceback" not in out and "Traceback" not in err
+    model = {**vars(cli_models), **vars(core), **vars(validators)}[model_name]
+    model.model_validate_json(out)
