@@ -2,7 +2,7 @@
 id: OPR.0.7.0.7
 slice: 07-cli-write
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Implement eta-chem align and eta-chem scan dihedral over kabsch_align a
 depends_on: [OPR.0.7.0.6]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py]
