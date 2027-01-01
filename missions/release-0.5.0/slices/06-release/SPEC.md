@@ -2,7 +2,7 @@
 id: OPR.0.5.0.6
 slice: 06-release
 mission: release-0.5.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Release v0.5.0: lazy top-level export of the new names through a name-t
 depends_on: [OPR.0.5.0.1, OPR.0.5.0.2, OPR.0.5.0.3, OPR.0.5.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_lazy_exports.py, README.md, CHANGELOG.md, docs/Living_Master_Plan.md, docs/ROADMAP.md, pyproject.toml, uv.lock, missions/release-0.5.0/NOTES.md]

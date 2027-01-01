@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: parts 1,2,3 and handoff cmd exit 0 (604/999/249/76 passed), licence gate 0, no dependency change, lazy exports proven
+- proof/02-qa.md - qa PASS: audit PASS: parts 1/2/3 + handoff cmd exit 0 (604/999/249/76), licence gate 0, lazy exports probed, README/CHANGELOG checked against code
 
 ## Residue / caveats
 

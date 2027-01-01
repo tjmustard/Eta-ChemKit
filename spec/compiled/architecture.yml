@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -22,29 +22,29 @@ nodes:
   - missions/release-0.5.0/NOTES.md
   description: >-
     Python package, its public API and an exact licence gate. src/eta_chemkit/__init__.py
-    sets __version__ = "0.4.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
+    sets __version__ = "0.5.0" and re-exports, with __all__, the 12 names of src/eta_chemkit/core/__init__.py:
     ERROR_CODES, Bond, ChemKitError, ChemicalAsset, ErrorCode, ErrorPayload, FrozenMap,
     IndexPermutation, covalent_radius, read_xyz, read_xyz_trajectory, write_xyz, and,
-    lazily through a module __getattr__, the seven eta_chemkit.validators names (so
-    import eta_chemkit loads neither validators nor geom). pyproject.toml builds with
-    hatchling, reads the version from __init__.py, needs Python >=3.12, runtime deps
-    pydantic>=2.6 and numpy>=2.4.1, empty extras cli, oin, rdkit, dev group pytest,
-    and holds the [tool.eta-chemkit.licence-gate] table: allowed SPDX ids (MIT, BSD-2-Clause,
-    BSD-3-Clause, Apache-2.0), deny (ase), classifier and License-field maps to SPDX
-    ids, per-package admissions (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0),
-    a lock-only entry (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec
-    1.1.1 MPL-2.0). uv.lock pins 13 packages. tools/licence_gate.py, adapted from
-    Eta-RxnCat, judges each installed distribution except eta-chemkit and pip by the
-    first licence source present: License-Expression (SPDX parser), then exact License
-    classifiers, then an exact or single-line SPDX License field. Denied, unnamed
-    or duplicate dists fail. Every uv.lock package must be installed at its locked
-    version or match a non-stale lock-only entry whose licence passes. Build-time
-    packages fail if found in uv.lock, the environment, runtime, optional or group
-    requirements, or an optional --wheel's Requires-Dist. It prints a report table
-    and FAIL lines; exit 0 pass, 1 fail, 2 config/usage error. LICENSE is MIT; .gitignore
-    excludes .venv, dist, __pycache__, HACF state paths and tests/candidate_outputs/OPR.0.3.0.*/.
-    tools/rdkit_check/requirements.txt holds hashed pins for a scratch RDKit check
-    env, never the project env.
+    lazily via the name-to-module map _LAZY, 7 validators, 3 logging and 2 runners
+    names (24 in __all__, not "logging"/"runners"); import eta_chemkit loads no validators,
+    geom, logging or runners. pyproject.toml builds with hatchling, reads the version
+    from __init__.py, needs Python >=3.12, runtime deps pydantic>=2.6 and numpy>=2.4.1,
+    empty extras cli, oin, rdkit, dev group pytest, and holds the [tool.eta-chemkit.licence-gate]
+    table: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase),
+    classifier and License-field maps to SPDX ids, per-package admissions (typing-extensions
+    PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama 0.4.6 BSD-3-Clause)
+    and a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages.
+    tools/licence_gate.py, adapted from Eta-RxnCat, judges each installed distribution
+    except eta-chemkit and pip by the first licence source present: License-Expression
+    (SPDX parser), then exact License classifiers, then an exact or single-line SPDX
+    License field. Denied, unnamed or duplicate dists fail. Every uv.lock package
+    must be installed at its locked version or match a non-stale lock-only entry whose
+    licence passes. Build-time packages fail if found in uv.lock, the environment,
+    runtime, optional or group requirements, or an optional --wheel's Requires-Dist.
+    It prints a report table and FAIL lines; exit 0 pass, 1 fail, 2 config/usage error.
+    LICENSE is MIT; .gitignore excludes .venv, dist, __pycache__, HACF state paths
+    and tests/candidate_outputs/OPR.0.3.0.*/. tools/rdkit_check/requirements.txt holds
+    hashed pins for a scratch RDKit check env, never the project env.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -61,8 +61,9 @@ nodes:
   - data_type: process exit status 0 pass / 1 fail / 2 usage or config error
     external: exit_status
   - data_type: 'eta_chemkit Python package (hatchling wheel) exposing __version__
-      and a 19-name public API in __all__: the 12 core names (covalent_radius included)
-      plus the seven validators names, loaded lazily'
+      and a 24-name public API in __all__: the 12 core names (covalent_radius included)
+      plus the seven validators names, the three logging names and the two runners,
+      the last twelve loaded lazily'
     external: eta_chemkit_package
   edges:
     depends_on: []
@@ -71,12 +72,12 @@ nodes:
   provenance:
     last_slice: OPR.0.5.0.6
   review:
-    reviewed_at: '2027-01-01T06:01:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.9
+    reviewed_at: '2027-01-01T07:55:29+00:00'
+    reviewed_by: audit:OPR.0.5.0.6
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -106,10 +107,10 @@ nodes:
     raise, underflow ignored since OPR.0.3.0.1 (C-3); FloatingPointError to INVALID_GEOMETRY_INPUT)
     and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE); module
     docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py
-    (pins, since OPR.0.4.0.9, __version__ "0.4.0" and, since OPR.0.3.1.5, __version__
-    == importlib.metadata.version("eta-chemkit")), tests/test_core_elements.py (C-1;
-    len(ErrorCode) 52), tests/test_geom_transforms.py (_checks section; the file is
-    shared with node geom), the last two under filterwarnings(error).
+    (pins, since OPR.0.5.0.6, __version__ "0.5.0" and the 24-name __all__, and, since
+    OPR.0.3.1.5, __version__ == importlib.metadata.version("eta-chemkit")), tests/test_core_elements.py
+    (C-1; len(ErrorCode) 52), tests/test_geom_transforms.py (_checks section; the
+    file is shared with node geom), the last two under filterwarnings(error).
   inputs:
   - data_type: Python mappings, keyword field values, element symbols or atomic numbers,
       and geometry arguments (arrays, scalars, atom indices, assets) passed by callers
@@ -127,9 +128,9 @@ nodes:
   provenance:
     last_slice: OPR.0.5.0.6
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T07:55:29+00:00'
+    reviewed_by: audit:OPR.0.5.0.6
+    summary: patched description
 - id: asset
   dimension: Atomic
   status: clean
@@ -827,7 +828,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -902,12 +903,12 @@ nodes:
   provenance:
     last_slice: OPR.0.5.0.6
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T07:55:29+00:00'
+    reviewed_by: audit:OPR.0.5.0.6
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
@@ -957,12 +958,12 @@ nodes:
   provenance:
     last_slice: OPR.0.5.0.6
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T07:55:29+00:00'
+    reviewed_by: audit:OPR.0.5.0.6
     summary: reviewed; nothing patched
 - id: runners
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1029,6 +1030,6 @@ nodes:
   provenance:
     last_slice: OPR.0.5.0.6
   review:
-    reviewed_at: '2027-01-01T07:44:54+00:00'
-    reviewed_by: audit:OPR.0.5.0.4
+    reviewed_at: '2027-01-01T07:55:29+00:00'
+    reviewed_by: audit:OPR.0.5.0.6
     summary: reviewed; nothing patched
