@@ -51,6 +51,16 @@ __all__ = [
     "neopentane",
     "relabel",
     "relabel_order",
+    "bicyclopentyl_reordered",
+    "cope_after",
+    "cope_before",
+    "ethane_geometry",
+    "ethane_methyl_exchange",
+    "ethane_methyl_rotation",
+    "methanol",
+    "methanol_stretched",
+    "swap_atoms",
+    "with_state",
 ]
 
 OH = 0.96  # angstrom
@@ -532,3 +542,130 @@ def assembled(fragments: list[ChemicalAsset]) -> ChemicalAsset:
 def water_box(k: int) -> ChemicalAsset:
     """``k`` identical water fragments (3k atoms)."""
     return assembled([water()] * k)
+
+
+# ---- slice 06: constructions for the topology diff ---------------------------------------------
+
+
+def swap_atoms(asset: ChemicalAsset, a: int, b: int) -> ChemicalAsset:
+    """``asset`` with the coordinates of atoms ``a`` and ``b`` exchanged (symbols and bonds stay).
+
+    Two hydrogens that trade carbons this way keep their indices, so the inferred bonds change.
+    """
+    coords = [tuple(c) for c in asset.coords]
+    coords[a], coords[b] = coords[b], coords[a]
+    return ChemicalAsset.model_validate(
+        {
+            "symbols": list(asset.symbols),
+            "atomic_numbers": list(asset.atomic_numbers),
+            "coords": coords,
+            "charge": asset.charge,
+            "multiplicity": asset.multiplicity,
+            "bonds": [{"i": b_.i, "j": b_.j, "order": b_.order} for b_ in asset.bonds],
+        }
+    )
+
+
+def with_state(asset: ChemicalAsset, charge: int, multiplicity: int) -> ChemicalAsset:
+    """``asset`` with another charge and multiplicity."""
+    return ChemicalAsset.model_validate(
+        {
+            "symbols": list(asset.symbols),
+            "atomic_numbers": list(asset.atomic_numbers),
+            "coords": [tuple(c) for c in asset.coords],
+            "charge": charge,
+            "multiplicity": multiplicity,
+            "bonds": [{"i": b_.i, "j": b_.j, "order": b_.order} for b_ in asset.bonds],
+        }
+    )
+
+
+def ethane_geometry(rotate_second_methyl: float = 0.0) -> ChemicalAsset:
+    """Staggered ethane with geometry only: C 0, C 1 (1.53 angstrom apart on x), H 2-4 on C 0, H 5-7 on C 1.
+
+    ``rotate_second_methyl`` turns the second methyl about the C-C axis, in degrees, rigidly.
+    """
+    cc, ch = 1.53, 1.09
+    axial, radial = ch / 3.0, ch * math.sqrt(8.0) / 3.0
+
+    def h(base: float, sign: float, azimuth: float) -> tuple[float, float, float]:
+        a = math.radians(azimuth)
+        return (base + sign * axial, radial * math.cos(a), radial * math.sin(a))
+
+    coords = [(0.0, 0.0, 0.0), (cc, 0.0, 0.0)]
+    coords += [h(0.0, -1.0, az) for az in (0.0, 120.0, 240.0)]
+    coords += [h(cc, 1.0, az + rotate_second_methyl) for az in (60.0, 180.0, 300.0)]
+    return ChemicalAsset.model_validate(
+        _mapping(["C", "C"] + ["H"] * 6, [6, 6] + [1] * 6, coords)
+    )
+
+
+def ethane_methyl_rotation() -> ChemicalAsset:
+    """Ethane with its second methyl turned 120 degrees: the same graph (R6)."""
+    return ethane_geometry(120.0)
+
+
+def ethane_methyl_exchange() -> ChemicalAsset:
+    """Ethane where an H of C 0 (atom 2) and an H of C 1 (atom 5) trade carbons (R6)."""
+    return swap_atoms(ethane_geometry(), 2, 5)
+
+
+def methanol(stretch: float = 0.0) -> ChemicalAsset:
+    """Methanol: C 0, O 1, H 2-4 on C, H 5 on O; ``stretch`` lengthens C-O (1.43) and takes O and its H along."""
+    ch, co, oh = 1.09, 1.43 + stretch, 0.96
+    axial, radial = ch / 3.0, ch * math.sqrt(8.0) / 3.0
+    coords = [(0.0, 0.0, 0.0), (co, 0.0, 0.0)]
+    for az in (0.0, 120.0, 240.0):
+        a = math.radians(az)
+        coords.append((-axial, radial * math.cos(a), radial * math.sin(a)))
+    coords.append((co + oh / 3.0, oh * math.sqrt(8.0) / 3.0, 0.0))
+    return ChemicalAsset.model_validate(
+        _mapping(["C", "O", "H", "H", "H", "H"], [6, 8, 1, 1, 1, 1], coords)
+    )
+
+
+def methanol_stretched() -> ChemicalAsset:
+    """Methanol with the C-O distance stretched to 3.0 angstrom: the same atoms, two fragments."""
+    return methanol(3.0 - 1.43)
+
+
+_COPE_ORDERS = {
+    (0, 4): 1.0, (0, 1): 1.0, (1, 2): 1.0, (2, 3): 2.0, (3, 4): 1.0,
+    (4, 5): 1.0, (5, 6): 2.0, (6, 7): 1.0, (0, 7): 1.0, (1, 7): 1.0,
+}  # fmt: skip
+
+
+def _cope_graph(orders: dict[tuple[int, int], float]) -> ChemicalAsset:
+    """Eight carbons (atoms 0-7) joined by ``orders``, one H on each (atoms 8-15)."""
+    bonds = [(i, j, o) for (i, j), o in sorted(orders.items())]
+    bonds += [(c, 8 + c, 1.0) for c in range(8)]
+    return bonded_asset(["C"] * 8 + ["H"] * 8, [6] * 8 + [1] * 8, bonds)
+
+
+def cope_before() -> ChemicalAsset:
+    """A semibullvalene-like C8H8 graph (tricyclo[3.3.0.0(2,8)]octa-3,6-diene), caller-given orders.
+
+    Atom ``k - 1`` is the carbon the name calls ``k``: cyclopropane 0, 1, 7; double bonds 2=3 and 5=6.
+    """
+    return _cope_graph(_COPE_ORDERS)
+
+
+def cope_after() -> ChemicalAsset:
+    """The degenerate Cope product of ``cope_before``: bond 1-7 broken, 3-5 formed, double bonds moved.
+
+    Its graph is isomorphic to ``cope_before``'s through a heavy-atom automorphism, at equal
+    element order.
+    """
+    orders = dict(_COPE_ORDERS)
+    del orders[(1, 7)]
+    orders[(3, 5)] = 1.0
+    orders[(1, 2)] = 2.0
+    orders[(2, 3)] = 1.0
+    orders[(5, 6)] = 1.0
+    orders[(6, 7)] = 2.0
+    return _cope_graph(orders)
+
+
+def bicyclopentyl_reordered(k: int = 1) -> ChemicalAsset:
+    """Bicyclopentyl with its atoms reordered by relabelling ``k`` (its element sequence differs from decalin's)."""
+    return relabel(bicyclopentyl(), k)

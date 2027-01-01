@@ -10,7 +10,7 @@ intent: "Build diff_topology, TopologyDiffResult and TIERS on slice 05's find_is
 depends_on: [OPR.0.4.0.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/topology_diff.py, src/eta_chemkit/validators/__init__.py, tests/test_topology_diff.py, tests/_validator_fixtures.py]
@@ -72,12 +72,12 @@ US8, US9, US10, US11, US14
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Fixtures and failing tests (items 8-9) through the lane; record which fail.
-- [ ] The result model and its invariants (items 1-2).
-- [ ] Arguments and R10 steps 1-4 (items 3-4).
-- [ ] The pinned search, the stereo hook and the moiety note (items 5-7), then R10 steps 6-7.
-- [ ] The 1,000-atom relabel timing through the lane (record it; report a miss to the lead).
-- [ ] The whole suite and the licence gate through the lane; ledger update (`validators`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Fixtures and failing tests (items 8-9) through the lane; record which fail.
+- [x] The result model and its invariants (items 1-2).
+- [x] Arguments and R10 steps 1-4 (items 3-4).
+- [x] The pinned search, the stereo hook and the moiety note (items 5-7), then R10 steps 6-7.
+- [x] The 1,000-atom relabel timing through the lane (record it; report a miss to the lead).
+- [x] The whole suite and the licence gate through the lane; ledger update (`validators`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test and timing through the host heavy-job lane (`hacf-host.py job run`; the standing grant covers measured runs under 60 s and 300 MB). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 
@@ -92,12 +92,12 @@ US8, US9, US10, US11, US14
 
 ## Proof contract
 
-- [ ] The new tests fail before the module exists (recorded); then `uv run pytest tests/test_topology_diff.py -q`, the whole suite and the licence gate exit 0 through the lane.
-- [ ] US8: an unchanged structure and ethane's pure methyl rotation are `IDENTICAL_INDEXED`/INFO with `permutation_map is None`.
-- [ ] US9: the cyclopentane swap and ethane's methyl exchange are `EQUIVALENT_RELABELED`/WARNING. The map carries `before`'s edges onto `after`'s, only H moves, there is one `ATOMS_RELABELED` and a moiety note, and `permutation` is an `IndexPermutation`. Engine reorders are `EQUIVALENT_RELABELED` with heavy atoms moved.
-- [ ] US10: glycine's transfer is `CHEMICALLY_CHANGED` with O–H broken, N–H formed and both pairs' atoms offending. The semibullvalene-like Cope is `CHEMICALLY_CHANGED` with index-level bonds. The lost fragment adds `FRAGMENT_COUNT_CHANGED`. Composition returns at once with `graph_compared=False`. The charge and multiplicity changes carry `CHARGE_STATE_CHANGED`. Decalin vs bicyclopentyl is `CHEMICALLY_CHANGED` at equal order (bond lists) and `TOPOLOGY_CHANGED` when reordered.
-- [ ] US11: repeated calls are equal, and budget 1 raises `TOPOLOGY_SEARCH_LIMIT`. US14: `bond_source` is named, R8 raises for either side, and the `"asset"` order change is in `changed_orders`.
-- [ ] `stereo_unjudged == ()` on every fixture. The 1,000-atom relabel time and peak are recorded against the < 1 s target.
+- [x] The new tests fail before the module exists (recorded); then `uv run pytest tests/test_topology_diff.py -q`, the whole suite and the licence gate exit 0 through the lane.
+- [x] US8: an unchanged structure and ethane's pure methyl rotation are `IDENTICAL_INDEXED`/INFO with `permutation_map is None`.
+- [x] US9: the cyclopentane swap and ethane's methyl exchange are `EQUIVALENT_RELABELED`/WARNING. The map carries `before`'s edges onto `after`'s, only H moves, there is one `ATOMS_RELABELED` and a moiety note, and `permutation` is an `IndexPermutation`. Engine reorders are `EQUIVALENT_RELABELED` with heavy atoms moved.
+- [x] US10: glycine's transfer is `CHEMICALLY_CHANGED` with O–H broken, N–H formed and both pairs' atoms offending. The semibullvalene-like Cope is `CHEMICALLY_CHANGED` with index-level bonds. The lost fragment adds `FRAGMENT_COUNT_CHANGED`. Composition returns at once with `graph_compared=False`. The charge and multiplicity changes carry `CHARGE_STATE_CHANGED`. Decalin vs bicyclopentyl is `CHEMICALLY_CHANGED` at equal order (bond lists) and `TOPOLOGY_CHANGED` when reordered.
+- [x] US11: repeated calls are equal, and budget 1 raises `TOPOLOGY_SEARCH_LIMIT`. US14: `bond_source` is named, R8 raises for either side, and the `"asset"` order change is in `changed_orders`.
+- [x] `stereo_unjudged == ()` on every fixture. The 1,000-atom relabel time and peak are recorded against the < 1 s target.
 
 ## Source material
 

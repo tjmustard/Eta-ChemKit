@@ -18,7 +18,7 @@
 | OPR.0.4.0.3 | 03-valence | audited | OPR.0.4.0.2 | 2027-01-01T04:33:27+00:00 audited |
 | OPR.0.4.0.4 | 04-element-data-quantities | audited |  | 2027-01-01T04:39:42+00:00 audited |
 | OPR.0.4.0.5 | 05-graph-engine | audited | OPR.0.4.0.2 | 2027-01-01T05:07:50+00:00 audited |
-| OPR.0.4.0.6 | 06-topology-diff | compiled | OPR.0.4.0.5 | 2027-01-01T03:59:52+00:00 compiled |
+| OPR.0.4.0.6 | 06-topology-diff | executed | OPR.0.4.0.5 | 2027-01-01T05:17:28+00:00 executed |
 | OPR.0.4.0.7 | 07-stereo | compiled | OPR.0.4.0.6 | 2027-01-01T03:59:52+00:00 compiled |
 | OPR.0.4.0.8 | 08-vdw-clash | compiled | OPR.0.4.0.2, OPR.0.4.0.4 | 2027-01-01T03:59:52+00:00 compiled |
 | OPR.0.4.0.9 | 09-release | compiled | OPR.0.4.0.1, OPR.0.4.0.2, OPR.0.4.0.3, OPR.0.4.0.4, OPR.0.4.0.5, OPR.0.4.0.6, OPR.0.4.0.7 | 2027-01-01T03:59:52+00:00 compiled |
