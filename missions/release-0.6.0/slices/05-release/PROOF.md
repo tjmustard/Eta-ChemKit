@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: live 251 passed 0 skipped; parts 1, 2 (1042 passed 7 skipped), 3 and licence gate exit 0 through the lane; uv.lock equals main
+- proof/02-qa.md - qa PASS: audit PASS fd92e7c..65405a2: parts 1-3 (604/1s, 1042/7s, 271), live 251 passed 0 skipped in own hash-pinned env, licence gate 0, uv.lock equals main
 
 ## Residue / caveats
 
