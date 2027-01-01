@@ -1,0 +1,7 @@
+**Context.** The handoff's three topology tiers, and its "methyl H-swap" acceptance fixture (draft Q-4; red-team RT-04, RT-06, RT-10, RT-15).
+
+**Decision.** Tiers are graph-only. IDENTICAL_INDEXED: equal element sequence, edge set (orders by exact float equality under supplied bonds), charge and multiplicity. EQUIVALENT_RELABELED: an isomorphism before -> after exists; when the element sequences are equal by index, only H and degree-1 atoms may move (heavy atoms are pinned), so a degenerate heavy-atom rearrangement is CHEMICALLY_CHANGED with its index-level bonds; when the sequences differ (engine reorder), any isomorphism is admissible. The handoff's methyl fixture is an H exchanged between ethane's two methyls; a pure methyl rotation is IDENTICAL_INDEXED. A composition change returns at once (`graph_compared=False`); a charge-state change forces CHEMICALLY_CHANGED but the graph is still compared; a changed fragment count adds FRAGMENT_COUNT_CHANGED.
+
+**Trade-off.** Graph-only tiers keep the definition free of distance thresholds, at the cost of reinterpreting one handoff fixture (T-1, TJ to confirm). Pinning heavy atoms matches the handoff's "bond broken/formed" rule and RxnCat's common case, at the cost of treating an equal-order heavy-atom relabel as chemistry (T-2, TJ may choose a WARNING instead).
+
+**Source.** missions/release-0.4.0/SPEC.md §5.1 R4, R6, R10, R15; lead rulings Q-4 A, RT-04 A.

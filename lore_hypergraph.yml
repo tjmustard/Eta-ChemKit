@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 23
+  ADR: 29
   STORY: 2
   CANON: 0
 nodes:
@@ -1037,3 +1037,253 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.0.3.1.5
+- id: ADR-0024
+  type: decision
+  title: Preflight reports chemistry faults and raises only caller faults, with count-first
+    capped pair checks
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0024-preflight-reports-chemistry-faults-and-raises-only-caller-fa.md
+  content_sha256: e457d459f46451b23583ab930e9dc3fa5c1b0b54e4ef130230a70ca55dab9782
+  anchors:
+    components:
+    - errors
+    - asset
+    - mapping
+    files:
+    - src/eta_chemkit/core/errors.py
+    - src/eta_chemkit/core/asset.py
+    symbols: []
+  planned:
+    components:
+    - validators
+    files:
+    - src/eta_chemkit/validators/preflight.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T03:56:44+00:00'
+    source: OPR.0.4.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T03:56:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.4.0
+- id: ADR-0025
+  type: decision
+  title: Topology tiers are graph-only; at equal element order only H and degree-1
+    atoms may move
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0025-topology-tiers-are-graph-only-at-equal-element-order-only-h.md
+  content_sha256: 9d247ddf30f8bc81970051a7f1cac51d570725fc3f0273c7f4ccdf525f55c3f9
+  anchors:
+    components:
+    - graph
+    - permutations
+    files:
+    - src/eta_chemkit/geom/_graph.py
+    - src/eta_chemkit/core/permutations.py
+    symbols: []
+  planned:
+    components:
+    - validators
+    files:
+    - src/eta_chemkit/validators/topology_diff.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T03:56:44+00:00'
+    source: OPR.0.4.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T03:56:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.4.0
+- id: ADR-0026
+  type: decision
+  title: Exact graph key and isomorphism search by individualisation-refinement with
+    twin reduction and orbit pruning, from the paper only
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0026-exact-graph-key-and-isomorphism-search-by-individualisation.md
+  content_sha256: 752cb1f99e02f8c9ae42d1f755848d77c22471a90f1c0295b7bb0d36bee4380b
+  anchors:
+    components:
+    - graph
+    files:
+    - src/eta_chemkit/geom/_graph.py
+    symbols: []
+  planned:
+    components:
+    - validators
+    files:
+    - src/eta_chemkit/validators/_isomorphism.py
+    - src/eta_chemkit/validators/graph_key.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T03:56:44+00:00'
+    source: OPR.0.4.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T03:56:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.4.0
+- id: ADR-0027
+  type: decision
+  title: Valence check from ChemKit's own textbook table with neutral and charged
+    limits; inferred H never an ERROR
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0027-valence-check-from-chemkit-s-own-textbook-table-with-neutral.md
+  content_sha256: 3c5668419c8026a5ce01149f302b2e708b0c1ee347b45eb0db160fcd968418b6
+  anchors:
+    components:
+    - graph
+    files:
+    - src/eta_chemkit/geom/_graph.py
+    symbols: []
+  planned:
+    components:
+    - validators
+    files:
+    - src/eta_chemkit/validators/_valence.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T03:56:45+00:00'
+    source: OPR.0.4.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T03:56:45+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.4.0
+- id: ADR-0028
+  type: decision
+  title: Stereo inversion is judged under the relabelling, with a search past an inverting
+    identity for meso and C2 cases
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0028-stereo-inversion-is-judged-under-the-relabelling-with-a-sear.md
+  content_sha256: c5a3f51441c7d44f460cbd9b8dadf6e2c10b7d49aaf2472a29d2501b3661a576
+  anchors:
+    components:
+    - graph
+    files:
+    - src/eta_chemkit/geom/_graph.py
+    symbols: []
+  planned:
+    components:
+    - validators
+    files:
+    - src/eta_chemkit/validators/topology_diff.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T03:56:45+00:00'
+    source: OPR.0.4.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T03:56:45+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.4.0
+- id: ADR-0029
+  type: decision
+  title: Element data is checked per quantity and source before any new quantity lands
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0029-element-data-is-checked-per-quantity-and-source-before-any-n.md
+  content_sha256: e3bb5af4c641bde8aad542d1f266c663922c27965e014db5f5e2980656958062
+  anchors:
+    components:
+    - elements
+    files:
+    - src/eta_chemkit/core/elements.py
+    - src/eta_chemkit/core/data/element_data.csv
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2027-01-01T03:56:45+00:00'
+    source: OPR.0.4.0
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2027-01-01T03:56:45+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.0.4.0
