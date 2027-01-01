@@ -181,14 +181,14 @@ numpy, with no RDKit. The graph engine is written from McKay and Piperno 2014 on
   sequence of integer pairs.
 
 **Limits (v0.4.0).** Each of these is on purpose or known, and none is silent:
-- **Index-anchored diff (T-2).** `diff_topology` is index-anchored for heavy atoms. At equal
+- **Index-anchored diff (RT-04, T-2).** `diff_topology` is index-anchored for heavy atoms. At equal
   element order only hydrogens and degree-1 atoms may move, so a reorder that moves heavy atoms is
   `CHEMICALLY_CHANGED` unless it is an automorphism of the indexed graph (a benzene ring rotation
   with the bonds remapped reads `IDENTICAL_INDEXED`). A renumbered benzene or C60 whose indexed
   bonds then differ, or a heavy-atom isomorphism such as semibullvalene's, is `CHEMICALLY_CHANGED`. Order-free
   identity is `graph_key`'s job. When the two element sequences differ by index (an engine reorder),
   any isomorphism is admissible.
-- **Graph-only tiers, and the methyl reinterpretation (T-1).** The tiers read the bond graph, not
+- **Graph-only tiers, and the methyl reinterpretation (RT-06, T-1).** The tiers read the bond graph, not
   a rotor angle. The handoff's "methyl H-swap" is realised as one hydrogen exchanged between
   ethane's two methyls (`EQUIVALENT_RELABELED`); a pure 120-degree methyl rotation is
   `IDENTICAL_INDEXED`. This reading of the handoff is TJ's to confirm.

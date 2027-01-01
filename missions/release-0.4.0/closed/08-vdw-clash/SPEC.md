@@ -2,7 +2,7 @@
 id: OPR.0.4.0.8
 slice: 08-vdw-clash
 mission: release-0.4.0
-status: active
+status: closed-deferred
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -18,6 +18,8 @@ hacf_oracle: [[uv, run, pytest, tests/test_vdw_clash.py, tests/test_element_data
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
+closed-on: 2027-01-01
+closure-note: Deferred from v0.4.0 by lead ruling 2027-01-01 05:35Z (NOTES); vdW source Q-1 pending TJ. Becomes a v0.4.1 mission when TJ answers.
 ---
 
 # MiniPRD: van der Waals clash warning (droppable, waits on Q-1)

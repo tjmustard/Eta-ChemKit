@@ -31,10 +31,8 @@ composition:
     - ref: slices/07-stereo/slice.yaml
       order: 70
       active: true
-    - ref: slices/08-vdw-clash/slice.yaml
-      order: 80
-      active: true
     - ref: slices/09-release/slice.yaml
       order: 90
       active: true
+
 # Optional team and SDLC sections are added here.

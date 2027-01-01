@@ -44,12 +44,12 @@ All notable changes to this project are recorded here. The format follows
   `eta_chemkit.core.__all__` is unchanged.
 
 ### Notes
-- **R6, the methyl reinterpretation (T-1, TJ to confirm).** The handoff's "methyl H-swap" is
+- **R6 (RT-06), the methyl reinterpretation (T-1, TJ to confirm).** The handoff's "methyl H-swap" is
   realised as one hydrogen exchanged between ethane's two methyl groups, which is
   `EQUIVALENT_RELABELED`. A pure 120-degree methyl rotation is `IDENTICAL_INDEXED`, because the
   tiers read the bond graph, not a rotor angle. TJ confirms this reading, or asks for a geometric
   rotor check (a later release).
-- **R4, heavy atoms never move at equal element order (T-2, TJ to confirm).** `diff_topology` is
+- **R4 (RT-04), heavy atoms never move at equal element order (T-2, TJ to confirm).** `diff_topology` is
   index-anchored for heavy atoms: at equal element order only hydrogens and degree-1 atoms may
   move in `EQUIVALENT_RELABELED`. A reorder that moves heavy atoms is `CHEMICALLY_CHANGED` unless it
   is an automorphism of the indexed graph (a benzene ring rotation with the bonds remapped reads
@@ -69,7 +69,7 @@ All notable changes to this project are recorded here. The format follows
   caller-given bonds it is an ERROR. TJ was told and may override.
 - **Restyle.** Every project `.py` file was brought to one consistent style in a separate commit
   with no semantic change (the AST is identical apart from import order and a few named hand
-  edits). Lint and format tooling is not a project dependency: it is pending a licence decision.
+  edits). ruff is not a project dependency (its 0.17.8 wheel bundles crates outside the safe list), so no lint tooling ships in this release; it returns only on TJ's licence decision.
 
 ### Known limitations
 - **H-transfer transition-state guesses** need a caller `active_bond_range` such as `(1.10, 2.60)`;
