@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -28,18 +28,18 @@ nodes:
     numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama 0.4.6 BSD-3-Clause) and
     a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages. tools/licence_gate.py,
     adapted from Eta-RxnCat, judges each installed distribution except eta-chemkit
-    and pip by the first licence source present: License-Expression (SPDX parser:
-    AND, OR, WITH, parentheses), then exact License classifiers, then an exact or
-    single-line SPDX License field; no substring matching. Denied, unnamed or duplicate
-    dists fail. Every uv.lock package must be installed at its locked version or match
-    a non-stale lock-only entry whose licence passes. Build-time packages fail if
-    found in uv.lock, the environment, runtime, optional or group requirements, or
-    an optional --wheel's Requires-Dist. It prints a report table and FAIL lines;
-    exit 0 pass, 1 fail, 2 config/usage error. tests/test_licence_gate.py covers these
-    rules. LICENSE is MIT; README covers install and licence; CHANGELOG.md records
-    releases; .gitignore excludes .venv, dist, __pycache__, HACF state paths and tests/candidate_outputs/OPR.0.3.0.*/.
-    tools/rdkit_check/requirements.txt: hashed rdkit/pillow/numpy pins for a scratch
-    RDKit check env, never the project env.
+    and pip by the first licence source present: License-Expression (SPDX parser),
+    then exact License classifiers, then an exact or single-line SPDX License field.
+    Denied, unnamed or duplicate dists fail. Every uv.lock package must be installed
+    at its locked version or match a non-stale lock-only entry whose licence passes.
+    Build-time packages fail if found in uv.lock, the environment, runtime, optional
+    or group requirements, or an optional --wheel's Requires-Dist. It prints a report
+    table and FAIL lines; exit 0 pass, 1 fail, 2 config/usage error. tests/test_licence_gate.py
+    covers these rules. LICENSE is MIT; README covers install and licence; CHANGELOG.md
+    records releases; .gitignore excludes .venv, dist, __pycache__, HACF state paths
+    and tests/candidate_outputs/OPR.0.3.0.*/. tools/rdkit_check/requirements.txt:
+    hashed pins (rdkit, pillow, numpy; pytest, pydantic and deps at uv.lock versions)
+    for a scratch RDKit check env, never the project env.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -65,8 +65,8 @@ nodes:
   provenance:
     last_slice: OPR.0.3.1.4
   review:
-    reviewed_at: '2027-01-01T02:24:56+00:00'
-    reviewed_by: audit:OPR.0.3.1.1
+    reviewed_at: '2027-01-01T03:17:12+00:00'
+    reviewed_by: audit:OPR.0.3.1.4
     summary: patched description
 - id: core
   dimension: Module
@@ -403,7 +403,7 @@ nodes:
     summary: patched inputs, outputs
 - id: geom
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -420,19 +420,20 @@ nodes:
     from _graph); __all__ is exactly these 26 names; not imported by top-level eta_chemkit.
     _checks.py holds the shared index and input rules, numeric_guard (overflow, invalid,
     divide raise; underflow ignored since OPR.0.3.0.1) and require_finite (shared
-    with core). Atomic children: transforms, alignment, mapping, zmatrix, graph, ring_scan
-    (their files also sit under this node's geom/*.py glob). tests/test_geom_transforms.py
-    (shared with core, filterwarnings(error)) covers _checks, transforms, alignment
-    (Horn 1987 quaternion oracle), mapping, infer_bonds (10^4-atom run only with ETA_CHEMKIT_BENCH),
-    a per-fault sweep of every public geom function and covalent_radius, and the C-3
-    section (six new codes, 1e-160 arms raise DEGENERATE_GEOMETRY, _scaled_norm extremes).
-    tools/build_scan_fixtures.py (OPR.0.3.0.5) writes the tests/_geometry_builders.py
-    FIXTURES as XYZ plus MANIFEST.json; with --tsopt-repo or ETA_TSOPT_REPO it reads
-    four allow-listed Eta-TSOpt structures by git show at TSOPT_COMMIT 56a8b81, drops
-    a candidate on an off-limits pattern, a non-own SOURCES.yml verdict, a Transition1x
-    mention or a parse fault, and writes each kept one with a provenance sidecar (protected_bonds
-    null); exit 2 on a repository fault. tests/test_scan_fixtures.py tests it on a
-    temporary git repository and holds the promoted-file check, skipped until tests/fixtures/scan/
+    with core). Private _rdkit_rule.py (OPR.0.3.1.4): mapping's rdkit_connectivity
+    engine (RDKit hash order, float32 pair test, H pass; per atom, no (n, n) array).
+    Atomic children: transforms, alignment, mapping, zmatrix, graph, ring_scan (their
+    files also sit under this node's geom/*.py glob). tests/test_geom_transforms.py
+    (shared with core, filterwarnings(error)) covers _checks, transforms, alignment,
+    mapping, infer_bonds (10^4-atom run only with ETA_CHEMKIT_BENCH), a per-fault
+    sweep of every public geom function and covalent_radius, and the C-3 section (six
+    new codes, 1e-160 arms raise DEGENERATE_GEOMETRY, _scaled_norm extremes). tools/build_scan_fixtures.py
+    (OPR.0.3.0.5) writes the tests/_geometry_builders.py FIXTURES as XYZ plus MANIFEST.json;
+    with --tsopt-repo or ETA_TSOPT_REPO it reads four allow-listed Eta-TSOpt structures
+    by git show at TSOPT_COMMIT 56a8b81, drops off-limits, non-own, Transition1x or
+    unparsable candidates and writes each kept one with a provenance sidecar; exit
+    2 on a repository fault. tests/test_scan_fixtures.py tests it on a temporary git
+    repository and holds the promoted-file check, skipped until tests/fixtures/scan/
     exists.
   inputs:
   - data_type: ChemicalAsset values, (n, 3) coordinate arrays, vectors, quaternions,
@@ -456,9 +457,9 @@ nodes:
   provenance:
     last_slice: OPR.0.3.1.4
   review:
-    reviewed_at: '2027-01-01T02:16:59+00:00'
-    reviewed_by: audit:OPR.0.3.1.3
-    summary: patched description, outputs
+    reviewed_at: '2027-01-01T03:17:12+00:00'
+    reviewed_by: audit:OPR.0.3.1.4
+    summary: patched description
 - id: transforms
   dimension: Atomic
   status: clean
@@ -564,7 +565,7 @@ nodes:
     last_slice: OPR.0.3.1.2
 - id: mapping
   dimension: Atomic
-  status: dirty
+  status: clean
   description: >-
     src/eta_chemkit/geom/mapping.py: map_conserved_core(source, target, core_indices_source,
     core_indices_target) -> MappingResult (validation: as_asset, index rule, LENGTH_MISMATCH,
@@ -594,8 +595,8 @@ nodes:
     source_id: asset
   - data_type: ChemKitError and ErrorCode
     source_id: errors
-  - data_type: covalent_radius (cordero2008 default and pyykko2009 source radii, MISSING_ELEMENT_DATA
-      / INVALID_ELEMENT_DATA)
+  - data_type: covalent_radius (cordero2008 default, variant='l.s.' rows for Mn/Fe/Co
+      under rdkit_connectivity, pyykko2009 source radii; MISSING_ELEMENT_DATA / INVALID_ELEMENT_DATA)
     source_id: elements
   - data_type: FrozenModel base (MappingResult, BondRule) and FrozenMap (BOND_RULES)
     source_id: frozen
@@ -627,9 +628,9 @@ nodes:
   - tests/oracles/rxncat_perceive_bonds.py
   - tests/rdkit_check/test_rdkit_equivalence.py
   review:
-    reviewed_at: '2027-01-01T02:16:59+00:00'
-    reviewed_by: audit:OPR.0.3.1.3
-    summary: patched description, inputs, outputs, edges.depends_on
+    reviewed_at: '2027-01-01T03:17:12+00:00'
+    reviewed_by: audit:OPR.0.3.1.4
+    summary: patched inputs
   provenance:
     last_slice: OPR.0.3.1.4
 - id: zmatrix
@@ -689,7 +690,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -741,12 +742,12 @@ nodes:
   provenance:
     last_slice: OPR.0.3.1.4
   review:
-    reviewed_at: '2027-01-01T02:16:59+00:00'
-    reviewed_by: audit:OPR.0.3.1.3
+    reviewed_at: '2027-01-01T03:17:12+00:00'
+    reviewed_by: audit:OPR.0.3.1.4
     summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -794,6 +795,6 @@ nodes:
   provenance:
     last_slice: OPR.0.3.1.4
   review:
-    reviewed_at: '2027-01-01T02:16:59+00:00'
-    reviewed_by: audit:OPR.0.3.1.3
-    summary: patched description
+    reviewed_at: '2027-01-01T03:17:12+00:00'
+    reviewed_by: audit:OPR.0.3.1.4
+    summary: reviewed; nothing patched

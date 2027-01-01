@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/04-qa.md - qa PASS: live RDKit 2026.9.2 differential: 0 edge differences on 692 slice structures + 900 auditor structures; full suite 1307 passed
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

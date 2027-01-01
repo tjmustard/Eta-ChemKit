@@ -2,7 +2,7 @@
 id: OPR.0.3.1.4
 slice: 04-rdkit-connectivity
 mission: release-0.3.1
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Register rdkit_connectivity and implement it in pure numpy from the con
 depends_on: [OPR.0.3.1.1, OPR.0.3.1.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: mapping
 parent: geom
 hacf_touches: [src/eta_chemkit/geom/mapping.py, src/eta_chemkit/geom/_rdkit_rule.py, tests/test_bond_rules.py, tests/_bond_sets.py, "tests/rdkit_check/*", tests/oracles/rxncat_perceive_bonds.py]
