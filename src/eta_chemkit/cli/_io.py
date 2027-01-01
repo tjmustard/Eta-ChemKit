@@ -49,6 +49,13 @@ def as_chemkit_error(exc: BaseException) -> Any | None:
     return None
 
 
+def clean(text: str) -> str:
+    """Escape C0, DEL and C1 control characters as ``\\xNN`` so no terminal escape reaches a user."""
+    return "".join(
+        f"\\x{ord(ch):02x}" if ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F else ch for ch in text
+    )
+
+
 def _io_error(message: str) -> Exception:
     return chemkit_error("IO_ERROR", message)
 

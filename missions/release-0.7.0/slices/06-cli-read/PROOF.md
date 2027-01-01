@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: red 36 failed then 195/195; parts 1-3 and licence gate exit 0; R3 rows marked
+- proof/02-guard.md - guard CLEAR: red 11 failed then 207/207; parts 1-3 and gate exit 0; no input echo, control chars escaped
 
 ## Residue / caveats
 

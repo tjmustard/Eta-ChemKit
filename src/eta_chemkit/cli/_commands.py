@@ -45,19 +45,40 @@ def scan_dihedral(args: Any) -> CommandResult:
     raise NotImplementedError("eta-chem scan dihedral is implemented in slice 07")
 
 
+def _safe_location(loc: tuple[Any, ...]) -> str:
+    """A pydantic error location with no input key in it: integers and the models' own field names
+    stay, any other key becomes a fixed placeholder."""
+    from eta_chemkit.cli.models import ZMatrixOutput
+    from eta_chemkit.geom import ZMatrixRow
+
+    known = set(ZMatrixOutput.model_fields) | set(ZMatrixRow.model_fields)
+    parts = [
+        str(part) if isinstance(part, int) or part in known else "<unknown field>" for part in loc
+    ]
+    return ".".join(parts) or "(document)"
+
+
 def _read_zmatrix_output(path: Any) -> Any:
-    """R3 (1): a ``ZMatrixOutput`` from a file, or ``INVALID_ZMATRIX`` that never quotes its bytes."""
+    """R3 (1): a ``ZMatrixOutput`` from a file, or ``INVALID_ZMATRIX`` that never quotes its bytes.
+
+    A ``ChemKitError`` raised by the row model while parsing carries the input's keys, so it is
+    replaced by a fixed message; its own code is dropped and the code is always INVALID_ZMATRIX.
+    """
     from pydantic import ValidationError
 
     from eta_chemkit.cli.models import ZMatrixOutput
+    from eta_chemkit.core import ChemKitError
 
     try:
         return ZMatrixOutput.model_validate_json(path.read_bytes().decode("utf-8"))
     except ValidationError as exc:
         first = exc.errors(include_url=False, include_context=False, include_input=False)[0]
-        where = ".".join(str(part) for part in first["loc"]) or "(document)"
-        message = f"not a valid ZMatrixOutput: {where}: {first['type']}"
+        message = f"not a valid ZMatrixOutput: {_safe_location(first['loc'])}: {first['type']}"
         raise _io.chemkit_error("INVALID_ZMATRIX", message[:200]) from None
+    except ChemKitError:
+        raise _io.chemkit_error(
+            "INVALID_ZMATRIX", "not a valid ZMatrixOutput: a row is not a valid Z-matrix row"
+        ) from None
     except UnicodeDecodeError:
         raise _io.chemkit_error("INVALID_ZMATRIX", "not a valid ZMatrixOutput: not UTF-8") from None
     except OSError as exc:

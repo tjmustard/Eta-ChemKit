@@ -350,8 +350,12 @@ def _exit_status(code: object) -> int:
 def _report_error(err: BaseException, as_json: bool) -> int:
     """Exit 3: the ``ErrorPayload`` on stdout under ``--json``, else ``[CODE] message`` on stderr."""
     if as_json:
-        return EXIT_ERROR if _io.emit(err.payload) else EXIT_PIPE  # type: ignore[attr-defined]
-    print(err, file=sys.stderr)
+        payload = err.payload  # type: ignore[attr-defined]
+        safe = _io.clean(payload.message)
+        if safe != payload.message:
+            payload = payload.model_copy(update={"message": safe})
+        return EXIT_ERROR if _io.emit(payload) else EXIT_PIPE
+    print(_io.clean(str(err)), file=sys.stderr)
     return EXIT_ERROR
 
 
@@ -363,12 +367,14 @@ def _perform_writes(result: _io.CommandResult) -> tuple[list[str], list[str]]:
         try:
             write()
         except OSError as exc:
-            failed.append(f"[IO_ERROR] cannot write {label}: {exc.strerror or type(exc).__name__}")
+            failed.append(
+                _io.clean(f"[IO_ERROR] cannot write {label}: {exc.strerror or type(exc).__name__}")
+            )
         except Exception as exc:
             err = _io.as_chemkit_error(exc)
             if err is None:
                 raise
-            failed.append(str(err))
+            failed.append(_io.clean(str(err)))
         else:
             done.append(label)
     return done, failed

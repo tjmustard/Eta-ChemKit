@@ -1332,3 +1332,76 @@ def test_us5_every_json_row_is_one_line_that_parses_with_the_model_the_exit_code
     assert "Traceback" not in out and "Traceback" not in err
     model = {**vars(cli_models), **vars(core), **vars(validators)}[model_name]
     model.model_validate_json(out)
+
+
+# --------------------------------------------------------------------------------------
+# OPR.0.7.0.6 iteration 2: no input bytes in an error message; control characters escaped
+# --------------------------------------------------------------------------------------
+
+ESC_KEY = "\x1b]0;pwned\x07" + MARKER
+
+
+def _valid_zmatrix(tmp_path, capsys):
+    path = _xyz(tmp_path, "w.xyz", WATER)
+    _, out, _ = _run_json(capsys, ["zmat", "convert", path])
+    return json.loads(out)
+
+
+def _bad_zmatrix_variants(doc):
+    top = dict(doc, **{ESC_KEY: 1})
+    inner = json.loads(json.dumps(doc))
+    inner["rows"][0][ESC_KEY] = 1
+    return {"top-level-key": top, "row-key": inner}
+
+
+@pytest.mark.parametrize("where", ["top-level-key", "row-key"])
+@pytest.mark.parametrize("key", [MARKER, ESC_KEY], ids=["marker", "escape"])
+@pytest.mark.parametrize("json_flag", [["--json"], []], ids=["json", "plain"])
+def test_zmat_to_xyz_unknown_keys_are_never_echoed_and_no_control_byte_escapes(
+    tmp_path, capsys, where, key, json_flag
+):
+    from eta_chemkit.core import ErrorPayload
+
+    doc = _valid_zmatrix(tmp_path, capsys)
+    if where == "top-level-key":
+        doc[key] = 1
+    else:
+        doc["rows"][0][key] = 1
+    path = _xyz(tmp_path, "bad.json", json.dumps(doc))
+    code = _main()(["zmat", "convert", path, "--to-xyz", *json_flag])
+    captured = capsys.readouterr()
+    assert code == 3
+    assert MARKER not in captured.out and MARKER not in captured.err
+    for stream in (captured.out, captured.err):
+        assert "\x1b" not in stream and "\x07" not in stream
+    if json_flag:
+        payload = ErrorPayload.model_validate_json(captured.out)
+        assert payload.error_code == "INVALID_ZMATRIX" and len(payload.message) <= 200
+
+
+def test_zmat_to_xyz_legitimate_errors_still_name_the_field_location(tmp_path, capsys):
+    from eta_chemkit.core import ErrorPayload
+
+    doc = _valid_zmatrix(tmp_path, capsys)
+    doc["charge"] = "x"
+    path = _xyz(tmp_path, "bad.json", json.dumps(doc))
+    _, out, _ = _run_json(capsys, ["zmat", "convert", path, "--to-xyz"])
+    assert "charge" in ErrorPayload.model_validate_json(out).message
+
+
+@pytest.mark.parametrize("json_flag", [["--json"], []], ids=["json", "plain"])
+def test_a_control_character_in_a_file_name_is_escaped_in_the_message(tmp_path, capsys, json_flag):
+    name = str(tmp_path / "a\x1b[31mb\x07\x9bc.xyz")
+    code = _main()(["validate", name, *json_flag])
+    captured = capsys.readouterr()
+    assert code == 3
+    for stream in (captured.out, captured.err):
+        assert "\x1b" not in stream and "\x07" not in stream and "\x9b" not in stream
+    assert "\\x1b" in captured.out + captured.err
+
+
+def test_clean_escapes_c0_and_c1_and_keeps_printable_text():
+    clean = _io().clean
+    assert clean("a\x00\x1b\x07\x7f\x9b\x85z") == "a\\x00\\x1b\\x07\\x7f\\x9b\\x85z"
+    assert clean("plain text é 日本") == "plain text é 日本"
+    assert clean("tab\tnew\nline") == "tab\\x09new\\x0aline"
