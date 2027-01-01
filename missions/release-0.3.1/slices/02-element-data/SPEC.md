@@ -10,7 +10,7 @@ intent: "Add the pyykko2009 covalent-radius column (Eta-TSOpt's transcription, a
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: elements
 parent: core
 hacf_touches: [src/eta_chemkit/core/elements.py, src/eta_chemkit/core/data/element_data.csv, src/eta_chemkit/core/__init__.py, tests/test_core_elements.py, tests/oracles/__init__.py, tests/oracles/tsopt_radii.py, SOURCES.yml, lore_hypergraph.yml, lore/MAP.md, lore/CANON.md]
@@ -55,13 +55,13 @@ US2, US3
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Lore anchor refresh (item 9); own commit.
-- [ ] Write the radii oracle (item 1).
-- [ ] Write the failing tests (items 7, R6 amendments) and run them through the lane on the unchanged code; record which fail.
-- [ ] Add the Pyykkö and l.s. rows (items 2-3) and the source text (item 4).
-- [ ] Loader and `covalent_radius` (items 5-6).
-- [ ] Run the oracle, then the whole suite and the licence gate, through the lane.
-- [ ] `SOURCES.yml`, ledger, proof.
+- [x] Lore anchor refresh (item 9); own commit.
+- [x] Write the radii oracle (item 1).
+- [x] Write the failing tests (items 7, R6 amendments) and run them through the lane on the unchanged code; record which fail.
+- [x] Add the Pyykkö and l.s. rows (items 2-3) and the source text (item 4).
+- [x] Loader and `covalent_radius` (items 5-6).
+- [x] Run the oracle, then the whole suite and the licence gate, through the lane.
+- [x] `SOURCES.yml`, ledger, proof.
 
 ## 4. The Negative Space (Constraints)
 

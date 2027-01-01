@@ -12,11 +12,11 @@ entries:
     how: the installer's own output; the file is empty
   allow_overlap: true
 - path: src/eta_chemkit/core/data/element_data.csv
-  git_oid: 42b3e8a987dfa8f681263370f0f76762f077a717
+  git_oid: 78b5453afae8668ed07f59e908a1e92ea8a1ec6b
   verdict: own
   doi: 10.1039/b801115j
-  provenance: "facts, with citation: covalent radii typed from Table 2 of Cordero et al. 2008 (Dalton Trans. 2832-2838)"
+  provenance: "facts, with citation: covalent radii typed from Table 2 of Cordero et al. 2008 (Dalton Trans. 2832-2838, doi 10.1039/b801115j), including the low-spin Mn, Fe and Co rows; and Pyykko and Atsumi 2009 (Chem. Eur. J. 15, 186-197, doi 10.1002/chem.200800987) as transcribed in Eta-TSOpt src/eta_tsopt/coords/constants.py at 56a8b81 (MIT, TJ)"
   checked:
     by: build-execute@eta-chemkit-hacf
-    'on': '2026-12-30'
-    how: "TJ's rulings: OPEN-2 row qitem-20261229212849-3c05bbd1cf9d81ff, OPEN-3 row qitem-20261229214916-59b65040a9cb6ec7, F3 row qitem-20261229215559-120f8b53073c8179 (answer A relayed in row qitem-20261230075634-2f8c922633f59926)"
+    'on': '2027-01-01'
+    how: "TJ's rulings: OPEN-2 row qitem-20261229212849-3c05bbd1cf9d81ff, OPEN-3 row qitem-20261229214916-59b65040a9cb6ec7, F3 row qitem-20261229215559-120f8b53073c8179 (answer A relayed in row qitem-20261230075634-2f8c922633f59926); re-checked 2027-01-01 for release 0.3.1 slice 02: Pyykko column per OPEN-2 (row qitem-20261229212849-3c05bbd1cf9d81ff) and the plan of record (row qitem-20261230203757-bd219e83c5458d97), values copied from Eta-TSOpt 56a8b81 (MIT, TJ's own code, read by git show), DOI confirmed from Crossref header metadata only, low-spin rows read twice from Table 2 of the Cordero PDF"

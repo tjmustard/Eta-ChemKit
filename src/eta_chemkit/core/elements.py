@@ -73,7 +73,7 @@ def normalise_symbol(text: str) -> str:
     raise _invalid(f"unknown element: {text!r}")
 
 
-# --- Covalent radii (Cordero 2008), read lazily from the packaged CSV -------------------------
+# --- Covalent radii (Cordero 2008, Pyykko 2009), read lazily from the packaged CSV -----------
 
 ELEMENT_DATA_SOURCES: dict[str, str] = {
     "cordero2008": (
@@ -81,13 +81,32 @@ ELEMENT_DATA_SOURCES: dict[str, str] = {
         "Barragán, F.; Alvarez, S. 'Covalent radii revisited', Dalton Trans. 2008, 2832-2838. "
         "doi:10.1039/b801115j"
     ),
+    "pyykko2009": (
+        "Pyykkö P., Atsumi M., Chem. Eur. J. 2009, 15, 186-197, doi:10.1002/chem.200800987; "
+        "values as transcribed in Eta-TSOpt src/eta_tsopt/coords/constants.py at 56a8b81 (MIT)"
+    ),
 }  # fmt: skip
 
 _DATA_HEADER = "z,symbol,quantity,source,variant,is_default,value,unit,locator"
 _RADIUS_QUANTITY = "covalent_radius"
-_RADIUS_SOURCE = "cordero2008"
+_DEFAULT_SOURCE = "cordero2008"
 _RADIUS_RANGE = (0.2, 2.7)  # angstrom, inclusive
-_LAST_TYPED_Z = 96
+# The last Z each source must cover, Z 1 to that value with no gap (R10).
+_SOURCE_LAST_Z: dict[str, int] = {"cordero2008": 96, "pyykko2009": 118}
+
+
+class _RadiusTable:
+    """Parsed covalent radii: every row by ``(source, z, variant)`` and the default per ``(source, z)``."""
+
+    __slots__ = ("by_variant", "defaults")
+
+    def __init__(
+        self,
+        by_variant: dict[tuple[str, int, str], float],
+        defaults: dict[tuple[str, int], float],
+    ) -> None:
+        self.by_variant = by_variant
+        self.defaults = defaults
 
 
 def _bad_data(line: int, fault: str) -> ChemKitError:
@@ -99,13 +118,14 @@ def _bad_data(line: int, fault: str) -> ChemKitError:
     )
 
 
-def _parse_element_data(text: str) -> dict[int, float]:
-    """Validate the element-data CSV text and return ``{z: default covalent radius in angstrom}``."""
+def _parse_table(text: str) -> _RadiusTable:
+    """Validate the element-data CSV text, one source at a time, and return its rows."""
     lines = text.splitlines()
     if not lines or lines[0] != _DATA_HEADER:
         raise _bad_data(1, "header is not the expected one")
     seen: set[tuple[int, str, str, str]] = set()
-    defaults: dict[tuple[int, str, str], list[float]] = {}
+    by_variant: dict[tuple[str, int, str], float] = {}
+    defaults: dict[tuple[str, int], list[float]] = {}
     for number, fields in enumerate(csv.reader(lines[1:]), start=2):
         if len(fields) != 9:
             raise _bad_data(number, f"expected 9 fields, found {len(fields)}")
@@ -135,23 +155,37 @@ def _parse_element_data(text: str) -> dict[int, float]:
         if key in seen:
             raise _bad_data(number, f"duplicate row for {key!r}")
         seen.add(key)
-        defaults.setdefault((z, quantity, source), [])
+        if quantity != _RADIUS_QUANTITY:
+            continue
+        by_variant[(source, z, variant)] = value
+        defaults.setdefault((source, z), [])
         if flag == "true":
-            defaults[(z, quantity, source)].append(value)
-    for group, values in defaults.items():
+            defaults[(source, z)].append(value)
+    for (source, z), values in defaults.items():
         if len(values) != 1:
-            raise _bad_data(0, f"{group!r} has {len(values)} default rows, expected exactly 1")
-    radii: dict[int, float] = {}
-    for z in range(1, _LAST_TYPED_Z + 1):
-        found = defaults.get((z, _RADIUS_QUANTITY, _RADIUS_SOURCE))
-        if not found:
-            raise _bad_data(0, f"no default {_RADIUS_QUANTITY} row for z={z}")
-        radii[z] = found[0]
-    return radii
+            raise _bad_data(
+                0, f"source {source!r} z={z} has {len(values)} default rows, expected exactly 1"
+            )
+    for source in ELEMENT_DATA_SOURCES:
+        last = _SOURCE_LAST_Z.get(source)
+        if last is None:
+            raise _bad_data(0, f"source {source!r} is registered with no completeness range")
+        for z in range(1, last + 1):
+            if (source, z) not in defaults:
+                raise _bad_data(0, f"source {source!r} has no default {_RADIUS_QUANTITY} row for z={z}")
+    return _RadiusTable(by_variant, {k: v[0] for k, v in defaults.items()})
+
+
+def _parse_element_data(text: str) -> dict[int, float]:
+    """Validate the CSV text and return ``{z: default Cordero radius in angstrom}`` (Z 1-96)."""
+    table = _parse_table(text)
+    return {
+        z: table.defaults[(_DEFAULT_SOURCE, z)] for z in range(1, _SOURCE_LAST_Z[_DEFAULT_SOURCE] + 1)
+    }
 
 
 @functools.cache
-def _default_radii() -> dict[int, float]:
+def _default_radii() -> _RadiusTable:
     """Read, validate and cache the packaged covalent radii on first use."""
     try:
         text = (resources.files("eta_chemkit.core") / "data" / "element_data.csv").read_text(
@@ -159,23 +193,50 @@ def _default_radii() -> dict[int, float]:
         )
     except (OSError, UnicodeDecodeError, ModuleNotFoundError) as exc:
         raise _bad_data(0, f"file is absent or unreadable ({type(exc).__name__})") from None
-    return _parse_element_data(text)
+    return _parse_table(text)
 
 
-def covalent_radius(element: str | int) -> float:
-    """Cordero 2008 covalent radius in angstrom of a canonical symbol or atomic number.
+def _missing(message: str) -> ChemKitError:
+    return ChemKitError(error_code=ErrorCode.MISSING_ELEMENT_DATA, message=message)
 
-    Carbon is the sp3 value and Mn, Fe and Co the high-spin values (one row per element).
-    Z 97-118 raise ``MISSING_ELEMENT_DATA``; an unknown symbol or Z outside 1-118 raises
-    ``INVALID_ELEMENT``.
+
+def covalent_radius(
+    element: str | int, *, source: str = "cordero2008", variant: str | None = None
+) -> float:
+    """Covalent radius in angstrom of a canonical symbol or atomic number.
+
+    ``source`` is a registered id of ``ELEMENT_DATA_SOURCES``: ``"cordero2008"`` (Z 1-96, the
+    default; carbon is the sp3 value and Mn, Fe and Co the high-spin values) or ``"pyykko2009"``
+    (Z 1-118, Eta-TSOpt's transcription of Pyykkö and Atsumi 2009).
+
+    Lookup matrix: an unknown symbol or Z outside 1-118 raises ``INVALID_ELEMENT``. A ``source`` that
+    is not a registered id or not a ``str``, or a ``variant`` that is neither ``None`` nor a ``str``,
+    raises ``MISSING_ELEMENT_DATA``, as does a Z beyond the source's range. ``variant=None`` returns
+    the default row of the element in that source. A named variant returns that row, the default
+    row included (``covalent_radius("Fe", variant="h.s.")`` equals ``covalent_radius("Fe")``);
+    one with no row (``covalent_radius("Fe", source="pyykko2009", variant="l.s.")``) raises
+    ``MISSING_ELEMENT_DATA``. Cordero has ``l.s.`` rows for Mn, Fe and Co.
     """
     z = symbol_to_z(element) if isinstance(element, str) else _checked_z(element)
-    if z > _LAST_TYPED_Z:
-        raise ChemKitError(
-            error_code=ErrorCode.MISSING_ELEMENT_DATA,
-            message=f"no covalent radius is held for {SYMBOLS[z - 1]} (Z={z}); data covers Z 1-{_LAST_TYPED_Z}",
+    if not isinstance(source, str) or source not in ELEMENT_DATA_SOURCES:
+        raise _missing(
+            f"unknown element data source {source!r}; registered: {sorted(ELEMENT_DATA_SOURCES)}"
         )
-    return _default_radii()[z]
+    if variant is not None and not isinstance(variant, str):
+        raise _missing(f"variant must be None or a str, not {type(variant).__name__}")
+    last = _SOURCE_LAST_Z[source]
+    name = SYMBOLS[z - 1]
+    if z > last:
+        raise _missing(
+            f"no covalent radius is held for {name} (Z={z}) in {source}; data covers Z 1-{last}"
+        )
+    table = _default_radii()
+    if variant is None:
+        return table.defaults[(source, z)]
+    found = table.by_variant.get((source, z, variant)) if variant else None
+    if found is None:
+        raise _missing(f"no covalent radius is held for {name} in {source} with variant {variant!r}")
+    return found
 
 
 def _checked_z(z: object) -> int:

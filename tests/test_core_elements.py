@@ -16,6 +16,7 @@ from eta_chemkit.core import elements
 from eta_chemkit.core.elements import SYMBOLS, covalent_radius, normalise_symbol
 from eta_chemkit.core.errors import ChemKitError, ErrorCode
 from eta_chemkit.core.io_xyz import read_xyz
+from oracles.tsopt_radii import tsopt_radii_angstrom
 
 pytestmark = pytest.mark.filterwarnings("error")
 
@@ -68,16 +69,32 @@ def _rows() -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(_csv_text())))
 
 
-def test_csv_has_exact_header_and_96_rows_in_z_order():
+def _source_rows(source: str) -> list[dict[str, str]]:
+    return [r for r in _rows() if r["source"] == source]
+
+
+def test_csv_has_exact_header_and_the_two_source_groups_in_z_order():
     text = _csv_text()
     assert text.splitlines()[0] == HEADER
     assert text.endswith("\n") and "\r" not in text
     rows = _rows()
-    assert [int(r["z"]) for r in rows] == list(range(1, 97))
     assert all(r["symbol"] == SYMBOLS[int(r["z"]) - 1] for r in rows)
+    assert [r["source"] for r in rows] == ["cordero2008"] * 99 + ["pyykko2009"] * 118
+    cordero = _source_rows("cordero2008")
+    defaults = [int(r["z"]) for r in cordero if r["is_default"] == "true"]
+    assert defaults == list(range(1, 97))
+    assert [int(r["z"]) for r in cordero] == sorted(int(r["z"]) for r in cordero)
+    assert [r["symbol"] for r in cordero if r["variant"] == "l.s."] == ["Mn", "Fe", "Co"]
+    pyykko = _source_rows("pyykko2009")
+    assert [int(r["z"]) for r in pyykko] == list(range(1, 119))
+    assert all(r["is_default"] == "true" and r["variant"] == "" for r in pyykko)
 
 
-@pytest.mark.parametrize("row", _rows(), ids=lambda r: f"Z{r['z']}")
+@pytest.mark.parametrize(
+    "row",
+    [r for r in _rows() if r["source"] == "cordero2008" and r["is_default"] == "true"],
+    ids=lambda r: f"Z{r['z']}",
+)
 def test_covalent_radius_matches_its_csv_row(row):
     value = covalent_radius(int(row["z"]))
     assert isinstance(value, float)
@@ -89,8 +106,76 @@ def test_covalent_radius_matches_its_csv_row(row):
 
 
 def test_variant_labels_are_exactly_the_agreed_rows():
-    variants = {r["symbol"]: r["variant"] for r in _rows() if r["variant"]}
-    assert variants == {"C": "Csp3", "Mn": "h.s.", "Fe": "h.s.", "Co": "h.s."}
+    variants = {(int(r["z"]), r["source"], r["variant"]) for r in _rows() if r["variant"]}
+    assert variants == {
+        (6, "cordero2008", "Csp3"),
+        (25, "cordero2008", "h.s."),
+        (26, "cordero2008", "h.s."),
+        (27, "cordero2008", "h.s."),
+        (25, "cordero2008", "l.s."),
+        (26, "cordero2008", "l.s."),
+        (27, "cordero2008", "l.s."),
+    }
+
+
+def test_pyykko_values_equal_the_tsopt_oracle_for_all_118():
+    oracle = tsopt_radii_angstrom()
+    assert len(oracle) == 118
+    for z in range(1, 119):
+        value = covalent_radius(z, source="pyykko2009")
+        assert value == oracle[z - 1] and isinstance(value, float)
+        assert covalent_radius(SYMBOLS[z - 1], source="pyykko2009") == value
+        assert 0.2 <= value <= 2.7
+    assert {r["symbol"]: float(r["value"]) for r in _source_rows("pyykko2009")} == dict(
+        zip(SYMBOLS, oracle, strict=True)
+    )
+
+
+def test_cordero_low_spin_rows_and_unchanged_defaults():
+    assert covalent_radius("Mn", variant="l.s.") == 1.39
+    assert covalent_radius("Fe", variant="l.s.") == 1.32
+    assert covalent_radius(27, variant="l.s.") == 1.26
+    assert (covalent_radius("Mn"), covalent_radius("Fe"), covalent_radius("Co")) == (1.61, 1.52, 1.50)
+    assert covalent_radius("C") == 0.76 and covalent_radius("H") == 0.31
+    for symbol in ("Mn", "Fe", "Co"):
+        assert covalent_radius(symbol, variant="h.s.") == covalent_radius(symbol)
+    assert covalent_radius("C", variant="Csp3") == covalent_radius("C")
+
+
+def _code(exc_info) -> ErrorCode:
+    return exc_info.value.payload.error_code
+
+
+@pytest.mark.parametrize(
+    ("args", "kwargs", "code", "fragments"),
+    [
+        (("Xx",), {}, ErrorCode.INVALID_ELEMENT, ["Xx"]),
+        ((119,), {"source": "pyykko2009"}, ErrorCode.INVALID_ELEMENT, ["119"]),
+        (("C",), {"source": "nobody2000"}, ErrorCode.MISSING_ELEMENT_DATA, ["nobody2000", "cordero2008", "pyykko2009"]),
+        (("C",), {"source": 7}, ErrorCode.MISSING_ELEMENT_DATA, ["7", "pyykko2009"]),
+        (("C",), {"source": None}, ErrorCode.MISSING_ELEMENT_DATA, ["None"]),
+        (("C",), {"variant": 3}, ErrorCode.MISSING_ELEMENT_DATA, ["int"]),
+        (("Fe",), {"source": "pyykko2009", "variant": "l.s."}, ErrorCode.MISSING_ELEMENT_DATA, ["Fe", "pyykko2009", "l.s."]),
+        (("C",), {"variant": "l.s."}, ErrorCode.MISSING_ELEMENT_DATA, ["C", "cordero2008", "l.s."]),
+        (("H",), {"variant": ""}, ErrorCode.MISSING_ELEMENT_DATA, ["H", "cordero2008"]),
+        ((97,), {}, ErrorCode.MISSING_ELEMENT_DATA, ["Z=97", "cordero2008"]),
+        ((97,), {"variant": "l.s."}, ErrorCode.MISSING_ELEMENT_DATA, ["Z=97"]),
+        (("Og",), {"source": "cordero2008"}, ErrorCode.MISSING_ELEMENT_DATA, ["Og", "1-96"]),
+    ],
+)
+def test_lookup_matrix_errors(args, kwargs, code, fragments):
+    with pytest.raises(ChemKitError) as info:
+        covalent_radius(*args, **kwargs)
+    assert _code(info) == code
+    for fragment in fragments:
+        assert fragment in info.value.payload.message
+
+
+def test_lookup_matrix_successes_and_no_new_error_code():
+    assert covalent_radius(118, source="pyykko2009") == 1.57
+    assert covalent_radius("Fe", source="pyykko2009", variant=None) == 1.16
+    assert covalent_radius("Fe", source="cordero2008", variant="h.s.") == 1.52
+    assert len(ErrorCode) == 28
 
 
 @pytest.mark.parametrize("z", [97, 118])
@@ -168,6 +253,9 @@ MALFORMED = {
     "empty_locator": _mutated(0, 8, ""),
     "unknown_source": _mutated(0, 3, "nobody2000"),
     "missing_z": _text(_good_rows()[:-1]),
+    "cordero_gap": _text([r for r in _good_rows() if not (r[0] == "50" and r[3] == "cordero2008")]),
+    "pyykko_gap": _text([r for r in _good_rows() if not (r[0] == "7" and r[3] == "pyykko2009")]),
+    "pyykko_two_defaults": _text(_good_rows() + [_good_rows()[-1][:4] + ["alt"] + _good_rows()[-1][5:]]),
 }
 
 
@@ -183,6 +271,34 @@ def test_good_text_parses_and_names_the_line():
     with pytest.raises(ChemKitError) as info:
         elements._parse_element_data(MALFORMED["unit"])
     assert "line 2" in info.value.payload.message
+
+
+@pytest.mark.parametrize(
+    ("name", "fragments"),
+    [
+        ("missing_z", ["pyykko2009", "z=118"]),
+        ("cordero_gap", ["cordero2008", "z=50"]),
+        ("pyykko_gap", ["pyykko2009", "z=7"]),
+        ("two_defaults", ["cordero2008", "z=1", "2 default"]),
+        ("no_default", ["cordero2008", "z=1", "0 default"]),
+        ("pyykko_two_defaults", ["pyykko2009", "z=118", "2 default"]),
+        ("unknown_source", ["line 2", "nobody2000"]),
+        ("value_high", ["line 2", "2.71"]),
+    ],
+)
+def test_faults_name_their_line_or_source_and_z(name, fragments):
+    with pytest.raises(ChemKitError) as info:
+        elements._parse_element_data(MALFORMED[name])
+    for fragment in fragments:
+        assert fragment in info.value.payload.message
+
+
+def test_a_registered_source_without_a_range_is_invalid_element_data(monkeypatch):
+    monkeypatch.setitem(elements.ELEMENT_DATA_SOURCES, "extra2030", "an extra source")
+    with pytest.raises(ChemKitError) as info:
+        elements._parse_element_data(_text(_good_rows()))
+    assert _code(info) == ErrorCode.INVALID_ELEMENT_DATA
+    assert "extra2030" in info.value.payload.message
 
 
 def test_absent_resource_is_invalid_element_data(monkeypatch):
@@ -236,7 +352,8 @@ def test_wheel_carries_the_data_file(tmp_path):
         "import sys; sys.path.insert(0, sys.argv[1]);"
         "import eta_chemkit.core.elements as e;"
         "assert e.__file__.startswith(sys.argv[1]), e.__file__;"
-        "assert e.covalent_radius(6) == float(sys.argv[2])"
+        "assert e.covalent_radius(6) == float(sys.argv[2]);"
+        "assert e.covalent_radius(118, source='pyykko2009') == 1.57"
     )
-    carbon = next(r["value"] for r in _rows() if r["z"] == "6")
+    carbon = next(r["value"] for r in _rows() if r["z"] == "6" and r["source"] == "cordero2008")
     subprocess.run([sys.executable, "-I", "-c", code, str(wheels[0]), carbon], check=True)
