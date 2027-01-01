@@ -1109,35 +1109,37 @@ nodes:
     summary: reviewed; nothing patched
 - id: cli
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/cli/**
   - tests/test_cli.py
   description: >-
-    The eta-chem command line (0.7.0 shell; commands filled by slices 06-08). main.py
-    imports only the standard library, eta_chemkit.__version__ and cli._io at module
-    level: COMMANDS, a tuple of frozen dataclasses (Command path/summary/args/options;
-    Arg; Opt with flag, kind value|flag|append, type str|int|float|int_pair|int_quad,
-    default, literal choices, required, exclusive group names, engines) for validate,
-    diff, align, scan dihedral, zmat convert and run; build_parser() turns it into
+    The eta-chem command line (0.7.0). main.py imports only stdlib, eta_chemkit.__version__
+    and cli._io at module level: COMMANDS (frozen dataclasses Command/Arg/Opt) for
+    validate, diff, align, scan dihedral, zmat convert and run; build_parser() makes
     argparse (allow_abbrev off); _check_shape enforces exclusive groups and engine-only
-    options via parser.error. main(argv) returns 0/1 (command result), 2 (usage: stderr
-    only), 3 (ChemKitError: ErrorPayload JSON on stdout under --json, else [CODE]
-    message on stderr; MemoryError -> RUNTIME_ERROR), 4 (a pending write failed after
-    the result), 70 (unexpected exception, traceback), 130 (KeyboardInterrupt), 141
-    (BrokenPipe: stdout flushed, then pointed at devnull; help/version too). Commands
-    load lazily from cli._commands (six stubs raising NotImplementedError) and return
-    _io.CommandResult(model, exit_code, text, writes). _io (stdlib only): check_input
-    (valid UTF-8 path bytes, regular file, <= 64 MiB by stat), check_outputs (--out/--out-dir/--record/--force
-    rules, lstat, stale frame_*.xyz refused, trailing / on --out-dir stripped), write_new
-    (O_EXCL temp + os.link, no replace fallback), emit (UTF-8 bytes to sys.stdout.buffer),
-    stderr backslashreplace. cli/__init__ lazily exports AlignOutput, ScanOutput,
-    ZMatrixOutput from cli.models (not yet written); __main__ runs main. ChemKitError
-    comes from eta_chemkit.core only when a fault is raised.
+    options. main(argv) returns 0/1 (result), 2 (usage), 3 (ChemKitError: ErrorPayload
+    JSON on stdout under --json, else [CODE] message on stderr; messages pass through
+    _io.clean, which escapes C0, DEL and C1 as \xNN; MemoryError -> RUNTIME_ERROR),
+    4 (write failed after result), 70 (unexpected exception), 130 (SIGINT), 141 (BrokenPipe).
+    Commands load lazily from cli._commands, call _io.check_input first, import chemistry
+    inside the function and return _io.CommandResult(model, exit_code, text, writes).
+    validate: preflight(read_xyz(path), profile default organic, active_bonds) ->
+    ValidationReport, exit 0 passed / 1 not. diff: diff_topology -> TopologyDiffResult,
+    exit 1 iff CHEMICALLY_CHANGED. zmat convert: --to-zmat (default) -> ZMatrixOutput
+    of xyz_to_zmatrix plus charge and multiplicity; --to-xyz reads a ZMatrixOutput
+    JSON file -> zmatrix_to_xyz as ChemicalAsset (--json) or write_xyz text; bad JSON,
+    non-UTF-8 or non-ZMatrixOutput input is INVALID_ZMATRIX from the first error's
+    location (ints and known field names only) and type, clipped to 200 chars, never
+    echoing input; row-parse ChemKitErrors become a fixed INVALID_ZMATRIX message.
+    align, scan dihedral, run: stubs (slices 07, 08). _io (stdlib): check_input, check_outputs,
+    write_new, emit, clean. cli.models: AlignOutput, ScanOutput, ZMatrixOutput (FrozenModels
+    from existing API models), lazy via cli/__init__ _LAZY.
   inputs:
   - data_type: command-line argv (eta-chem, python -m eta_chemkit.cli, main(argv))
     external: command_line
-  - data_type: input and output file paths checked by _io (stat, lstat, access)
+  - data_type: XYZ and ZMatrixOutput JSON input files, checked by _io (stat, lstat,
+      access) before reading
     external: filesystem
   outputs:
   - data_type: one JSON document (model or ErrorPayload) or text, UTF-8 bytes on stdout
@@ -1151,13 +1153,14 @@ nodes:
   edges:
     depends_on:
     - core
+    - geom
+    - validators
     implements: []
     member_of:
     - eta_chemkit
   provenance:
     last_slice: OPR.0.7.0.6
   review:
-    reviewed_at: '2027-01-01T11:07:01+00:00'
-    reviewed_by: audit:OPR.0.7.0.5
-    summary: patched description, inputs, outputs, files, edges.depends_on, edges.implements,
-      edges.member_of
+    reviewed_at: '2027-01-01T11:23:39+00:00'
+    reviewed_by: audit:OPR.0.7.0.6
+    summary: patched description, inputs, edges.depends_on, edges.implements, edges.member_of
