@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: red 3 failed 20 errors then 24 passed; lane parts 1-4 and gate rc0; --check and tests rc0 on locked, floor, 3.13, 3.14
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
