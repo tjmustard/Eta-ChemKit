@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -30,22 +30,23 @@ nodes:
     and 2 runners names, plus a "core" entry returning the eta_chemkit.core submodule.
     __getattr__ caches each resolved object in globals() and raises AttributeError
     otherwise; __dir__ is sorted(__all__); an if TYPE_CHECKING: block imports every
-    lazy name for type checkers only. import eta_chemkit loads no numpy, pydantic,
-    core, validators, geom, logging or runners. pyproject.toml builds with hatchling,
-    reads the version from __init__.py, needs Python >=3.12, runtime deps pydantic>=2.6
-    and numpy>=2.4.1, empty extras cli, oin, rdkit, dev group pytest, and holds [tool.eta-chemkit.licence-gate]:
-    allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0), deny (ase), licence
-    maps, admissions (typing-extensions PSF-2.0; numpy 0BSD/Zlib/CC0-1.0), a lock-only
-    entry (colorama 0.4.6 BSD-3-Clause) and a build-time-only entry (pathspec 1.1.1
-    MPL-2.0). uv.lock pins 13 packages. tools/licence_gate.py (adapted from Eta-RxnCat)
-    judges each installed dist except eta-chemkit and pip by License-Expression, then
-    exact License classifiers, then an exact SPDX License field; denied, unnamed or
-    duplicate dists fail; every uv.lock package must be installed at its locked version
-    or match a non-stale passing lock-only entry; build-time packages fail if in uv.lock,
-    the env, any requirement or a --wheel Requires-Dist. Exit 0 pass, 1 fail, 2 config/usage.
-    LICENSE is MIT; .gitignore excludes .venv, dist, __pycache__, HACF state paths
-    and tests/candidate_outputs/OPR.0.3.0.*/. tools/rdkit_check/requirements.txt:
-    hashed pins for a scratch RDKit env, never the project env.
+    lazy name for type checkers only. import eta_chemkit loads no numpy, pydantic
+    or subpackage. pyproject.toml builds with hatchling, reads the version from __init__.py,
+    needs Python >=3.12, runtime deps pydantic>=2.6 and numpy>=2.4.1, console script
+    eta-chem (cli.main:main), empty extras cli, oin, rdkit, dev group pytest, and
+    holds [tool.eta-chemkit.licence-gate]: allowed SPDX ids (MIT, BSD-2-Clause, BSD-3-Clause,
+    Apache-2.0), deny (ase), licence maps, admissions (typing-extensions PSF-2.0;
+    numpy 0BSD/Zlib/CC0-1.0), a lock-only entry (colorama 0.4.6 BSD-3-Clause) and
+    a build-time-only entry (pathspec 1.1.1 MPL-2.0). uv.lock pins 13 packages. tools/licence_gate.py
+    (adapted from Eta-RxnCat) judges each installed dist except eta-chemkit and pip
+    by License-Expression, then exact License classifiers, then an exact SPDX License
+    field; denied, unnamed or duplicate dists fail; every uv.lock package must be
+    installed at its locked version or match a non-stale passing lock-only entry;
+    build-time packages fail if in uv.lock, the env, any requirement or a --wheel
+    Requires-Dist. Exit 0 pass, 1 fail, 2 config/usage. LICENSE is MIT; .gitignore
+    excludes .venv, dist, __pycache__, HACF state paths and tests/candidate_outputs/OPR.0.3.0.*/.
+    tools/rdkit_check/requirements.txt: hashed pins for a scratch RDKit env, never
+    the project env.
   inputs:
   - data_type: installed distribution metadata (*.dist-info METADATA via importlib.metadata
       or --path)
@@ -74,9 +75,9 @@ nodes:
   provenance:
     last_slice: OPR.0.7.0.5
   review:
-    reviewed_at: '2027-01-01T10:43:47+00:00'
-    reviewed_by: audit:OPR.0.7.0.4
-    summary: patched description, outputs
+    reviewed_at: '2027-01-01T11:07:01+00:00'
+    reviewed_by: audit:OPR.0.7.0.5
+    summary: patched description
 - id: core
   dimension: Module
   status: clean
@@ -1108,22 +1109,55 @@ nodes:
     summary: reviewed; nothing patched
 - id: cli
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/cli/**
   - tests/test_cli.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    The eta-chem command line (0.7.0 shell; commands filled by slices 06-08). main.py
+    imports only the standard library, eta_chemkit.__version__ and cli._io at module
+    level: COMMANDS, a tuple of frozen dataclasses (Command path/summary/args/options;
+    Arg; Opt with flag, kind value|flag|append, type str|int|float|int_pair|int_quad,
+    default, literal choices, required, exclusive group names, engines) for validate,
+    diff, align, scan dihedral, zmat convert and run; build_parser() turns it into
+    argparse (allow_abbrev off); _check_shape enforces exclusive groups and engine-only
+    options via parser.error. main(argv) returns 0/1 (command result), 2 (usage: stderr
+    only), 3 (ChemKitError: ErrorPayload JSON on stdout under --json, else [CODE]
+    message on stderr; MemoryError -> RUNTIME_ERROR), 4 (a pending write failed after
+    the result), 70 (unexpected exception, traceback), 130 (KeyboardInterrupt), 141
+    (BrokenPipe: stdout flushed, then pointed at devnull; help/version too). Commands
+    load lazily from cli._commands (six stubs raising NotImplementedError) and return
+    _io.CommandResult(model, exit_code, text, writes). _io (stdlib only): check_input
+    (valid UTF-8 path bytes, regular file, <= 64 MiB by stat), check_outputs (--out/--out-dir/--record/--force
+    rules, lstat, stale frame_*.xyz refused, trailing / on --out-dir stripped), write_new
+    (O_EXCL temp + os.link, no replace fallback), emit (UTF-8 bytes to sys.stdout.buffer),
+    stderr backslashreplace. cli/__init__ lazily exports AlignOutput, ScanOutput,
+    ZMatrixOutput from cli.models (not yet written); __main__ runs main. ChemKitError
+    comes from eta_chemkit.core only when a fault is raised.
+  inputs:
+  - data_type: command-line argv (eta-chem, python -m eta_chemkit.cli, main(argv))
+    external: command_line
+  - data_type: input and output file paths checked by _io (stat, lstat, access)
+    external: filesystem
+  outputs:
+  - data_type: one JSON document (model or ErrorPayload) or text, UTF-8 bytes on stdout
+    external: stdout
+  - data_type: usage, [CODE] message lines and tracebacks on stderr
+    external: stderr
+  - data_type: process exit status per mission section 5.3 (0,1,2,3,4,70,130,141)
+    external: exit_status
+  - data_type: XYZ files created exclusively by write_new
+    external: filesystem
   edges:
     depends_on:
     - core
-    - geom
-    - validators
-    - runners
-    - logging
     implements: []
     member_of:
     - eta_chemkit
   provenance:
     last_slice: OPR.0.7.0.5
+  review:
+    reviewed_at: '2027-01-01T11:07:01+00:00'
+    reviewed_by: audit:OPR.0.7.0.5
+    summary: patched description, inputs, outputs, files, edges.depends_on, edges.implements,
+      edges.member_of

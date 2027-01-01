@@ -6,9 +6,9 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: executed
-- status: active
-- last event: 2027-01-01T11:03:29+00:00 executed
+- hacf_status: audited
+- status: done
+- last event: 2027-01-01T11:07:29+00:00 audited
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -19,3 +19,4 @@
 - 2027-01-01T11:00:33+00:00 audit_failed
 - 2027-01-01T11:01:50+00:00 executing - escape_tracking: v1; fix round 2; Start 5290be88ee565934c45de415c0d4d6a4fc99ddc0; prior commit dcabb0c
 - 2027-01-01T11:03:29+00:00 executed
+- 2027-01-01T11:07:29+00:00 audited

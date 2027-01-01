@@ -2,7 +2,7 @@
 id: OPR.0.7.0.5
 slice: 05-cli-shell
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Create eta_chemkit.cli with an argparse front end built from a framewor
 depends_on: [OPR.0.7.0.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py, pyproject.toml, uv.lock, missions/release-0.7.0/NOTES.md]
