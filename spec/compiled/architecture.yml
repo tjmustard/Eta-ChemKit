@@ -77,7 +77,7 @@ nodes:
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -129,38 +129,44 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
-    summary: patched description
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
+    summary: reviewed; nothing patched
 - id: asset
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/asset.py
   - tests/test_formal_charges.py
   description: >-
     Bond and ChemicalAsset, the immutable structure every later module consumes (slice
-    OPR.0.1.0.3). Bond is a FrozenModel (i, j, order=1.0) whose before-validator requires
-    integer i < j, i >= 0 (bool rejected) and a finite positive real order, else ChemKitError
-    INVALID_BOND. ChemicalAsset is a FrozenModel with symbols, atomic_numbers, coords
-    ((n, 3) Python-float triples), charge=0, multiplicity=1, bonds (tuple of Bond
-    sorted by (i, j)), atom_map_ids (optional) and provenance (FrozenMap[str, str]).
-    One model_validator(mode=before) checks the raw input in the mission section 5.4
-    order and normalises it: step 0 (unknown keys, non-mapping input, a non-sequence
-    symbols/atomic_numbers/bonds/atom_map_ids including a 0-d numpy array, a non-numeric
-    coordinate, non-str provenance) raises a Pydantic ValidationError; every later
-    fault raises ChemKitError unwrapped with its code (EMPTY_ASSET, LENGTH_MISMATCH,
+    OPR.0.1.0.3; formal_charges slice OPR.0.6.0.2). Bond is a FrozenModel (i, j, order=1.0)
+    whose before-validator requires integer i < j, i >= 0 (bool rejected) and a finite
+    positive real order, else ChemKitError INVALID_BOND. ChemicalAsset is a FrozenModel
+    with symbols, atomic_numbers, coords ((n, 3) Python-float triples), charge=0,
+    multiplicity=1, bonds (tuple of Bond sorted by (i, j)), atom_map_ids (optional),
+    formal_charges (optional tuple[int, ...], one per atom) and provenance (FrozenMap[str,
+    str]). One model_validator(mode=before) checks the raw input in the mission section
+    5.4 order and normalises it: step 0 (unknown keys, non-mapping input, a non-sequence
+    symbols/atomic_numbers/bonds/atom_map_ids/formal_charges including a 0-d numpy
+    array, a non-int or bool formal charge, a non-numeric coordinate, non-str provenance)
+    raises a Pydantic ValidationError; every later fault raises ChemKitError unwrapped
+    with its code (EMPTY_ASSET, LENGTH_MISMATCH (formal_charges length included),
     INVALID_ELEMENT, SYMBOL_NUMBER_MISMATCH, NON_FINITE_COORDINATE, INVALID_CHARGE,
-    INVALID_MULTIPLICITY, INVALID_BOND, INVALID_ATOM_MAP). numpy arrays and scalars
-    are converted to Python floats and ints; bonds may be tuples, lists, mappings
-    or Bond values. Methods: n_atoms, coords_array() (a fresh read-only float64 (n,
-    3) array) and the from_symbols(symbols, coords, **kw) constructor that fills atomic_numbers.
-    Imports FrozenMap/FrozenModel, ChemKitError/ErrorCode and the element lookups
-    from the core node files frozen.py, errors.py and elements.py.
+    INVALID_MULTIPLICITY, INVALID_BOND, INVALID_ATOM_MAP, then step 10 INVALID_CHARGE
+    when formal_charges do not sum to charge). numpy arrays and scalars become Python
+    floats and ints; bonds may be tuples, lists, mappings or Bond values. A wrap-mode
+    model_serializer drops formal_charges from every dump only when it is None, so
+    a v0.5.0 asset's JSON is unchanged; None and all zeros are distinct. Methods:
+    n_atoms, coords_array() (a fresh read-only float64 (n, 3) array) and from_symbols(symbols,
+    coords, **kw), which fills atomic_numbers. Imports FrozenMap/FrozenModel, ChemKitError/ErrorCode
+    and the element lookups from the core node files frozen.py, errors.py and elements.py.
+    Tests: tests/test_formal_charges.py (OPR.0.6.0.2: validation order, serialisation
+    and v0.5.0 bytes, permutation and ck-record/2 cases).
   inputs:
   - data_type: 'Raw structure fields from callers: symbols, atomic numbers, coordinates
-      as sequences or numpy arrays, charge, multiplicity, bonds, atom map ids and
-      provenance, or a JSON document'
+      as sequences or numpy arrays, charge, multiplicity, bonds, atom map ids, formal
+      charges and provenance, or a JSON document'
     external: python_caller
   outputs:
   - data_type: Validated immutable Bond and ChemicalAsset values, or ChemKitError
@@ -175,12 +181,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
+    summary: patched description, inputs
 - id: permutations
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -197,10 +203,11 @@ nodes:
     or out-of-range index, or a non-sequence focus (str, bytes, set, 0-d array) raises
     INVALID_PERMUTATION. apply(asset) puts original atom work_to_orig[w] at work index
     w, remaps bonds through orig_to_work, re-orients them to i < j and re-sorts them,
-    permutes atom_map_ids and keeps charge, multiplicity and provenance; invert does
-    the same with the maps swapped. Both rebuild the result through ChemicalAsset's
-    validator; a non-ChemicalAsset or an atom-count mismatch raises INVALID_PERMUTATION.
-    invert(apply(a)) == a bitwise. No JSON form (D-8, D-6 0-based).
+    permutes atom_map_ids and formal_charges (slice OPR.0.6.0.2; None stays None)
+    and keeps charge, multiplicity and provenance; invert does the same with the maps
+    swapped. Both rebuild the result through ChemicalAsset's validator; a non-ChemicalAsset
+    or an atom-count mismatch raises INVALID_PERMUTATION. invert(apply(a)) == a bitwise.
+    No JSON form (D-8, D-6 0-based).
   inputs:
   - data_type: Index maps or a front-focus atom list from callers, and the ChemicalAsset
       to reorder
@@ -220,12 +227,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
+    summary: patched description
 - id: io_xyz
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -251,8 +258,8 @@ nodes:
     negative zero dropped, \n endings, trailing newline; a non-asset, bad decimals
     or a title with a non-printable character or surrounding whitespace raises XYZ_WRITE_ERROR.
     With path it writes UTF-8 atomically (O_EXCL temp file in the same folder, os.replace;
-    OSError -> IO_ERROR) and always returns the text. XYZ drops bonds, atom_map_ids
-    and all provenance but title; JSON is lossless.
+    OSError -> IO_ERROR) and always returns the text. XYZ drops bonds, atom_map_ids,
+    formal_charges and all provenance but title; JSON is lossless.
   inputs:
   - data_type: XYZ text passed as a str containing a newline
     external: xyz_text
@@ -280,9 +287,9 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
+    summary: patched description
 - id: frozen
   dimension: Atomic
   status: clean
@@ -434,7 +441,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -488,12 +495,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
 - id: transforms
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
     ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
@@ -540,12 +547,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
 - id: alignment
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/alignment.py (OPR.0.2.0.3): kabsch_align(mobile, reference,
     mobile_indices=None, ref_indices=None) -> (ChemicalAsset, AlignmentResult). Pairs
@@ -589,14 +596,14 @@ nodes:
   files:
   - src/eta_chemkit/geom/alignment.py
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.6.0.2
 - id: mapping
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/mapping.py: map_conserved_core(source, target, core_indices_source,
     core_indices_target) -> MappingResult (validation: as_asset, index rule, LENGTH_MISMATCH,
@@ -660,14 +667,14 @@ nodes:
   - tests/oracles/rxncat_perceive_bonds.py
   - tests/rdkit_check/test_rdkit_equivalence.py
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.6.0.2
 - id: zmatrix
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -717,12 +724,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -774,12 +781,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -827,12 +834,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -907,38 +914,40 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
   description: >-
     Calculation records and their strict JSONL log (OPR.0.5.0.1; mission release-0.5.0
-    R1, R13, 5.5). The package is eta_chemkit.logging, not the stdlib logging: absolute
-    imports only, never imports runners; importing it loads validators and geom. src/eta_chemkit/logging/__init__.py
-    re-exports __all__ = [CalculationRecord, STATUSES, append_jsonl, read_jsonl].
-    src/eta_chemkit/logging/records.py: STATUSES, the seven statuses (CONVERGED, SCF_FAILED,
-    MAX_STEPS, TIMEOUT, MISSING_OPTIONAL_BACKEND, RUNTIME_ERROR, PREFLIGHT_FAILED);
-    RECORD_SCHEMA ck-record/1; _RUNNER_OUTCOME_CODES (the seven runner-outcome codes)
-    and _ALLOWED_ERROR_CODES (R1 status-to-codes table on ERROR payloads; PREFLIGHT_FAILED
-    takes any registered code except the seven). CalculationRecord, a FrozenModel
-    with mission 5.5 fields and their per-field rules; its model validator raises
-    ValueError for R1 violations, CONVERGED without energy_hartree or with an ERROR,
-    a non-CONVERGED status without an ERROR, opt+CONVERGED without output_asset, output_asset
-    outside opt or with other symbols/order, topology_diff without output_asset, n_imag_freqs
-    outside hess, errors not ordered ERROR, WARNING, INFO. append_jsonl(record, path):
-    CalculationRecord only (else ChemKitError INVALID_RECORD), O_WRONLY|O_APPEND|O_CREAT
-    0o644, fcntl.flock LOCK_EX, one os.write of the UTF-8 line looping on short writes,
-    no fsync; OSError -> IO_ERROR naming the basename only. read_jsonl(path): strict,
-    tuple in file order, () for an empty file; malformed JSON, non-UTF-8, non-object,
-    unknown record_schema, validation failure, empty line or a torn final line ->
-    INVALID_RECORD naming the 1-based line (torn adds suggested_fix); OSError -> IO_ERROR.
-    Tests: tests/test_records.py (71 tests: R1 sweep, invariants, round trips, two-process
-    append, D-1 module identity, AST import rule).
+    R1, R13, 5.5; ck-record/2 slice OPR.0.6.0.2). Package eta_chemkit.logging, not
+    the stdlib logging: absolute imports only, never imports runners; importing it
+    loads validators and geom. logging/__init__.py: __all__ = [CalculationRecord,
+    STATUSES, append_jsonl, read_jsonl]. logging/records.py: STATUSES (CONVERGED,
+    SCF_FAILED, MAX_STEPS, TIMEOUT, MISSING_OPTIONAL_BACKEND, RUNTIME_ERROR, PREFLIGHT_FAILED);
+    RECORD_SCHEMA ck-record/1 (default), RECORD_SCHEMAS (ck-record/1, ck-record/2);
+    _RUNNER_OUTCOME_CODES and _ALLOWED_ERROR_CODES (R1 status-to-codes table; PREFLIGHT_FAILED
+    takes any registered code but the seven runner-outcome codes). CalculationRecord:
+    FrozenModel with mission 5.5 fields, record_schema Literal[ck-record/1, ck-record/2].
+    Its after-validator derives the schema (ck-record/2 iff input_asset or output_asset
+    has formal_charges not None, zeros included): left out, record_schema takes it;
+    stated and different, ValueError. It then raises ValueError for R1 violations,
+    CONVERGED without energy_hartree or with an ERROR, non-CONVERGED without an ERROR,
+    opt+CONVERGED without output_asset, output_asset outside opt or with other symbols/order,
+    topology_diff without output_asset, n_imag_freqs outside hess, errors not ordered
+    ERROR, WARNING, INFO. append_jsonl(record, path): CalculationRecord only (else
+    INVALID_RECORD), O_WRONLY|O_APPEND|O_CREAT 0o644, flock LOCK_EX, one os.write
+    looping on short writes, no fsync; OSError -> IO_ERROR naming the basename. read_jsonl(path):
+    strict, tuple in file order, () for an empty file; accepts both schemas, refuses
+    any other before validation; malformed JSON, non-UTF-8, non-object, unknown schema,
+    validation failure (message names the line's schema), empty or torn final line
+    -> INVALID_RECORD naming the 1-based line; OSError -> IO_ERROR. Tests: tests/test_records.py
+    (71 tests); ck-record/2 cases in tests/test_formal_charges.py (node asset).
   inputs:
   - data_type: ChemicalAsset, ErrorCode/ERROR_CODES/ErrorPayload/ChemKitError and
       FrozenModel/FrozenMap from core
@@ -950,7 +959,7 @@ nodes:
     external: python_caller
   outputs:
   - data_type: CalculationRecord, STATUSES, append_jsonl and read_jsonl; JSONL files
-      of ck-record/1 lines
+      of ck-record/1 and ck-record/2 lines
     external: eta_chemkit_logging_api
   edges:
     depends_on:
@@ -962,12 +971,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
+    summary: patched description, outputs
 - id: runners
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1034,12 +1043,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/adapters/__init__.py
   - src/eta_chemkit/adapters/_backend.py
@@ -1087,6 +1096,6 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.2
   review:
-    reviewed_at: '2027-01-01T08:31:52+00:00'
-    reviewed_by: audit:OPR.0.6.0.1
-    summary: patched description, inputs, outputs
+    reviewed_at: '2027-01-01T08:46:36+00:00'
+    reviewed_by: audit:OPR.0.6.0.2
+    summary: reviewed; nothing patched

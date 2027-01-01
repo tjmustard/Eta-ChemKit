@@ -2,7 +2,7 @@
 id: OPR.0.6.0.2
 slice: 02-formal-charges
 mission: release-0.6.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Add the optional ChemicalAsset.formal_charges (validated per R7, omitte
 depends_on: [OPR.0.6.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: asset
 parent: core
 hacf_touches: [src/eta_chemkit/core/asset.py, src/eta_chemkit/core/permutations.py, src/eta_chemkit/logging/records.py, src/eta_chemkit/runners/contract.py, tests/test_formal_charges.py]
