@@ -6,9 +6,9 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: executed
-- status: active
-- last event: 2027-01-01T12:47:47+00:00 executed
+- hacf_status: audited
+- status: done
+- last event: 2027-01-01T12:53:31+00:00 audited
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -20,3 +20,4 @@
 - 2027-01-01T10:29:12+00:00 blocked - STOP again: no ruff release with SBOM holds exactly TJ's 23 (0.15.13-0.17.8 have 24-25; 0.15.12 and older ship no SBOM); nothing pinned
 - 2027-01-01T12:45:01+00:00 executing - Resumed under Q-R = A (0.17.8, 25 crates). Start 9a22471.
 - 2027-01-01T12:47:47+00:00 executed - ruff==0.17.8 pinned in dev group; 17 wheels each 25 admitted crates; config added; baseline recorded; lane parts 1-4 green.
+- 2027-01-01T12:53:31+00:00 audited

@@ -2,7 +2,7 @@
 id: OPR.0.7.0.1
 slice: 01-ruff-pin
 mission: release-0.7.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Pin ruff in the dev dependency group with its hashes in uv.lock, record
 depends_on: [OPR.0.7.0.9]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: eta_chemkit
 parent: null
 hacf_touches: [pyproject.toml, uv.lock]
