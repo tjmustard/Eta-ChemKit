@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: new tests red 148/149 then 149/149; part 3 + test_cli 22.77 s so test_cli joins part 3; parts 1-3, lazy and gate exit 0
+- proof/02-guard.md - guard CLEAR: red 11/161 then 161/161; help/version closed pipe 141; out-dir D/ accepted; cli node files exact; parts 1-3 and gate exit 0
 
 ## Residue / caveats
 

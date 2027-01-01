@@ -1110,9 +1110,8 @@ nodes:
   dimension: Module
   status: dirty
   files:
-  - tests/test_cli.py
-  - missions/release-0.7.0/NOTES.md
   - src/eta_chemkit/cli/**
+  - tests/test_cli.py
   description: ''
   inputs: []
   outputs: []

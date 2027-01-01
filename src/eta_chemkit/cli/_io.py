@@ -128,6 +128,7 @@ def check_outputs(
             if stat.S_ISDIR(info.st_mode):
                 raise _io_error(f"{name} is a directory")
     if out_dir is not None:
+        out_dir = out_dir.rstrip("/") or out_dir  # `D/` and `D//` name `D`; a lone `/` stays
         name = shown(_checked(out_dir))
         if _lstat(out_dir) is None:
             _check_parent(out_dir)

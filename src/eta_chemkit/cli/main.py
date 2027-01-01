@@ -410,6 +410,17 @@ def _dispatch(spec: Command, ns: argparse.Namespace) -> int:
         return EXIT_BUG
 
 
+def _flushed(status: int) -> int:
+    """Flush what argparse wrote through ``sys.stdout`` (help, version) while a closed pipe can still
+    be reported: left to interpreter shutdown it would exit 120 (R3 (7))."""
+    try:
+        sys.stdout.flush()
+    except BrokenPipeError:
+        _io.silence_stdout()
+        return EXIT_PIPE
+    return status
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run one ``eta-chem`` command and return its exit status (never raises ``SystemExit``)."""
     _io.setup_streams()
@@ -420,8 +431,8 @@ def main(argv: list[str] | None = None) -> int:
             spec = next(c for c in COMMANDS if c.path == ns._path)
             _check_shape(spec, leaves[spec.path], ns)
         except SystemExit as exc:
-            return _exit_status(exc.code)
-        return _dispatch(spec, ns)
+            return _flushed(_exit_status(exc.code))
+        return _flushed(_dispatch(spec, ns))
     except BrokenPipeError:
         _io.silence_stdout()
         return EXIT_PIPE

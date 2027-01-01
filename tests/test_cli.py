@@ -594,6 +594,26 @@ def test_a_closed_stdout_pipe_is_exit_141_without_a_traceback():
     assert done.stderr == b""
 
 
+@pytest.mark.parametrize("entry", ["main", "runpy", "console"])
+@pytest.mark.parametrize("argv", [["--help"], ["--version"], ["run", "--help"]], ids=" ".join)
+def test_help_and_version_into_a_closed_pipe_are_exit_141_without_a_traceback(
+    tmp_path, entry, argv
+):
+    read_end, write_end = os.pipe()
+    os.close(read_end)  # the reader has gone before the first byte is written
+    try:
+        done = subprocess.run(
+            [sys.executable, "-I", "-c", CHILD, entry, str(tmp_path / "m.txt"), *argv],
+            stdout=write_end,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+    finally:
+        os.close(write_end)
+    assert done.returncode == 141
+    assert done.stderr == b""
+
+
 # --------------------------------------------------------------------------------------
 # R3: _io.check_input, rows (2), (3), (4)
 # --------------------------------------------------------------------------------------
@@ -931,3 +951,17 @@ def test_cli_package_exports_the_three_output_models_lazily():
     with pytest.raises(AttributeError):
         cli.no_such_name
 
+
+
+@pytest.mark.parametrize("suffix", ["/", "//"])
+def test_out_dir_with_trailing_separators_is_accepted_when_absent(tmp_path, suffix):
+    _io().check_outputs(out_dir=str(tmp_path / "later") + suffix)
+    assert os.listdir(tmp_path) == []
+    (tmp_path / "there").mkdir()
+    _io().check_outputs(out_dir=str(tmp_path / "there") + suffix)
+
+
+def test_out_dir_trailing_separator_on_a_file_or_missing_parent_is_still_refused(tmp_path):
+    (tmp_path / "plain").write_text("x")
+    assert _refused(out_dir=str(tmp_path / "plain") + "/") == "IO_ERROR"
+    assert _refused(out_dir=str(tmp_path / "nope" / "deeper") + "/") == "IO_ERROR"
