@@ -8,7 +8,7 @@
 <!-- BEGIN HACF GENERATED: current-state -->
 - hacf_status: executed
 - status: active
-- last event: 2027-01-01T07:34:09+00:00 executed
+- last event: 2027-01-01T07:42:30+00:00 executed
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -18,3 +18,6 @@
 - 2027-01-01T07:28:18+00:00 blocked - OPR.0.5.0.4 halted at mini-requirement 1: geomeTRIC's LICENSE is a BSD-3-Clause variant with an added non-AI-training clause (not on the safe list); docs gaps for opt/hess; escalated to lead
 - 2027-01-01T07:34:09+00:00 executing - escape_tracking: v1 resumed after lead ruling; pyscf energy+gradient only
 - 2027-01-01T07:34:09+00:00 executed
+- 2027-01-01T07:39:54+00:00 audit_failed
+- 2027-01-01T07:42:30+00:00 executing - escape_tracking: v1 iteration 2, gradient withheld
+- 2027-01-01T07:42:30+00:00 executed

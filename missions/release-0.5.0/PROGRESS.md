@@ -16,7 +16,7 @@
 | OPR.0.5.0.1 | 01-records | audited |  | 2027-01-01T06:40:08+00:00 audited |
 | OPR.0.5.0.2 | 02-contract | audited | OPR.0.5.0.1 | 2027-01-01T07:06:49+00:00 audited |
 | OPR.0.5.0.3 | 03-xtb | audited | OPR.0.5.0.2 | 2027-01-01T07:26:06+00:00 audited |
-| OPR.0.5.0.4 | 04-pyscf | executed | OPR.0.5.0.2 | 2027-01-01T07:34:09+00:00 executed |
+| OPR.0.5.0.4 | 04-pyscf | executed | OPR.0.5.0.2 | 2027-01-01T07:42:30+00:00 executed |
 | OPR.0.5.0.5 | 05-mace-uma | compiled | OPR.0.5.0.4 | 2027-01-01T06:28:13+00:00 compiled |
 | OPR.0.5.0.6 | 06-release | compiled | OPR.0.5.0.1, OPR.0.5.0.2, OPR.0.5.0.3, OPR.0.5.0.4 | 2027-01-01T06:28:13+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->

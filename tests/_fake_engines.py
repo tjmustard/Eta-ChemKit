@@ -210,8 +210,6 @@ def pyscf_result(
 ) -> dict[str, Any]:
     """A canned ``result.json`` for a converged run."""
     base: dict[str, Any] = {"scf_converged": True, "energy_hartree": -76.0}
-    if task == "gradient":
-        base["gradient"] = [[0.0, 0.0, 0.01 * (i + 1)] for i in range(asset.n_atoms)]
     base.update(over)
     return {k: v for k, v in base.items() if v is not None}
 

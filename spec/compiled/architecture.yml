@@ -989,10 +989,10 @@ nodes:
     byte for byte (no __init__.py there, R16), writes sorted job.json, runs [python,
     -I, run_<engine>.py], reads result.json; engine ImportError is MISSING_OPTIONAL_BACKEND,
     scf_converged false is SCF_FAILED, a missing or non-bool flag is unparseable;
-    sets script_sha256. pyscf_runner.py: PyscfRunner runs energy and gradient only;
-    opt (geomeTRIC licence pending TJ) and hess (no documented signal) raise INVALID_RUNNER_INPUT;
-    the template imports only pyscf. Tests use fakes only: tests/_fake_engines.py,
-    test_runner_contract.py, test_runners.py.
+    sets script_sha256. pyscf_runner.py: PyscfRunner runs energy only; gradient (no
+    documented shape or unit), hess (no documented signal) and opt (geomeTRIC licence
+    pending TJ) raise INVALID_RUNNER_INPUT; the template imports only pyscf. Tests
+    use fakes only: tests/_fake_engines.py, test_runner_contract.py, test_runners.py.
   inputs:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload, FrozenMap and read_xyz
       from core

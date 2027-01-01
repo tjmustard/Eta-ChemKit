@@ -1,4 +1,4 @@
-"""``PyscfRunner``: PySCF through the user's own Python, ``energy`` and ``gradient`` (release-0.5.0, slice 04).
+"""``PyscfRunner``: PySCF through the user's own Python, ``energy`` only (release-0.5.0, slice 04).
 
 PySCF (Apache-2.0; pyscf 2.15.1 read from its PyPI record and LICENSE header) is never bundled,
 installed or imported by ChemKit. The runner runs the fixed ``_scripts/run_pyscf.py.tmpl`` in the
@@ -8,33 +8,31 @@ documented, not measured (mission Q-3 A): a real PySCF that behaves otherwise gi
 exception (``RUNTIME_ERROR``) or ``ENGINE_OUTPUT_UNPARSEABLE``, never a wrong ``CONVERGED`` (R3).
 
 Sources, PySCF's public documentation only
-    gto.html (https://pyscf.org/user/gto.html): the default unit of ``Mole.atom`` is Angstrom;
+    gto.html (https://pyscf.org/user/gto.html): ``Mole.atom`` as a nested list and the ``unit``
+    attribute (ChemKit passes ``unit="Angstrom"`` explicitly);
     ``Mole.spin`` is 2S, the number of unpaired electrons; ``mol.max_memory`` is in MB.
     scf.html (https://pyscf.org/user/scf.html) and its API page
     (https://pyscf.org/pyscf_api_docs/pyscf.scf.html): ``RHF``/``UHF``/``RKS``/``UKS``;
-    ``mf.conv_tol``, ``mf.max_cycle``; ``mf.converged`` is "Whether the SCF iteration converged";
-    ``mf.Gradients().kernel()`` (scf.html, "Property calculations").
+    ``mf.conv_tol``, ``mf.max_cycle``; ``mf.converged`` is "Whether the SCF iteration converged".
     dft.html (https://pyscf.org/user/dft.html): ``mf.xc``; ``mf.grids.level`` from 0 to 9, default 3.
 
-Which tasks ship (R3, lead ruling 01-01 in release-0.5.0 NOTES.md)
-    ``energy`` and ``gradient``: success is ``scf_converged = bool(mf.converged)``, written by the
-    template and required to be a real ``True``; ``False`` is ``SCF_FAILED``. ``opt`` is refused
-    until TJ rules on geomeTRIC's licence (a BSD-3-Clause variant with an added non-AI clause);
-    the template imports no ``geometric``. ``hess`` is refused: the documentation pages read give
-    neither the Hessian's shape and units nor ``harmonic_analysis``'s return keys, so it has no
-    documented signal or value to build on.
-
-Documentation gap carried by ``gradient``
-    The pages read do not state the gradient array's shape or unit. ChemKit takes it as
-    natoms x 3 in hartree/bohr (R12), checks the shape, and the record says "documented, not
-    measured". A wrong unit would not make a wrong ``CONVERGED`` status, but would make a wrong
-    ``max_grad``; the real-engine check (TJ Q-3 B) settles it.
+Which tasks ship (R3, lead rulings 01-01 in release-0.5.0 NOTES.md)
+    Only ``energy``: success is ``scf_converged = bool(mf.converged)``, written by the template and
+    required to be a real ``True``; ``False`` is ``SCF_FAILED``. Every other task refuses with
+    ``INVALID_RUNNER_INPUT`` and starts nothing:
+    ``gradient``  the PySCF pages read give no shape or unit for the gradient array (the
+                  pyscf.grad API page says the return value of ``kernel`` is "not strictly
+                  defined"), so ChemKit cannot cite the unit R12 needs.
+    ``hess``      the pages read give neither the Hessian's shape and units nor
+                  ``harmonic_analysis``'s return keys (hessian.html and the thermo API page
+                  returned 404).
+    ``opt``       needs geomeTRIC, whose licence (a BSD-3-Clause variant with an added non-AI
+                  clause) awaits TJ's decision; the template imports no ``geometric``.
 
 Per-task table
-    energy    template: ``mf.kernel()``, ``mf.e_tot`` (hartree); flag ``scf_converged``; files
-              ``result.json``; fills ``energy_hartree``.
-    gradient  as energy, plus ``mf.Gradients().kernel()`` (natoms x 3, hartree/bohr);
-              fills ``max_grad`` too.
+    energy    template: ``mf.kernel()``, ``mf.e_tot`` (hartree); flag ``scf_converged``; file
+              ``result.json``; fills ``energy_hartree``. ``max_grad`` and ``n_imag_freqs`` are None.
+    gradient, hess, opt    refused, reasons above.
 """
 
 from __future__ import annotations
@@ -63,6 +61,10 @@ _PROBE = (
     "print(json.dumps({'pyscf': v}))\n"
 )
 _REFUSED = {
+    "gradient": (
+        "PySCF's documentation gives no shape or unit for the gradient array (its kernel return "
+        "is 'not strictly defined'), so the 'gradient' task is not supported"
+    ),
     "opt": (
         "PySCF's opt task needs geomeTRIC, whose licence awaits TJ's decision, so it is not "
         "supported yet"
@@ -87,13 +89,13 @@ def _int(name: str, value: Any, minimum: int, maximum: int | None = None) -> int
 
 
 class PyscfRunner(ScriptRunner):
-    """Run a PySCF SCF for ``energy`` or ``gradient``; see the module docstring."""
+    """Run a PySCF SCF for ``energy``; see the module docstring."""
 
     _engine = "pyscf"
     _script = "pyscf"
     _env_var = ENV_VAR
     _probe_text = _PROBE
-    _supported_tasks = ("energy", "gradient")
+    _supported_tasks = ("energy",)
 
     def __init__(
         self,

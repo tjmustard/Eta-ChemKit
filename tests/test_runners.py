@@ -205,11 +205,6 @@ def test_pyscf_argv_probe_and_values(tmp_path):
     assert "xc" not in rec.settings
 
 
-def test_pyscf_gradient_fills_max_grad(tmp_path):
-    rec = _ok(tmp_path, "gradient")
-    assert rec.status == "CONVERGED" and rec.max_grad == pytest.approx(0.03)
-
-
 def test_template_bytes_identical_across_jobs_and_sha_matches(tmp_path):
     template = resources.files("eta_chemkit.runners").joinpath("_scripts/run_pyscf.py.tmpl")
     expected = hashlib.sha256(template.read_bytes()).hexdigest()
@@ -279,14 +274,6 @@ def test_missing_energy_or_result_file_is_unparseable(tmp_path):
         assert _codes(rec) == [ErrorCode.ENGINE_OUTPUT_UNPARSEABLE]
 
 
-def test_gradient_missing_or_wrong_shape_is_unparseable(tmp_path):
-    for i, grad in enumerate((None, [[0.0, 0.0, 0.1]])):
-        result = fe.pyscf_result(WATER, "gradient", gradient=grad)
-        rec = _py(tmp_path / str(i), result).run(WATER, "gradient")
-        assert rec.status == "RUNTIME_ERROR"
-        assert _codes(rec) == [ErrorCode.ENGINE_OUTPUT_UNPARSEABLE]
-
-
 def test_caught_import_error_is_missing_backend(tmp_path):
     for i, kind in enumerate(("ImportError", "ModuleNotFoundError")):
         result = {"error": {"type": kind, "message": "No module named 'pyscf'"}}
@@ -333,16 +320,14 @@ def test_probe_failure_and_garbage_are_missing_backend(tmp_path):
         assert rec.status == "MISSING_OPTIONAL_BACKEND"
 
 
-@pytest.mark.parametrize("task", ["opt", "hess"])
+@pytest.mark.parametrize("task", ["opt", "hess", "gradient"])
 def test_unsupported_tasks_raise_and_start_nothing(tmp_path, task):
     runner = _py(tmp_path, fe.pyscf_result(WATER))
     with pytest.raises(ChemKitError) as info:
         runner.run(WATER, task)
     assert info.value.payload.error_code == ErrorCode.INVALID_RUNNER_INPUT
-    if task == "opt":
-        assert "licence" in info.value.payload.message
-    else:
-        assert "documentation" in info.value.payload.message
+    message = info.value.payload.message
+    assert ("licence" in message) if task == "opt" else ("documentation" in message)
 
 
 def test_template_imports_no_geometric_and_reads_only_job_json():
@@ -351,7 +336,7 @@ def test_template_imports_no_geometric_and_reads_only_job_json():
         .joinpath("_scripts/run_pyscf.py.tmpl")
         .read_text(encoding="utf-8")
     )
-    assert "geometric" not in text.lower()
+    assert "geometric" not in text.lower() and "gradient" not in text.lower()
     assert "job.json" in text and "os.environ" not in text and "print(" not in text
 
 
