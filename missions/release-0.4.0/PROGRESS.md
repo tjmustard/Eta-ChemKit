@@ -14,7 +14,7 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.0.4.0.1 | 01-validation-core | audited |  | 2027-01-01T04:17:32+00:00 audited |
-| OPR.0.4.0.2 | 02-profiles-structure | executed | OPR.0.4.0.1 | 2027-01-01T04:22:34+00:00 executed |
+| OPR.0.4.0.2 | 02-profiles-structure | audited | OPR.0.4.0.1 | 2027-01-01T04:26:12+00:00 audited |
 | OPR.0.4.0.3 | 03-valence | compiled | OPR.0.4.0.2 | 2027-01-01T03:55:35+00:00 compiled |
 | OPR.0.4.0.4 | 04-element-data-quantities | compiled |  | 2027-01-01T03:55:35+00:00 compiled |
 | OPR.0.4.0.5 | 05-graph-engine | compiled | OPR.0.4.0.2 | 2027-01-01T03:55:35+00:00 compiled |

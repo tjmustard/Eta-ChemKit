@@ -2,7 +2,7 @@
 id: OPR.0.4.0.2
 slice: 02-profiles-structure
 mission: release-0.4.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Give preflight's Tier 2 its graph (bonds, rule, scale, with R8's empty-
 depends_on: [OPR.0.4.0.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/preflight.py, tests/test_preflight_validator.py, tests/_validator_fixtures.py]

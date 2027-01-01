@@ -810,7 +810,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -818,35 +818,31 @@ nodes:
   - tests/test_preflight_validator.py
   - tests/_validator_fixtures.py
   description: >-
-    Pre-flight validation package eta_chemkit.validators (v0.4.0, OPR.0.4.0.1); imports
-    core and geom only and is not imported by eta_chemkit, core or geom. src/eta_chemkit/validators/__init__.py
-    exports PROFILES, ValidationReport and preflight. src/eta_chemkit/validators/preflight.py:
-    PROFILES = ('organic', 'organometallic', 'ts_guess'); ValidationReport, a FrozenModel
-    (passed, profile, errors, warnings, tiers_run, bond_source) whose validator enforces
-    passed == (len(errors) == 0), ERROR-only errors and WARNING/INFO-only warnings;
-    preflight(asset, profile='organic', *, active_bonds=(), active_bond_range=(1.40,
-    2.60), bonds='infer', rule='cordero_scaled', scale=None) runs mission R7: argument
-    faults raise INVALID_VALIDATION_INPUT (profile, bonds, rule in geom BOND_RULES,
-    scale, active_bond_range, active_bonds shape/self-pair/duplicates/profile, asset
-    type); a mapping goes through ChemicalAsset.model_validate, any construction ChemKitError
-    is reported as the only error with tiers_run (1,) and bond_source None, a pydantic
-    ValidationError raises INVALID_VALIDATION_INPUT chained; an active_bonds index
-    outside 0..n-1 raises INVALID_ATOM_INDEX. Tier 1: NUCLEAR_CLASH (d < 0.50 A) counted
-    in 128-row blocks of squared distances, payloads built only for the first 50 by
-    (i, j) (_MAX_PER_CODE = 50), a REPORT_TRUNCATED INFO payload carrying the omitted
-    count; CHARGE_MULTIPLICITY_MISMATCH from n_e = sum(Z) - charge parity. Tier 2
-    is an empty hook (_tier_2) that runs unless a construction fault or a clash occurred
-    and sets bond_source to 'asset' or the rule name; tiers_run (1, 2) then. tests/test_preflight_validator.py
-    covers M3, the 19 codes, the report invariants and pickling, every R7 raise and
-    reported construction code (including INVALID_ATOM_MAP), US3/US4, the cap at 51
-    pairs and the collapsed 10^4-atom case, the tier gate, and an AST check that validators
-    imports neither rdkit nor networkx; tests/_validator_fixtures.py builds the Tier
-    1 fixtures in code.
+    Pre-flight validation package eta_chemkit.validators (v0.4.0, OPR.0.4.0.1-2);
+    imports core and geom only and is not imported by eta_chemkit, core or geom. __init__.py
+    exports PROFILES, ValidationReport and preflight. preflight.py: PROFILES ('organic',
+    'organometallic', 'ts_guess'); ValidationReport (passed, profile, errors, warnings,
+    tiers_run, bond_source), passed == no errors. preflight(asset, profile='organic',
+    *, active_bonds=(), active_bond_range=(1.40, 2.60), bonds='infer', rule='cordero_scaled',
+    scale=None) follows mission R7: argument faults raise INVALID_VALIDATION_INPUT
+    (incl. scale with an additive rule under 'infer'); a mapping's construction fault
+    is the only error with tiers_run (1,); an out-of-range active index raises INVALID_ATOM_INDEX;
+    bonds='asset' with >1 atom and no bonds raises INVALID_VALIDATION_INPUT (R8).
+    Tier 1: NUCLEAR_CLASH (< 0.50 A, 128-row blocks) and CHARGE_MULTIPLICITY_MISMATCH.
+    Tier 2 runs unless a construction fault or clash: _graph uses asset.bonds or infer_bonds(asset,
+    scale, rule=rule), an inference ChemKitError is reported as the only Tier 2 error
+    (no fallback); then METAL_IN_ORGANIC_PROFILE (one WARNING under 'organic'), ACTIVE_BOND_OUT_OF_RANGE
+    (ERROR per active pair outside the inclusive range under 'ts_guess'; active pairs
+    then leave the graph), a slice 03 valence placeholder, and COORDINATION_IMPLAUSIBLE
+    (WARNING, > 12 haptic sites: one per metal neighbour plus one per component of
+    the subgraph induced on its non-metal neighbours). Each code capped at 50 with
+    a trailing REPORT_TRUNCATED INFO. Tests in tests/test_preflight_validator.py;
+    fixtures built in code from project construction values in tests/_validator_fixtures.py.
   inputs:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload and FrozenModel
       from core
     source_id: core
-  - data_type: BOND_RULES rule names from geom.mapping
+  - data_type: BOND_RULES and infer_bonds from geom.mapping; METAL_Z from geom._graph
     source_id: geom
   - data_type: ChemicalAsset or a mapping of its fields, profile and preflight keyword
       arguments passed by callers
@@ -865,6 +861,6 @@ nodes:
   provenance:
     last_slice: OPR.0.4.0.2
   review:
-    reviewed_at: '2027-01-01T04:17:06+00:00'
-    reviewed_by: audit:OPR.0.4.0.1
-    summary: patched description, inputs, outputs
+    reviewed_at: '2027-01-01T04:25:51+00:00'
+    reviewed_by: audit:OPR.0.4.0.2
+    summary: patched description, inputs

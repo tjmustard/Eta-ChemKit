@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: split suite parts 1+2 exit 0 (27.5 s, 16.3 s), licence gate exit 0; preflight tests 102 passed
+- proof/02-qa.md - qa PASS: audit PASS cbcf346..666f53b: split suite 604+806 passed, licence gate 0, red 16 failed on slice 01
 
 ## Residue / caveats
 
