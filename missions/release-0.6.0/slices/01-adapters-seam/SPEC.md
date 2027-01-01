@@ -2,7 +2,7 @@
 id: OPR.0.6.0.1
 slice: 01-adapters-seam
 mission: release-0.6.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Append the four adapter error codes with mission R1's exact older-test 
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: adapters
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/core/errors.py, "src/eta_chemkit/adapters/*.py", tests/test_adapters.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_geom_transforms.py, tests/test_preflight_validator.py, tests/test_records.py]

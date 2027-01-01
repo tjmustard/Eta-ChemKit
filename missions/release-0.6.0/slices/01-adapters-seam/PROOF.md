@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-guard.md - guard CLEAR: part 3 (271) + parts 1, 2 + licence gate exit 0 through the lane; four codes, seam, no rdkit
+- proof/02-qa.md - qa PASS: independent lane parts 1-3 + licence gate exit 0; lazy seam probed with no rdkit; R1 diff exact
 
 ## Residue / caveats
 

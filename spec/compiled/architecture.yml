@@ -77,7 +77,7 @@ nodes:
     summary: patched description, outputs
 - id: core
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/frozen.py
   - src/eta_chemkit/core/errors.py
@@ -92,24 +92,25 @@ nodes:
     OPR.0.2.0.1), plus the shared geom input rules. Its Atomic children frozen, errors
     and elements (OPR.0.2.0.1) own frozen.py, errors.py and elements.py, which core
     also still lists (shared ownership). src/eta_chemkit/core/errors.py: ErrorCode
-    has 52 codes, values equal to names (+6 v0.2.0, +6 v0.3.0, +19 v0.4.0, +5 v0.5.0
-    OPR.0.5.0.1; node errors lists them; M3 TypeError, OPR.0.4.0.1). src/eta_chemkit/core/elements.py:
-    normalise_symbol (C-1) strips leading zeros from an ASCII-digit Z and raises INVALID_ELEMENT
-    for more than three digits before int(); covalent_radius (OPR.0.2.0.4; source=/variant=
-    since OPR.0.3.1.2, node elements) returns radii read lazily from the packaged
-    core/data/element_data.csv. src/eta_chemkit/geom/__init__.py: re-exports the geom
-    API, 26 names listed on node geom (BondRule and BOND_RULES added by OPR.0.3.1.3);
-    shared with node geom; not imported by eta_chemkit. src/eta_chemkit/geom/_checks.py:
-    the one index rule (check_index, check_indices: int or numpy integer, not bool,
-    0<=i<n, no repeats, explicit non-empty; order type, range, repeats, emptiness;
-    INVALID_ATOM_INDEX with offending_atom_indices; check_distinct), input rule (as_real_array,
-    as_nonzero_direction, as_real_scalar, as_asset), numeric_guard (over/invalid/divide
-    raise, underflow ignored since OPR.0.3.0.1 (C-3); FloatingPointError to INVALID_GEOMETRY_INPUT)
+    has 56 codes, values equal to names (+6 v0.2.0, +6 v0.3.0, +19 v0.4.0, +5 v0.5.0
+    OPR.0.5.0.1, +4 v0.6.0 OPR.0.6.0.1; node errors lists them; M3 TypeError, OPR.0.4.0.1).
+    src/eta_chemkit/core/elements.py: normalise_symbol (C-1) strips leading zeros
+    from an ASCII-digit Z and raises INVALID_ELEMENT for more than three digits before
+    int(); covalent_radius (OPR.0.2.0.4; source=/variant= since OPR.0.3.1.2, node
+    elements) returns radii read lazily from the packaged core/data/element_data.csv.
+    src/eta_chemkit/geom/__init__.py: re-exports the geom API, 26 names listed on
+    node geom (BondRule and BOND_RULES added by OPR.0.3.1.3); shared with node geom;
+    not imported by eta_chemkit. src/eta_chemkit/geom/_checks.py: the one index rule
+    (check_index, check_indices: int or numpy integer, not bool, 0<=i<n, no repeats,
+    explicit non-empty; order type, range, repeats, emptiness; INVALID_ATOM_INDEX
+    with offending_atom_indices; check_distinct), input rule (as_real_array, as_nonzero_direction,
+    as_real_scalar, as_asset), numeric_guard (over/invalid/divide raise, underflow
+    ignored since OPR.0.3.0.1 (C-3); FloatingPointError to INVALID_GEOMETRY_INPUT)
     and require_finite (INVALID_GEOMETRY_INPUT, never NON_FINITE_COORDINATE); module
     docstring fixes the 8-step check order for geom functions. Tests: tests/test_core_asset.py
     (pins, since OPR.0.5.0.6, __version__ "0.5.0" and the 24-name __all__, and, since
     OPR.0.3.1.5, __version__ == importlib.metadata.version("eta-chemkit")), tests/test_core_elements.py
-    (C-1; len(ErrorCode) 52), tests/test_geom_transforms.py (_checks section; the
+    (C-1; len(ErrorCode) 56), tests/test_geom_transforms.py (_checks section; the
     file is shared with node geom), the last two under filterwarnings(error).
   inputs:
   - data_type: Python mappings, keyword field values, element symbols or atomic numbers,
@@ -128,12 +129,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:55:29+00:00'
-    reviewed_by: audit:OPR.0.5.0.6
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: patched description
 - id: asset
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/asset.py
   description: >-
@@ -173,12 +174,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: permutations
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/permutations.py
   description: >-
@@ -218,12 +219,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: io_xyz
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/io_xyz.py
   description: >-
@@ -278,8 +279,8 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: frozen
   dimension: Atomic
@@ -319,11 +320,11 @@ nodes:
     last_slice: OPR.0.5.0.2
 - id: errors
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/core/errors.py
   description: >-
-    src/eta_chemkit/core/errors.py: ErrorCode, a StrEnum of 52 registered codes whose
+    src/eta_chemkit/core/errors.py: ErrorCode, a StrEnum of 56 registered codes whose
     values equal their names (13 for v0.1.0, 3 reserved for v0.5.0, 6 added in v0.2.0:
     INVALID_ATOM_INDEX, INVALID_GEOMETRY_INPUT, DEGENERATE_GEOMETRY, MISSING_ELEMENT_DATA,
     CORE_MISMATCH, INVALID_ELEMENT_DATA; 6 appended in v0.3.0 under a '# v0.3.0' comment,
@@ -335,11 +336,13 @@ nodes:
     BOND_FORMED, BOND_ORDER_CHANGED, TOPOLOGY_CHANGED, COMPOSITION_CHANGED, CHARGE_STATE_CHANGED,
     FRAGMENT_COUNT_CHANGED, STEREO_INVERTED, TOPOLOGY_SEARCH_LIMIT; 5 appended in
     v0.5.0 under a '# v0.5.0' comment, in this order (OPR.0.5.0.1): MAX_STEPS, RUNTIME_ERROR,
-    ENGINE_OUTPUT_UNPARSEABLE, INVALID_RUNNER_INPUT, INVALID_RECORD); ERROR_CODES,
-    the frozenset of their values; ErrorPayload, a FrozenModel with error_code, severity,
-    message, offending_atom_indices, measured_value, expected_range and suggested_fix,
-    whose validator accepts only a registered code; ChemKitError, an Exception built
-    from a payload or keyword fields (a positional argument that is not an ErrorPayload
+    ENGINE_OUTPUT_UNPARSEABLE, INVALID_RUNNER_INPUT, INVALID_RECORD; 4 appended in
+    v0.6.0 under a '# v0.6.0: adapters' comment, in this order (OPR.0.6.0.1): INVALID_ADAPTER_INPUT,
+    INVALID_SMILES, EMBED_FAILED, UNSUPPORTED_STRUCTURE); ERROR_CODES, the frozenset
+    of their values; ErrorPayload, a FrozenModel with error_code, severity, message,
+    offending_atom_indices, measured_value, expected_range and suggested_fix, whose
+    validator accepts only a registered code; ChemKitError, an Exception built from
+    a payload or keyword fields (a positional argument that is not an ErrorPayload
     raises TypeError, M3, OPR.0.4.0.1; payload plus keywords also TypeError; neither
     raises pydantic's ValidationError), str() '[<code>] <message>'.
   inputs:
@@ -360,12 +363,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
+    summary: patched description
 - id: elements
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/core/elements.py
   - src/eta_chemkit/core/data/element_data.csv
@@ -425,12 +428,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: geom
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/geom/*.py
   - tests/test_geom_transforms.py
@@ -484,12 +487,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: transforms
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/transforms.py (OPR.0.2.0.2): pure functions over immutable
     ChemicalAsset values, angstrom and degrees. centroid(coords|asset, indices=None)
@@ -536,12 +539,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: alignment
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/alignment.py (OPR.0.2.0.3): kabsch_align(mobile, reference,
     mobile_indices=None, ref_indices=None) -> (ChemicalAsset, AlignmentResult). Pairs
@@ -585,14 +588,14 @@ nodes:
   files:
   - src/eta_chemkit/geom/alignment.py
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.6.0.1
 - id: mapping
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     src/eta_chemkit/geom/mapping.py: map_conserved_core(source, target, core_indices_source,
     core_indices_target) -> MappingResult (validation: as_asset, index rule, LENGTH_MISMATCH,
@@ -656,14 +659,14 @@ nodes:
   - tests/oracles/rxncat_perceive_bonds.py
   - tests/rdkit_check/test_rdkit_equivalence.py
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
   provenance:
     last_slice: OPR.0.6.0.1
 - id: zmatrix
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/zmatrix.py
   - tests/_geometry_builders.py
@@ -713,12 +716,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: graph
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/geom/_graph.py
   - tests/test_geom_graph.py
@@ -770,12 +773,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: ring_scan
   dimension: Atomic
-  status: needs_review
+  status: clean
   description: >-
     Focus-first and double-ended Z-matrix builders and bond, angle and dihedral scans
     (OPR.0.3.0.4). src/eta_chemkit/geom/ring_scan.py: ScanZMatrix, RingClosure, ScanFrame;
@@ -823,12 +826,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:06:18+00:00'
-    reviewed_by: audit:OPR.0.5.0.2
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -903,12 +906,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:55:29+00:00'
-    reviewed_by: audit:OPR.0.5.0.6
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
@@ -958,12 +961,12 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:55:29+00:00'
-    reviewed_by: audit:OPR.0.5.0.6
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: runners
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1030,23 +1033,50 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.1
   review:
-    reviewed_at: '2027-01-01T07:55:29+00:00'
-    reviewed_by: audit:OPR.0.5.0.6
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/adapters/__init__.py
   - src/eta_chemkit/adapters/_backend.py
   - src/eta_chemkit/adapters/rdkit_adapter.py
   - tests/test_adapters.py
   description: >-
-    Optional adapters between ChemicalAsset and other chemistry toolkits. Slice 01:
-    the lazy package, the backend-neutral require, and the RDKit adapter's argument
-    checks. The OIN-SMILES adapter is deferred pending TJ's go.
-  inputs: []
-  outputs: []
+    Optional adapters between ChemicalAsset and other chemistry toolkits (release
+    0.6.0). src/eta_chemkit/adapters/__init__.py: docstring states the OIN-SMILES
+    adapter is deferred pending TJ's go; __all__ = [from_rdkit_mol, from_smiles, to_rdkit_mol];
+    _LAZY name-to-module map with module __getattr__ (unknown names raise AttributeError)
+    and __dir__ (sorted __all__); imports no third-party module; eta_chemkit/__init__.py
+    does not import it. src/eta_chemkit/adapters/_backend.py: require(name) imports
+    a package or submodule with importlib.import_module, caches nothing; ImportError
+    -> MISSING_OPTIONAL_BACKEND 'is not installed', any other Exception -> 'import
+    raised <type>', both raised from None with no path or exception text, suggested_fix
+    naming the package to install into the same environment; BaseException propagates
+    (R14b). src/eta_chemkit/adapters/rdkit_adapter.py (slice 01 seam only): from_smiles(smiles,
+    embed_3d=True, *, seed=61453) checks smiles str, embed_3d bool, seed int not bool
+    in [0, 2**31) (INVALID_ADAPTER_INPUT), then empty / over 100,000 characters /
+    containing '>' (INVALID_SMILES, SMILES quoted to 200 characters plus its length),
+    then require('rdkit'); from_rdkit_mol(mol, *, conf_id=-1) checks conf_id int not
+    bool, requires rdkit and rdkit.Chem, then mol is a Chem.Mol; to_rdkit_mol(asset)
+    checks ChemicalAsset then requires rdkit. Past the checks each raises UNSUPPORTED_STRUCTURE
+    'not yet built' (conversions land in OPR.0.6.0.3/.4). No module-level rdkit import.
+    Tests: tests/test_adapters.py (22 tests, suite part 3: US1 with raising rdkit
+    and oin_smiles fakes, US2 three failure modes per function in subprocesses, argument
+    checks before require, the four codes' order, R22, __all__/__dir__, no oin_adapter).
+  inputs:
+  - data_type: SMILES strings, rdkit.Chem.Mol objects and call arguments
+    external: python_caller
+  - data_type: ChemicalAsset, ChemKitError and ErrorCode
+    source_id: core
+  - data_type: rdkit package imported on demand from the caller environment
+    external: rdkit
+  outputs:
+  - data_type: ChemicalAsset or rdkit.Chem.Mol (later slices); ChemKitError with MISSING_OPTIONAL_BACKEND,
+      INVALID_ADAPTER_INPUT, INVALID_SMILES or UNSUPPORTED_STRUCTURE
+    external: python_caller
   edges:
     depends_on:
     - core
@@ -1055,3 +1085,7 @@ nodes:
     - eta_chemkit
   provenance:
     last_slice: OPR.0.6.0.1
+  review:
+    reviewed_at: '2027-01-01T08:31:52+00:00'
+    reviewed_by: audit:OPR.0.6.0.1
+    summary: patched description, inputs, outputs
