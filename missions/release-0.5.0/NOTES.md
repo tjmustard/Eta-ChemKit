@@ -27,7 +27,9 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2027-01-01 [lead] (agent:orch-lead, slice 06-release) Lead ruling 01-01 07:50Z (builder stop, row qitem-20270101074944-ccb62f0dfb8c6624): approved. In tests/test_core_asset.py::test_public_exports_match_on_both_levels only: add the v050_names set (CalculationRecord, append_jsonl, read_jsonl, XtbRunner, PyscfRunner), widen the __all__ equality to include it, and change the version pin to '0.5.0'. This is the per-release export/version pin (v0.4.0's 0bdef8e edited the same test), not a change of meaning. Nothing else in that file changes. The proof records it as a lead-ruled edit. The editable-install metadata refresh (uv sync --offline --reinstall-package eta-chemkit) is setup, not a product change. anchors: none
 - 2027-01-01 [field-note] (agent:hyper-execute, slice OPR.0.5.0.6) Release: tests/test_core_asset.py export/version pin edited under lead ruling 07:49Z; editable-install metadata was stale until uv sync --offline --reinstall-package eta-chemkit (pyproject version is dynamic from __init__). eta_chemkit ledger description still names 0.4.0. anchors: none
 
+- 2027-01-01 [field-note] (agent:scribe, slice OPR.0.5.0.6) Mission close follow-ups: (a) xtb energy, gradient and hess, and pyscf gradient and hess, return only with documented or verified success signals and units (TJ's Q-3 B would verify). (b) pyscf opt waits on TJ's geomeTRIC letter. (c) slice 03 N1, the 16 kB stdout tail on long xtb outputs. (d) a contract hook for script_sha256 (slice 04 deviation 3), and passing charge and multiplicity to _argv (slice 03 L1). (e) the HACF commit-msg hook could check the footer's exact case (d00a4f4). (f) the lore ids flagged lore_decision_needed wait for TJ. anchors: none
+
 ## Lore capture
 
-- replans: <filled by the lead at mission close>
-- stories: <STORY ids proposed by the scribe, or none>
+- replans: 0
+- stories: none

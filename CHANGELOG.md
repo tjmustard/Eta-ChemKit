@@ -88,6 +88,11 @@ All notable changes to this project are recorded here. The format follows
   that rejects them gives `RUNTIME_ERROR`, never `CONVERGED`.
 - Only `xtb` `opt` and `pyscf` `energy` ship; see Added.
 
+### Data licence
+`python3 .agents/scripts/hyper_data.py release-lines` prints no line for this release: no data file
+changed. `src/eta_chemkit/core/data/element_data.csv` keeps its v0.4.0 content (`SOURCES.yml`
+verdict `own`), and the runners add no data.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added

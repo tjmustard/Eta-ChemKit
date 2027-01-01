@@ -2,7 +2,7 @@
 id: OPR.0.5.0.5
 slice: 05-mace-uma
 mission: release-0.5.0
-status: active
+status: closed-deferred
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -18,6 +18,7 @@ hacf_oracle: [[uv, run, pytest, tests/test_runners.py, tests/test_runner_contrac
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
+closed-on: 2027-01-01
 ---
 
 # MiniPRD: MACE and UMA runners (droppable, waits on Q-1)
