@@ -28,6 +28,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2027-01-01 [field-note] (agent:hyper-execute, slice OPR.0.5.0.6) Release: tests/test_core_asset.py export/version pin edited under lead ruling 07:49Z; editable-install metadata was stale until uv sync --offline --reinstall-package eta-chemkit (pyproject version is dynamic from __init__). eta_chemkit ledger description still names 0.4.0. anchors: none
 
 - 2027-01-01 [field-note] (agent:scribe, slice OPR.0.5.0.6) Mission close follow-ups: (a) xtb energy, gradient and hess, and pyscf gradient and hess, return only with documented or verified success signals and units (TJ's Q-3 B would verify). (b) pyscf opt waits on TJ's geomeTRIC letter. (c) slice 03 N1, the 16 kB stdout tail on long xtb outputs. (d) a contract hook for script_sha256 (slice 04 deviation 3), and passing charge and multiplicity to _argv (slice 03 L1). (e) the HACF commit-msg hook could check the footer's exact case (d00a4f4). (f) the lore ids flagged lore_decision_needed wait for TJ. anchors: none
+- 2027-01-01 [lead] (agent:orch-lead, slice 05-mace-uma) Lead ruling 01-01 07:59Z (scribe row qitem-20270101075802-3f549359): 'hyper_stories.py --require' exits 1 on US10 alone (MACE/UMA runners, deferred with slice 05 pending TJ's ASE Q-1). That is accepted for v0.5.0 as the true state, as US15 was in v0.4.0; the README and CHANGELOG say so. The Living Master Plan's [x] on v0.5.0 stands with its 'Unmet' note. Not hand-edited. anchors: none
 
 ## Lore capture
 
