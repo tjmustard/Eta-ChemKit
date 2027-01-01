@@ -29,21 +29,6 @@ _CLASH_DISTANCE = 0.50  # angstrom: a pair closer than this is a NUCLEAR_CLASH
 _CLASH_D2 = 0.25  # the square of the above, compared with squared distances
 _CLASH_ROWS = 128  # rows of the pair matrix held at once: memory is O(128 * n)
 
-# Construction faults that are reported as the only error (R7 step 2).
-_REPORTED_CONSTRUCTION = frozenset(
-    {
-        ErrorCode.EMPTY_ASSET.value,
-        ErrorCode.NON_FINITE_COORDINATE.value,
-        ErrorCode.LENGTH_MISMATCH.value,
-        ErrorCode.SYMBOL_NUMBER_MISMATCH.value,
-        ErrorCode.INVALID_ELEMENT.value,
-        ErrorCode.INVALID_CHARGE.value,
-        ErrorCode.INVALID_MULTIPLICITY.value,
-        ErrorCode.INVALID_BOND.value,
-    }
-)
-
-
 class ValidationReport(FrozenModel):
     """The outcome of ``preflight``.
 
@@ -262,9 +247,7 @@ def preflight(
     else:
         try:
             built = ChemicalAsset.model_validate(asset)
-        except ChemKitError as err:
-            if err.payload.error_code not in _REPORTED_CONSTRUCTION:
-                raise
+        except ChemKitError as err:  # any construction fault: the structure is bad (R7 step 2)
             return _report(profile, [err.payload], (1,), None)
         except ValidationError as err:
             first = err.errors()[0]

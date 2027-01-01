@@ -185,6 +185,8 @@ def _bad(**over):
         (_bad(charge=1.5), "INVALID_CHARGE"),
         (_bad(multiplicity=0), "INVALID_MULTIPLICITY"),
         (_bad(bonds=[(0, 7)]), "INVALID_BOND"),
+        (_bad(atom_map_ids=[1, 1, 2]), "INVALID_ATOM_MAP"),  # repeated id
+        (_bad(atom_map_ids=[1, -1, 2]), "INVALID_ATOM_MAP"),  # negative id
     ],
 )  # fmt: skip
 def test_construction_faults_are_the_only_error(mapping, code):
