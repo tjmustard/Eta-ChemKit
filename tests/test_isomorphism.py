@@ -404,3 +404,62 @@ def test_find_isomorphism_agrees_with_brute_force_on_all_graphs_of_5_atoms():
             assert (m is not None) == (canon[a] == canon[b])
             if m is not None:
                 assert_is_isomorphism(graphs[a], graphs[b], m)
+
+
+# ---- depth safety (U1): no RecursionError inside the budget ------------------------------------
+
+
+def _water_graph(k):
+    z = [8, 1, 1] * k
+    edges = []
+    for m in range(k):
+        edges += [(3 * m, 3 * m + 1, 1.0), (3 * m, 3 * m + 2, 1.0)]
+    return Graph.from_parts(z, edges)
+
+
+def _hub_graph(k):
+    """A hub joined to ``k`` identical two-atom arms: the search must individualise ``k`` times."""
+    z = [6] + [6, 7] * k
+    edges = [(0, 1 + 2 * i, 1.0) for i in range(k)] + [(1 + 2 * i, 2 + 2 * i, 1.0) for i in range(k)]
+    return Graph.from_parts(z, edges)
+
+
+def test_more_than_1000_identical_fragments_find_a_map_without_recursion_error():
+    g = _water_graph(1100)
+    budget = Budget(1_000_000)
+    m = find_isomorphism(g, g, budget=budget)
+    assert m == {i: i for i in range(g.n)}
+    assert 1000 < budget.used < 1_000_000
+
+
+def test_more_than_1000_identical_fragments_canonicalise():
+    form = canonical_form(_water_graph(1100), Budget(1_000_000))
+    assert sorted(form.labelling) == list(range(3300))
+
+
+def test_a_search_deeper_than_the_recursion_limit_still_returns():
+    import inspect
+    import sys
+
+    g = _hub_graph(30)
+    g2 = Graph.from_parts(
+        list(g.z), [(i, j, o) for i, j, o in g.edges]
+    )
+    saved = sys.getrecursionlimit()
+    sys.setrecursionlimit(len(inspect.stack(0)) + 15)  # under the 30 nested levels
+    try:
+        form = canonical_form(g, Budget(1_000_000))
+        m = find_isomorphism(g, g2, budget=Budget(1_000_000))
+    finally:
+        sys.setrecursionlimit(saved)
+    assert sorted(form.labelling) == list(range(g.n))
+    assert m == {i: i for i in range(g.n)}
+
+
+def test_a_budget_smaller_than_the_depth_raises_the_limit_error_not_recursion_error():
+    g = _hub_graph(30)
+    with pytest.raises(ChemKitError) as info:
+        canonical_form(g, Budget(5))
+    assert info.value.payload.error_code == ErrorCode.TOPOLOGY_SEARCH_LIMIT
+    with pytest.raises(ChemKitError):
+        find_isomorphism(g, g, budget=5)

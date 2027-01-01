@@ -353,3 +353,88 @@ def test_gates_through_inferred_bonds_match_the_graph_level_keys():
         assert graph_key(geometry) == graph_key(fx.alkane(n), bonds="asset")
     bare = ChemicalAsset.from_symbols(["C"] * 60, list(fx.c60().coords))
     assert graph_key(bare) == graph_key(fx.c60(), bonds="asset")
+
+
+# ---- the component-wise canonical form (N1): boxes of identical fragments -----------------------
+
+
+def _mixed(order=None):
+    parts = (
+        [("water", fx.water())] * 300
+        + [("ethane", fx.ethane())] * 20
+        + [("neopentane", fx.neopentane())] * 5
+        + [("benzene", fx.benzene())] * 3
+        + [("h2", fx.h2())] * 2
+    )
+    if order is not None:
+        parts = [parts[i] for i in order]
+    return fx.assembled([a for _, a in parts])
+
+
+def test_graph_key_of_a_1000_water_box_runs_and_is_relabelling_invariant():
+    box = fx.water_box(1000)
+    assert len(box.symbols) == 3000
+    tracemalloc.start()
+    t0 = time.perf_counter()
+    base = graph_key(box, bonds="asset")
+    wall = time.perf_counter() - t0
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert KEY.fullmatch(base)
+    assert wall < 60.0 and peak < 300 * 1024 * 1024
+    for k in (0, 3, 17):
+        assert graph_key(fx.relabel(box, k), bonds="asset") == base
+
+
+def test_a_1100_water_box_keys_and_differs_from_1099():
+    assert graph_key(fx.water_box(1100), bonds="asset") != graph_key(fx.water_box(1099), bonds="asset")
+
+
+def test_mixed_fragments_swapped_and_relabelled_give_one_key():
+    base = graph_key(_mixed(), bonds="asset")
+    n = 300 + 20 + 5 + 3 + 2
+    swapped = list(reversed(range(n)))  # every whole fragment moves to the mirror position
+    interleaved = sorted(range(n), key=lambda i: (i % 7, i))
+    assert graph_key(_mixed(swapped), bonds="asset") == base
+    assert graph_key(_mixed(interleaved), bonds="asset") == base
+    for k in (1, 6, 25):
+        assert graph_key(fx.relabel(_mixed(), k), bonds="asset") == base
+
+
+def test_a_swap_of_whole_fragments_in_a_small_case():
+    a = fx.assembled([fx.ethane(), fx.water(), fx.neopentane()])
+    b = fx.assembled([fx.neopentane(), fx.ethane(), fx.water()])
+    assert graph_key(a, bonds="asset") == graph_key(b, bonds="asset")
+
+
+def test_differing_fragment_multisets_give_different_keys():
+    # the same atoms in total (C4H14) split into different fragments
+    x = fx.assembled([fx.ethane(), fx.methane(), fx.methane()])
+    y = fx.assembled([fx.propane(), fx.methane(), fx.h2()])
+    assert graph_key(x, bonds="asset") != graph_key(y, bonds="asset")
+    # one more or fewer copy of a fragment
+    assert graph_key(fx.water_box(5), bonds="asset") != graph_key(fx.water_box(6), bonds="asset")
+    # a different mix of the same fragment kinds
+    p = fx.assembled([fx.water()] * 3 + [fx.ethane()] * 2)
+    q = fx.assembled([fx.water()] * 2 + [fx.ethane()] * 3)
+    assert graph_key(p, bonds="asset") != graph_key(q, bonds="asset")
+
+
+def test_one_component_keys_are_unchanged_by_the_component_step():
+    # the pinned literals of a single-component molecule stay (PINNED); a fragment keyed alone
+    # equals the canonical serial of the same graph inside a box only through the box's own string
+    assert graph_key(fx.ethane(), bonds="asset") == PINNED["ethane"]
+
+
+def test_the_box_serial_is_the_sorted_sequence_of_the_fragments():
+    from eta_chemkit.validators._isomorphism import Budget, Graph, canonical_form
+
+    def serial(asset):
+        return canonical_form(
+            Graph.from_parts(asset.atomic_numbers, [(b.i, b.j, b.order) for b in asset.bonds]),
+            Budget(1000),
+        ).serial
+
+    s = serial(fx.assembled([fx.water(), fx.h2()]))
+    # H2 (n=2, z=1,1) sorts before the water form; atoms are numbered in that order
+    assert s == "ck1|n=5|z=1,1,1,1,8|e=0-1:1;2-4:1;3-4:1"

@@ -13,9 +13,13 @@ saucy, networkx, RDKit or any page that reproduces one. The parts, each in the p
   incident orders, are interchangeable. The search runs on the quotient graph in which each twin
   class is one weighted vertex, and the answer is expanded back (ascending input index in a class).
 * **Target cell**: the first smallest non-singleton cell in cell order.
-* **Canonical labelling**: the leaf whose R9 serialisation is lexicographically smallest. Two leaves
+* **Canonical labelling**: the form of a graph is the sorted sequence of its connected components'
+  forms (elementary graph theory); each component's form is the leaf whose R9 serialisation is
+  lexicographically smallest. Two leaves
   with one serialisation give an automorphism, and at every node one branch per orbit of the stored
   automorphisms that fix the current path is explored (orbit pruning).
+* **Depth**: both searches keep an explicit stack, so the depth is bounded by the atom count and never
+  by the interpreter's recursion limit.
 * **Isomorphism search**: joint refinement of two graphs as one disjoint union, a histogram check at
   every node, and identity-first candidates.
 
@@ -254,11 +258,8 @@ def _cells(col: list[int]) -> dict[int, list[int]]:
 # ---- canonical labelling ------------------------------------------------------------------------
 
 
-def canonical_form(graph: Graph, budget: int | Budget | None = None) -> CanonicalForm:
-    """The canonical labelling of ``graph``: the leaf with the smallest serialisation (R1, R9)."""
-    b = _as_budget(budget)
-    if graph.n == 0:
-        return CanonicalForm(f"{PREFIX}|n=0|z=|e=", ())
+def _canonical_connected(graph: Graph, b: Budget) -> CanonicalForm:
+    """The canonical labelling of one connected graph: the leaf with the smallest serialisation."""
     q = _Quotient(graph, frozenset())
     nbrs, width, start = _encode([q])
     qn = q.count
@@ -306,29 +307,46 @@ def canonical_form(graph: Graph, budget: int | Budget | None = None) -> Canonica
         if best[0] is None or text < best[0]:
             best[0], best[1] = text, pos
 
-    def explore(col: list[int], path: tuple[int, ...]) -> None:
+    def enter(col: list[int], path: tuple[int, ...]) -> dict[str, Any] | None:
         col = _refine(col, nbrs, width)
         cells = _cells(col)
         if len(cells) == qn:
             leaf(col)
-            return
+            return None
         _, target = min((len(vs), c) for c, vs in cells.items() if len(vs) > 1)
-        tried: list[int] = []
-        orbit: list[int] = []
-        orbit_from = -1
-        for v in cells[target]:
-            if tried and autos:
-                if orbit_from != len(autos):
-                    orbit = _orbits(qn, [g for g in autos if all(g[p] == p for p in path)])
-                    orbit_from = len(autos)
-                rv = _find(orbit, v)
-                if any(_find(orbit, t) == rv for t in tried):
-                    continue
-            b.step()
-            explore(_individualise(col, v), (*path, v))
-            tried.append(v)
+        return {"col": col, "path": path, "cands": cells[target], "next": 0, "tried": [],
+                "orbit": [], "orbit_from": -1}
 
-    explore(_dense(start), ())
+    # depth-first, with an explicit stack: the depth is bounded by the atom count, not the
+    # interpreter's recursion limit
+    root = enter(_dense(start), ())
+    stack = [root] if root is not None else []
+    while stack:
+        f = stack[-1]
+        chosen = None
+        while f["next"] < len(f["cands"]):
+            v = f["cands"][f["next"]]
+            f["next"] += 1
+            if f["tried"] and autos:
+                if f["orbit_from"] != len(autos):
+                    f["orbit"] = _orbits(
+                        qn, [g for g in autos if all(g[p] == p for p in f["path"])]
+                    )
+                    f["orbit_from"] = len(autos)
+                rv = _find(f["orbit"], v)
+                if any(_find(f["orbit"], t) == rv for t in f["tried"]):
+                    continue
+            chosen = v
+            break
+        if chosen is None:
+            stack.pop()
+            continue
+        b.step()
+        f["tried"].append(chosen)
+        child = enter(_individualise(f["col"], chosen), (*f["path"], chosen))
+        if child is not None:
+            stack.append(child)
+
     text = best[0]
     first = serialise(best[1])[1]
     labelling = [0] * graph.n
@@ -336,6 +354,76 @@ def canonical_form(graph: Graph, budget: int | Budget | None = None) -> Canonica
         for k, atom in enumerate(group):
             labelling[atom] = first[c] + k
     return CanonicalForm(text, tuple(labelling))
+
+
+def _components(graph: Graph) -> list[list[int]]:
+    """The connected components as ascending atom lists, ordered by their smallest atom."""
+    parent = list(range(graph.n))
+    for i, j, _ in graph.edges:
+        ri, rj = _find(parent, i), _find(parent, j)
+        if ri != rj:
+            parent[max(ri, rj)] = min(ri, rj)
+    groups: dict[int, list[int]] = {}
+    for v in range(graph.n):
+        groups.setdefault(_find(parent, v), []).append(v)
+    return list(groups.values())
+
+
+def canonical_form(graph: Graph, budget: int | Budget | None = None) -> CanonicalForm:
+    """The canonical form of ``graph``: its connected components' canonical forms in sorted order.
+
+    Each component is canonicalised by the search (the leaf with the smallest R9 serialisation),
+    the components are ordered by their serialised form, and the atoms are numbered in that
+    order (ties, equal forms, in ascending smallest atom). A connected graph is its own single
+    component, so its form is the search's. Identical components (for example the waters of a
+    box) are searched once per distinct labelled component and the result reused.
+    """
+    b = _as_budget(budget)
+    if graph.n == 0:
+        return CanonicalForm(f"{PREFIX}|n=0|z=|e=", ())
+    adj_edges: dict[int, list[tuple[int, int, float]]] = {}
+    comp_of = {}
+    comps = _components(graph)
+    for c, atoms in enumerate(comps):
+        for a in atoms:
+            comp_of[a] = c
+    for i, j, o in graph.edges:
+        adj_edges.setdefault(comp_of[i], []).append((i, j, o))
+    cache: dict[tuple[Any, ...], CanonicalForm] = {}
+    forms: list[tuple[str, int, CanonicalForm]] = []
+    for c, atoms in enumerate(comps):
+        local = {a: k for k, a in enumerate(atoms)}
+        z = tuple(graph.z[a] for a in atoms)
+        edges = tuple((local[i], local[j], o) for i, j, o in adj_edges.get(c, ()))
+        key = (z, edges)
+        form = cache.get(key)
+        if form is None:
+            form = _canonical_connected(Graph(len(atoms), z, edges), b)
+            cache[key] = form
+        forms.append((form.serial, c, form))
+    if len(forms) == 1:
+        return forms[0][2]  # one component holding every atom in order: its own form
+    forms.sort(key=lambda t: (t[0], t[1]))
+    labelling = [0] * graph.n
+    zs: list[str] = []
+    es: list[str] = []
+    offset = 0
+    for _, c, form in forms:
+        atoms = comps[c]
+        for k, a in enumerate(atoms):
+            labelling[a] = offset + form.labelling[k]
+        head, _, rest = form.serial.partition("|z=")
+        zpart, _, epart = rest.partition("|e=")
+        zs.append(zpart)
+        if epart:
+            for item in epart.split(";"):
+                pair, _, o = item.partition(":")
+                x, _, y = pair.partition("-")
+                es.append(f"{int(x) + offset}-{int(y) + offset}:{o}")
+        offset += len(atoms)
+    return CanonicalForm(
+        f"{PREFIX}|n={graph.n}|z={','.join(zs)}|e={';'.join(es)}", tuple(labelling)
+    )
 
 
 def _find(parent: list[int], x: int) -> int:
@@ -401,20 +489,18 @@ def find_isomorphism(
             out.update(zip(rest1, rest2))
         return dict(sorted(out.items()))
 
-    def search(col: list[int]) -> dict[int, int] | None:
+    def enter(col: list[int]) -> tuple[str, Any]:
+        """Refine and classify a node: ``("found", map)``, ``("dead", None)`` or ``("open", frame)``."""
         col = _refine(col, nbrs, width)
         cells = _cells(col)
         for members in cells.values():
             if sum(1 for v in members if v < n1) * 2 != len(members):
-                return None  # histogram mismatch
+                return "dead", None  # histogram mismatch
         if len(cells) * 2 == total:
-            pairs = []
-            for members in cells.values():
-                pairs.append((members[0], members[1] - n1))
-            result = expand(pairs)
+            result = expand([(m[0], m[1] - n1) for m in cells.values()])
             if admissible is None or admissible(result):
-                return result
-            return None
+                return "found", result
+            return "dead", None
         _, target = min((len(vs), c) for c, vs in cells.items() if len(vs) > 2)
         members = cells[target]
         u = members[0]
@@ -423,14 +509,28 @@ def find_isomorphism(
         if home in candidates:
             candidates.remove(home)
             candidates.insert(0, home)
-        for w in candidates:
-            b.step()
-            new = [2 * c + 1 for c in col]
-            new[u] = 2 * col[u]
-            new[n1 + w] = 2 * col[u]
-            found = search(_dense(new))
-            if found is not None:
-                return found
-        return None
+        return "open", {"col": col, "u": u, "cands": candidates, "next": 0}
 
-    return search(_dense(start))
+    # depth-first with an explicit stack, so the depth is bounded by the atom count and never by
+    # the interpreter's recursion limit
+    state, value = enter(_dense(start))
+    if state == "found":
+        return value  # type: ignore[no-any-return]
+    stack = [value] if state == "open" else []
+    while stack:
+        f = stack[-1]
+        if f["next"] >= len(f["cands"]):
+            stack.pop()
+            continue
+        w = f["cands"][f["next"]]
+        f["next"] += 1
+        b.step()
+        new = [2 * c + 1 for c in f["col"]]
+        new[f["u"]] = 2 * f["col"][f["u"]]
+        new[n1 + w] = 2 * f["col"][f["u"]]
+        state, value = enter(_dense(new))
+        if state == "found":
+            return value  # type: ignore[no-any-return]
+        if state == "open":
+            stack.append(value)
+    return None

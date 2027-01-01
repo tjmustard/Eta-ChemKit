@@ -840,12 +840,13 @@ nodes:
     (private): individualisation-refinement engine from McKay and Piperno 2014 (doi
     10.1016/j.jsc.2013.09.003) alone, no code read: Budget (a step is one candidate
     individualisation; TOPOLOGY_SEARCH_LIMIT carries the steps used), Graph, canonical_form
-    (refinement after each individualisation, twin reduction, orbit pruning, smallest
-    R9 string) and find_isomorphism (joint, identity-first, pinned atoms, admissibility
-    predicate, histogram check). graph_key.py: graph_key(asset, *, bonds, rule, scale,
-    with_state, search_budget) is 'ck1:' + sha256 of R9's string. Tests: test_preflight_validator.py,
-    test_preflight_valence.py, test_graph_key.py, test_isomorphism.py; fixtures in
-    _validator_fixtures.py.
+    (sorted sequence of the connected components' forms; per component: refinement
+    after each individualisation, twin reduction, orbit pruning, smallest R9 string;
+    iterative search, no recursion) and find_isomorphism (joint, identity-first, pinned
+    atoms, admissibility predicate, histogram check). graph_key.py: graph_key(asset,
+    *, bonds, rule, scale, with_state, search_budget) is 'ck1:' + sha256 of R9's string.
+    Tests: test_preflight_validator.py, test_preflight_valence.py, test_graph_key.py,
+    test_isomorphism.py; fixtures in _validator_fixtures.py.
   inputs:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload and FrozenModel
       from core

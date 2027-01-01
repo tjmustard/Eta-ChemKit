@@ -37,8 +37,14 @@ __all__ = [
     "pentavalent_carbon",
     "alkane",
     "benzene",
+    "assembled",
     "bicyclopentyl",
     "bonded_asset",
+    "h2",
+    "methane",
+    "propane",
+    "water",
+    "water_box",
     "c60",
     "decalin",
     "ethane",
@@ -491,3 +497,38 @@ def benzene() -> ChemicalAsset:
     """Benzene with caller-given orders: ring bonds 1.5 (atoms 0-5), C-H bonds 1.0 (atoms 6-11)."""
     bonds = [(i, (i + 1) % 6, 1.5) for i in range(6)] + [(i, 6 + i, 1.0) for i in range(6)]
     return bonded_asset(["C"] * 6 + ["H"] * 6, [6] * 6 + [1] * 6, bonds)
+
+
+def methane() -> ChemicalAsset:
+    return _hydrocarbon([], 1)
+
+
+def propane() -> ChemicalAsset:
+    return _hydrocarbon([(0, 1), (1, 2)], 3)
+
+
+def h2() -> ChemicalAsset:
+    return bonded_asset(["H", "H"], [1, 1], [(0, 1, 1.0)])
+
+
+def water() -> ChemicalAsset:
+    """One H2O as a graph: O 0, H 1 and 2."""
+    return bonded_asset(["O", "H", "H"], [8, 1, 1], [(0, 1, 1.0), (0, 2, 1.0)])
+
+
+def assembled(fragments: list[ChemicalAsset]) -> ChemicalAsset:
+    """The disjoint union of graph-level assets, atoms and bonds laid one fragment after another."""
+    symbols: list[str] = []
+    zs: list[int] = []
+    bonds: list[tuple[int, int, float]] = []
+    for frag in fragments:
+        base = len(symbols)
+        symbols += list(frag.symbols)
+        zs += list(frag.atomic_numbers)
+        bonds += [(base + b.i, base + b.j, b.order) for b in frag.bonds]
+    return bonded_asset(symbols, zs, bonds)
+
+
+def water_box(k: int) -> ChemicalAsset:
+    """``k`` identical water fragments (3k atoms)."""
+    return assembled([water()] * k)
