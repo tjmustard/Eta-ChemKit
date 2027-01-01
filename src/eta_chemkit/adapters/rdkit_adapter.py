@@ -1,7 +1,7 @@
 """RDKit adapter: SMILES and ``rdkit.Chem.Mol`` to and from ``ChemicalAsset`` (release 0.6.0).
 
-``from_smiles`` and ``from_rdkit_mol`` are built here on one shared converter (mission section 5.3);
-``to_rdkit_mol`` is built in a later slice and still raises ``UNSUPPORTED_STRUCTURE`` ("not yet built").
+``from_smiles`` and ``from_rdkit_mol`` are built here on one shared converter, and ``to_rdkit_mol`` builds
+the molecule back (mission section 5.3).
 Nothing here imports rdkit at module level: each function requires it when called. The adapter is
 written from RDKit's published documentation; each call's documentation page is cited in the slice proof.
 """
@@ -34,14 +34,6 @@ def _quote(smiles: str) -> str:
 
 def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _not_built(function: str) -> ChemKitError:
-    return _fail(
-        ErrorCode.UNSUPPORTED_STRUCTURE,
-        f"{function} is not yet built",
-        "use a later eta_chemkit release",
-    )
 
 
 # ---- RDKit plumbing (every RDKit call is wrapped so only ChemKitError escapes, R14c) ----------------
@@ -645,6 +637,71 @@ def _from_rdkit_mol(rd: _Rd, mol: Any, conf_id: int) -> ChemicalAsset:
     )
 
 
+def _check_asset(asset: ChemicalAsset) -> None:
+    """The refusals of ``to_rdkit_mol`` that need no RDKit (R3, R9, R20)."""
+    if asset.formal_charges is None and asset.charge != 0:
+        raise _fail(
+            ErrorCode.UNSUPPORTED_STRUCTURE,
+            f"the asset has charge {asset.charge} but per-atom charges unknown (formal_charges is None)",
+            "set formal_charges on the asset (one integer per atom, summing to charge)",
+        )
+    for bond in asset.bonds:
+        if bond.order not in (1.0, 2.0, 3.0):
+            raise _fail(
+                ErrorCode.UNSUPPORTED_STRUCTURE,
+                f"bond {bond.i}-{bond.j} has order {bond.order}, and only orders 1, 2 and 3 can be built",
+                "kekulize first: give each bond a Kekule order of 1, 2 or 3",
+            )
+    if asset.n_atoms > 1 and not asset.bonds:
+        raise _fail(
+            ErrorCode.UNSUPPORTED_STRUCTURE,
+            f"the asset has {asset.n_atoms} atoms and no bonds, so RDKit would read it as separate atoms",
+            "build bonds first (for example infer_bonds)",
+        )
+
+
+def _build_mol(rd: _Rd, asset: ChemicalAsset) -> Any:
+    """Mission section 5.3 steps 3-5: an editable molecule, one conformer, sanitized without aromaticity, stereo, properties."""
+    chem = rd.chem
+    from eta_chemkit import __version__ as chemkit_version
+
+    kinds = {1.0: chem.BondType.SINGLE, 2.0: chem.BondType.DOUBLE, 3.0: chem.BondType.TRIPLE}
+    editable = chem.RWMol()
+    charges = asset.formal_charges or (0,) * asset.n_atoms
+    maps = asset.atom_map_ids or (0,) * asset.n_atoms
+    for number, charge, tag in zip(asset.atomic_numbers, charges, maps):
+        atom = chem.Atom(int(number))
+        atom.SetFormalCharge(int(charge))
+        atom.SetNoImplicit(True)  # every hydrogen is an atom of the asset
+        atom.SetAtomMapNum(int(tag))
+        editable.AddAtom(atom)
+    for bond in asset.bonds:
+        editable.AddBond(int(bond.i), int(bond.j), kinds[bond.order])
+    conformer = chem.Conformer(asset.n_atoms)
+    for index, row in enumerate(asset.coords):
+        conformer.SetAtomPosition(index, (float(row[0]), float(row[1]), float(row[2])))
+    depiction = dict(asset.provenance).get("coords_kind") == "2d_depiction"
+    conformer.Set3D(not depiction)
+    editable.AddConformer(conformer, assignId=True)
+    mol = editable.GetMol()
+    flags = chem.SanitizeFlags
+    try:
+        chem.SanitizeMol(mol, sanitizeOps=flags.SANITIZE_ALL ^ flags.SANITIZE_SETAROMATICITY)
+    except Exception as exc:
+        raise _fail(
+            ErrorCode.UNSUPPORTED_STRUCTURE,
+            f"RDKit could not sanitize the molecule built from the asset ({type(exc).__name__})",
+            "check the asset's bonds, charges and formal_charges against the valences of its elements",
+        ) from None
+    if not depiction:
+        chem.AssignStereochemistryFrom3D(mol, confId=mol.GetConformer().GetId(), replaceExistingTags=True)
+    mol.SetProp("eta_chemkit_charge", str(asset.charge))
+    mol.SetProp(_MULTIPLICITY_PROP, str(asset.multiplicity))
+    mol.SetProp(_PROVENANCE_PROP, json.dumps(dict(asset.provenance), sort_keys=True))
+    mol.SetProp("eta_chemkit_version", str(chemkit_version))
+    return mol
+
+
 def to_rdkit_mol(asset: ChemicalAsset) -> Any:
     """Build an ``rdkit.Chem.Mol`` from a ``ChemicalAsset`` (release 0.6.0, mission §5.3)."""
     if not isinstance(asset, ChemicalAsset):
@@ -654,4 +711,9 @@ def to_rdkit_mol(asset: ChemicalAsset) -> Any:
             "pass a ChemicalAsset",
         )
     require("rdkit")
-    raise _not_built("to_rdkit_mol")
+    _check_asset(asset)
+    rd = _Rd()
+    with _Quiet(rd):
+        return _guard(
+            ErrorCode.UNSUPPORTED_STRUCTURE, "building the molecule", lambda: _build_mol(rd, asset)
+        )

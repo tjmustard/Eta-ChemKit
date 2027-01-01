@@ -10,7 +10,7 @@ intent: "Build to_rdkit_mol with formal charges per R3, the asset's Kekule bonds
 depends_on: [OPR.0.6.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: adapters
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/adapters/*.py", tests/test_adapters.py, tests/rdkit_check/test_rdkit_adapter.py]
@@ -44,11 +44,11 @@ US6, US7
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Read and cite the RDKit documentation for each new call (editable molecule, conformer, sanitize flags, stereo from 3D, properties).
-- [ ] Write item 3's live tests first; run them in the check environment through the lane and record which fail.
-- [ ] `to_rdkit_mol` (items 1-2).
-- [ ] The live module with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` through the lane, 0 skipped, timings recorded; parts 2 and 3 and the licence gate through the lane.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Read and cite the RDKit documentation for each new call (editable molecule, conformer, sanitize flags, stereo from 3D, properties).
+- [x] Write item 3's live tests first; run them in the check environment through the lane and record which fail.
+- [x] `to_rdkit_mol` (items 1-2).
+- [x] The live module with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` through the lane, 0 skipped, timings recorded; parts 2 and 3 and the licence gate through the lane.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** As slice 03: the scratch check environment, the host lane, explicit staging.
 
@@ -61,10 +61,10 @@ US6, US7
 
 ## Proof contract
 
-- [ ] The live module passes with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` and 0 skipped through the lane (timings recorded); parts 2 and 3 and the licence gate exit 0.
-- [ ] US6: `from_rdkit_mol(to_rdkit_mol(a))` equals `a` in every field but provenance for every US3 asset and for the non-default naphthalene form; `to_rdkit_mol(from_rdkit_mol(m))` keeps order, elements, Kekulé orders, formal charges, map numbers and coordinates bitwise.
-- [ ] US7: each `to_rdkit_mol` refusal (R3, R9, R20) gives `UNSUPPORTED_STRUCTURE` with its fix; no placeholder remains.
-- [ ] R10, R12 and R13 each have a passing live test; the citation table covers every new RDKit call.
+- [x] The live module passes with `CHEMKIT_REQUIRE_RDKIT_CHECK=1` and 0 skipped through the lane (timings recorded); parts 2 and 3 and the licence gate exit 0.
+- [x] US6: `from_rdkit_mol(to_rdkit_mol(a))` equals `a` in every field but provenance for every US3 asset and for the non-default naphthalene form; `to_rdkit_mol(from_rdkit_mol(m))` keeps order, elements, Kekulé orders, formal charges, map numbers and coordinates bitwise.
+- [x] US7: each `to_rdkit_mol` refusal (R3, R9, R20) gives `UNSUPPORTED_STRUCTURE` with its fix; no placeholder remains.
+- [x] R10, R12 and R13 each have a passing live test; the citation table covers every new RDKit call.
 
 ## Source material
 

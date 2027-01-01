@@ -290,12 +290,13 @@ def test_a_smiles_with_a_gt_sign_is_capped_and_its_length_is_given():
 # ---- past the checks: a benign fake rdkit without the submodules the conversion needs ------
 
 
-def test_with_a_benign_backend_the_conversions_name_the_missing_submodule_and_to_rdkit_mol_is_a_placeholder(
+def test_with_a_benign_backend_the_conversions_name_the_missing_submodule_and_to_rdkit_mol_checks_its_type_first(
     tmp_path,
 ):
     """OPR.0.6.0.3: from_* go on to need rdkit.Chem.rdCIPLabeler and friends; a fake without them fails closed.
 
-    ``to_rdkit_mol`` is still the slice 01 placeholder (built in OPR.0.6.0.4).
+    ``to_rdkit_mol`` (built in OPR.0.6.0.4) checks its argument's type before it imports anything, so a
+    non-asset is ``INVALID_ADAPTER_INPUT`` even here; nothing in this test needs rdkit.
     """
     root = make_fake(tmp_path / "fakes", "rdkit", "")
     (root / "rdkit" / "Chem.py").write_text("class Mol:\n    pass\n")
@@ -307,7 +308,7 @@ from rdkit.Chem import Mol
 print(json.dumps([
     report(lambda: adapters.from_smiles("CC")),
     report(lambda: adapters.from_rdkit_mol(Mol())),
-    report(lambda: adapters.to_rdkit_mol({ASSET})),
+    report(lambda: adapters.to_rdkit_mol('not an asset')),
     report(lambda: adapters.from_rdkit_mol(object())),
 ]))
 """,
@@ -316,11 +317,11 @@ print(json.dumps([
     assert [r["code"] for r in rep] == [
         "MISSING_OPTIONAL_BACKEND",
         "MISSING_OPTIONAL_BACKEND",
-        "UNSUPPORTED_STRUCTURE",
+        "INVALID_ADAPTER_INPUT",
         "INVALID_ADAPTER_INPUT",
     ]
     assert all("rdkit.Chem.rdCIPLabeler" in r["message"] for r in rep[:2])
-    assert "not yet built" in rep[2]["message"]
+    assert "ChemicalAsset" in rep[2]["message"]
     assert all(r["cause"] == "None" for r in rep)
 
 

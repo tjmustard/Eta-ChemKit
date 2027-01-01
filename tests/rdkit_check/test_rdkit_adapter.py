@@ -653,3 +653,294 @@ def test_the_check_environment_is_recorded():
     """Printed with ``-s`` and read into the slice proof: platform and RDKit version."""
     print(f"platform={platform.platform()} machine={platform.machine()} rdkit={rdkit.__version__}")
     assert rdkit.__version__
+
+
+# ---- OPR.0.6.0.4: to_rdkit_mol and the round trips (US6, US7, R3, R9, R10, R12, R13, R15, R20) -------
+
+import itertools  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+from eta_chemkit.validators import graph_key  # noqa: E402
+
+NAPHTHALENE = "c1ccc2ccccc2c1"
+
+
+def _asset_with(asset: ChemicalAsset, **changes) -> ChemicalAsset:
+    data = asset.model_dump()
+    data.update(changes)
+    return ChemicalAsset(**data)
+
+
+def _bond_map(asset: ChemicalAsset) -> dict:
+    return {(b.i, b.j): b.order for b in asset.bonds}
+
+
+def _kekule_forms(asset: ChemicalAsset) -> list[dict]:
+    """Every way to place one double bond on each carbon of naphthalene's 11 C-C ring bonds."""
+    cc = [(b.i, b.j) for b in asset.bonds if asset.symbols[b.i] == "C" == asset.symbols[b.j]]
+    carbons = sorted({i for pair in cc for i in pair})
+    forms = []
+    for chosen in itertools.combinations(cc, len(carbons) // 2):
+        if sorted(i for pair in chosen for i in pair) == carbons:
+            forms.append({pair: (2.0 if pair in chosen else 1.0) for pair in cc})
+    return forms
+
+
+def _other_kekule(asset: ChemicalAsset) -> ChemicalAsset:
+    """The asset with a Kekule form different from the one ``asset`` has (a form RDKit would not choose)."""
+    current = {p: o for p, o in _bond_map(asset).items() if asset.symbols[p[0]] == "C" == asset.symbols[p[1]]}
+    other = next(f for f in _kekule_forms(asset) if f != current)
+    bonds = [
+        {"i": b.i, "j": b.j, "order": other.get((b.i, b.j), b.order)} for b in asset.bonds
+    ]
+    return _asset_with(asset, bonds=bonds)
+
+
+@pytest.mark.parametrize("smiles", R23)
+def test_us6_asset_to_mol_to_asset_equals_the_asset_but_for_provenance(smiles):
+    asset = asset_of(smiles)
+    back = adapters.from_rdkit_mol(adapters.to_rdkit_mol(asset))
+    assert _without_provenance(back) == _without_provenance(asset)
+    prov = dict(back.provenance)
+    assert prov["adapter_function"] == "from_rdkit_mol" and "smiles" not in prov
+
+
+def test_us6_every_kekule_form_of_naphthalene_survives_the_round_trip_r9():
+    asset = asset_of(NAPHTHALENE)
+    forms = _kekule_forms(asset)
+    assert len(forms) == 3  # naphthalene has three Kekule structures
+    for form in forms:
+        bonds = [{"i": b.i, "j": b.j, "order": form.get((b.i, b.j), b.order)} for b in asset.bonds]
+        variant = _asset_with(asset, bonds=bonds)
+        back = adapters.from_rdkit_mol(adapters.to_rdkit_mol(variant))
+        assert _without_provenance(back) == _without_provenance(variant)
+    assert sum(1 for f in forms if _bond_map(_other_kekule(asset)).items() >= f.items()) >= 1
+
+
+def test_r9_no_aromatic_flag_is_set_and_orders_are_the_assets():
+    asset = _other_kekule(asset_of(NAPHTHALENE))
+    mol = adapters.to_rdkit_mol(asset)
+    assert not any(a.GetIsAromatic() for a in mol.GetAtoms())
+    assert not any(b.GetIsAromatic() for b in mol.GetBonds())
+    assert {b.GetBondType() for b in mol.GetBonds()} <= {Chem.BondType.SINGLE, Chem.BondType.DOUBLE}
+    got = {(b.GetBeginAtomIdx(), b.GetEndAtomIdx()): float(b.GetBondTypeAsDouble()) for b in mol.GetBonds()}
+    assert got == {(min(k), max(k)): v for k, v in _bond_map(asset).items()}
+
+
+def test_r10_graph_key_asset_differs_between_two_spellings_and_infer_does_not():
+    a = asset_of(NAPHTHALENE)
+    spellings = []
+    for form in _kekule_forms(a):
+        bonds = [{"i": b.i, "j": b.j, "order": form.get((b.i, b.j), b.order)} for b in a.bonds]
+        spellings.append(_asset_with(a, bonds=bonds))
+    keys = {graph_key(s, bonds="asset") for s in spellings}
+    assert len(keys) == 2  # the central-double-bond form is not isomorphic to the other two
+    assert len({graph_key(s, bonds="infer") for s in spellings}) == 1
+    assert len({graph_key(s, bonds="infer") for s in spellings + [a]}) == 1
+
+
+@pytest.mark.parametrize("smiles", R23)
+def test_us6_mol_to_asset_to_mol_keeps_order_elements_orders_charges_maps_and_coordinates(smiles):
+    mol = embedded(smiles)
+    if "[H:" in smiles:
+        p = Chem.SmilesParserParams()
+        p.removeHs = False
+        keep = Chem.RemoveHsParameters()
+        keep.removeMapped = False
+        mol = Chem.AddHs(Chem.RemoveHs(Chem.MolFromSmiles(smiles, p), keep))
+        heavy_first = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() != 1] + [
+            a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 1
+        ]
+        mol = Chem.RenumberAtoms(mol, heavy_first)
+        params = rdDistGeom.ETKDGv3()
+        params.randomSeed = 61453
+        params.numThreads = 1
+        assert rdDistGeom.EmbedMolecule(mol, params) == 0
+    want = Chem.Mol(mol)
+    if any(b.GetIsAromatic() for b in want.GetBonds()):
+        Chem.Kekulize(want, clearAromaticFlags=True)
+    out = adapters.to_rdkit_mol(adapters.from_rdkit_mol(mol))
+    assert [a.GetAtomicNum() for a in out.GetAtoms()] == [a.GetAtomicNum() for a in want.GetAtoms()]
+    assert [a.GetFormalCharge() for a in out.GetAtoms()] == [a.GetFormalCharge() for a in want.GetAtoms()]
+    assert [a.GetAtomMapNum() for a in out.GetAtoms()] == [a.GetAtomMapNum() for a in want.GetAtoms()]
+    bonds = lambda m: sorted(  # noqa: E731
+        (min(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), max(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), b.GetBondType())
+        for b in m.GetBonds()
+    )
+    assert bonds(out) == bonds(want)
+    assert np.array_equal(out.GetConformer().GetPositions(), mol.GetConformer().GetPositions())
+
+
+def test_r5_an_all_zeros_formal_charges_asset_comes_back_as_none():
+    asset = asset_of("CCO")
+    zeros = _asset_with(asset, formal_charges=(0,) * asset.n_atoms)
+    assert zeros.formal_charges == (0,) * asset.n_atoms
+    mol = adapters.to_rdkit_mol(zeros)
+    assert {a.GetFormalCharge() for a in mol.GetAtoms()} == {0}
+    assert adapters.from_rdkit_mol(mol).formal_charges is None
+    assert adapters.to_rdkit_mol(asset).GetProp("eta_chemkit_charge") == "0"  # None and zeros alike
+
+
+@pytest.mark.parametrize("smiles", CHARGED)
+def test_charges_and_site_of_each_charge_are_carried(smiles):
+    asset = asset_of(smiles)
+    mol = adapters.to_rdkit_mol(asset)
+    assert [a.GetFormalCharge() for a in mol.GetAtoms()] == list(asset.formal_charges or (0,) * asset.n_atoms)
+    assert mol.GetProp("eta_chemkit_charge") == str(asset.charge)
+
+
+def _flat_difluoroethene(trans: bool, **prov) -> ChemicalAsset:
+    second_f = (1.93, -1.1, 0.0) if trans else (1.93, 1.1, 0.0)
+    second_h = (1.83, 0.9, 0.0) if trans else (1.83, -0.9, 0.0)
+    return ChemicalAsset(
+        symbols=("C", "C", "F", "F", "H", "H"),
+        atomic_numbers=(6, 6, 9, 9, 1, 1),
+        coords=[(0.0, 0.0, 0.0), (1.33, 0.0, 0.0), (-0.6, 1.1, 0.0), second_f, (-0.5, -0.9, 0.0), second_h],
+        bonds=[
+            {"i": 0, "j": 1, "order": 2.0},
+            {"i": 0, "j": 2, "order": 1.0},
+            {"i": 1, "j": 3, "order": 1.0},
+            {"i": 0, "j": 4, "order": 1.0},
+            {"i": 1, "j": 5, "order": 1.0},
+        ],
+        provenance=prov,
+    )
+
+
+def _double_bond_stereo(mol) -> Chem.BondStereo:
+    return next(b for b in mol.GetBonds() if b.GetBondType() == Chem.BondType.DOUBLE).GetStereo()
+
+
+def test_r12_a_flat_three_d_alkene_keeps_its_configuration():
+    trans = adapters.to_rdkit_mol(_flat_difluoroethene(True))
+    cis = adapters.to_rdkit_mol(_flat_difluoroethene(False))
+    assert _double_bond_stereo(trans) == Chem.BondStereo.STEREOE
+    assert _double_bond_stereo(cis) == Chem.BondStereo.STEREOZ
+    assert trans.GetConformer().Is3D()
+    back = adapters.from_rdkit_mol(trans)
+    assert dict(back.provenance)["coords_kind"] == "rdkit_conformer"
+
+
+def test_r12_a_depiction_asset_gets_no_stereo_and_a_two_d_conformer():
+    mol = adapters.to_rdkit_mol(_flat_difluoroethene(True, coords_kind="2d_depiction"))
+    assert _double_bond_stereo(mol) == Chem.BondStereo.STEREONONE
+    assert not mol.GetConformer().Is3D()
+    assert dict(adapters.from_rdkit_mol(mol).provenance)["coords_kind"] == "2d_depiction"
+
+
+def test_r12_a_depiction_from_smiles_round_trips_as_a_depiction():
+    asset = adapters.from_smiles("CCO", embed_3d=False)
+    back = adapters.from_rdkit_mol(adapters.to_rdkit_mol(asset))
+    assert dict(back.provenance)["coords_kind"] == "2d_depiction"
+    assert _without_provenance(back) == _without_provenance(asset)
+
+
+def test_r13_the_chain_from_smiles_to_mol_to_asset_clears_smiles_and_embed_keys():
+    first = adapters.from_smiles("C[C@H](F)Cl")
+    assert {"smiles", "embed_method", "embed_seed", "embed_threads"} <= set(first.provenance)
+    chained = adapters.from_rdkit_mol(adapters.to_rdkit_mol(first))
+    prov = dict(chained.provenance)
+    assert not {"smiles", "embed_method", "embed_seed", "embed_threads"} & set(prov)
+    assert prov["adapter_function"] == "from_rdkit_mol"
+
+
+def test_the_four_properties_are_written_r15():
+    asset = asset_of("C[CH2]")
+    mol = adapters.to_rdkit_mol(asset)
+    assert mol.GetProp("eta_chemkit_charge") == "0"
+    assert mol.GetProp("eta_chemkit_multiplicity") == "2"
+    assert mol.GetProp("eta_chemkit_version") == __import__("eta_chemkit").__version__
+    text = mol.GetProp("eta_chemkit_provenance")
+    assert json.loads(text) == dict(asset.provenance)
+    assert text == json.dumps(dict(asset.provenance), sort_keys=True)
+    back = adapters.from_rdkit_mol(mol)
+    assert back.multiplicity == 2 and dict(back.provenance)["multiplicity_source"] == "property"
+
+
+def test_no_per_atom_radical_electrons_are_set_by_the_adapter_r15(monkeypatch):
+    mol = adapters.to_rdkit_mol(asset_of("C[CH2]"))
+    # The multiplicity rides in the property; the adapter itself never calls SetNumRadicalElectrons.
+    calls = []
+    original = Chem.Atom.SetNumRadicalElectrons
+    monkeypatch.setattr(Chem.Atom, "SetNumRadicalElectrons", lambda self, n: calls.append(n) or original(self, n), raising=False)
+    adapters.to_rdkit_mol(asset_of("C[CH2]"))
+    assert calls == [] and mol.GetProp("eta_chemkit_multiplicity") == "2"
+
+
+def test_a_single_atom_ion_is_accepted_and_has_no_bonds():
+    ion = ChemicalAsset(symbols=("Cl",), atomic_numbers=(17,), coords=[(0.0, 0.0, 0.0)], charge=-1, formal_charges=(-1,))
+    mol = adapters.to_rdkit_mol(ion)
+    assert mol.GetNumAtoms() == 1 and mol.GetAtomWithIdx(0).GetFormalCharge() == -1
+    assert adapters.from_rdkit_mol(mol).formal_charges == (-1,)
+
+
+def test_us7_to_rdkit_mol_refusals_and_their_fixes():
+    ammonium = asset_of("C[NH3+]")
+    unknown = _asset_with(ammonium, formal_charges=None)
+    err = raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda: adapters.to_rdkit_mol(unknown))  # R3
+    assert "formal_charges" in (err.suggested_fix or "") and "per-atom" in err.message
+    asset = asset_of("CCO")
+    half = [{"i": b.i, "j": b.j, "order": 1.5 if (b.i, b.j) == (0, 1) else b.order} for b in asset.bonds]
+    err = raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda: adapters.to_rdkit_mol(_asset_with(asset, bonds=half)))  # R9
+    assert "kekulize" in (err.suggested_fix or "").lower() and "0" in err.message and "1" in err.message
+    bondless = _asset_with(asset, bonds=[])
+    err = raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda: adapters.to_rdkit_mol(bondless))  # R20
+    assert "infer_bonds" in (err.suggested_fix or "")
+
+
+def test_us7_an_unsanitizable_structure_names_the_rdkit_exception_type():
+    methane = asset_of("C")
+    extra = ChemicalAsset(
+        symbols=("C", "H", "H", "H", "H", "H"),
+        atomic_numbers=(6, 1, 1, 1, 1, 1),
+        coords=[(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1)],
+        bonds=[{"i": 0, "j": k, "order": 1.0} for k in range(1, 6)],
+    )
+    assert methane.n_atoms == 5
+    err = raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda: adapters.to_rdkit_mol(extra))
+    assert "Exception" in err.message  # the RDKit exception type (AtomValenceException), never its text
+
+
+def test_us7_an_rdkit_failure_inside_to_rdkit_mol_never_escapes(monkeypatch):
+    monkeypatch.setattr(Chem, "SanitizeMol", lambda *a, **k: (_ for _ in ()).throw(ValueError("boom")))
+    err = raises(ErrorCode.UNSUPPORTED_STRUCTURE, lambda: adapters.to_rdkit_mol(asset_of("CCO")))
+    assert "ValueError" in err.message and "boom" not in err.message
+
+
+def test_to_rdkit_mol_returns_a_new_molecule_and_never_mutates_the_asset():
+    asset = asset_of("C[C@H](F)Cl")
+    before = asset.model_dump_json()
+    first = adapters.to_rdkit_mol(asset)
+    second = adapters.to_rdkit_mol(asset)
+    assert asset.model_dump_json() == before
+    assert first is not second
+    assert first.ToBinary(Chem.PropertyPickleOptions.AllProps) == second.ToBinary(Chem.PropertyPickleOptions.AllProps)
+    first.GetAtomWithIdx(0).SetFormalCharge(1)
+    first.GetConformer().SetAtomPosition(0, (9.0, 9.0, 9.0))
+    third = adapters.to_rdkit_mol(asset)
+    assert third.GetAtomWithIdx(0).GetFormalCharge() == 0
+    assert tuple(third.GetConformer().GetPositions()[0]) == asset.coords[0]
+
+
+def test_to_rdkit_mol_is_deterministic():
+    asset = asset_of("CC(C)Cc1ccc(cc1)C(C)C(=O)O")
+    a, b = adapters.to_rdkit_mol(asset), adapters.to_rdkit_mol(asset)
+    assert a.ToBinary(Chem.PropertyPickleOptions.AllProps) == b.ToBinary(Chem.PropertyPickleOptions.AllProps)
+    assert Chem.MolToSmiles(a) == Chem.MolToSmiles(b)
+
+
+def test_the_placeholder_is_gone():
+    for name in ("from_smiles", "from_rdkit_mol", "to_rdkit_mol"):
+        assert "not yet built" not in (getattr(rdkit_adapter, name).__doc__ or "")
+    assert not hasattr(rdkit_adapter, "_not_built")
+
+
+def test_no_implicit_hydrogens_are_added_to_an_atom_the_asset_leaves_bare():
+    """Every hydrogen is an atom of the asset: a bare oxygen stays a bare oxygen (mission section 5.3 step 3)."""
+    bare = ChemicalAsset(symbols=("O",), atomic_numbers=(8,), coords=[(0.0, 0.0, 0.0)], multiplicity=3)
+    mol = adapters.to_rdkit_mol(bare)
+    atom = mol.GetAtomWithIdx(0)
+    assert atom.GetNoImplicit() and atom.GetTotalNumHs() == 0 and mol.GetNumAtoms() == 1
+    water_less = adapters.from_rdkit_mol(mol)
+    assert water_less.symbols == ("O",)

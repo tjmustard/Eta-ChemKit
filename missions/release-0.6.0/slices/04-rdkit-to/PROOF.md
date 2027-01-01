@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: live 246 passed 0 skipped in check env; parts 1, 2, 3 and licence gate exit 0 through the lane
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
