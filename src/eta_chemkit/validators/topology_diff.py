@@ -4,8 +4,8 @@ Three tiers, graph only (R6): ``IDENTICAL_INDEXED`` (same elements, bonds and st
 ``EQUIVALENT_RELABELED`` (the graphs are isomorphic and the atoms that moved may, at equal element
 order, only be H or degree-1 atoms) and ``CHEMICALLY_CHANGED``. The order and the short-circuits
 are R10's. The search is slice 05's ``find_isomorphism``; this module adds the component-wise
-matching that keeps a box of identical fragments cheap, the result model and the stereo hook
-that slice 07 fills.
+matching that keeps a box of identical fragments cheap, the result model and the stereo check
+(R3, slice 07).
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from eta_chemkit.core.asset import ChemicalAsset
 from eta_chemkit.core.errors import ChemKitError, ErrorCode, ErrorPayload
 from eta_chemkit.core.frozen import FrozenMap, FrozenModel
 from eta_chemkit.core.permutations import IndexPermutation
+from eta_chemkit.geom._graph import BondGraph, stereocentres
 from eta_chemkit.geom.mapping import BOND_RULES
 from eta_chemkit.validators._isomorphism import Budget, Graph, canonical_form, find_isomorphism
 from eta_chemkit.validators.preflight import _graph, _invalid, _is_int, _is_real
@@ -247,7 +248,22 @@ def _match(g1: Graph, g2: Graph, pins: frozenset[int], budget: Budget) -> dict[i
     return dict(sorted(out.items()))
 
 
-# ---- the stereo hook (slice 07) -----------------------------------------------------------------
+# ---- the stereo hook (slice 07, mission R3) -----------------------------------------------------
+
+_STEREO_MIN_VOLUME = 0.2  # |V| of an ideal tetrahedron is about 0.77; below this a centre is unjudged
+
+
+def _signed_volume(coords: Any, centre: int, neighbours: Any) -> float:
+    """``det[u1, u2, u3]`` of the unit vectors from ``centre`` to its first three ``neighbours``."""
+    units = []
+    for m in tuple(neighbours)[:3]:
+        d = [coords[m][k] - coords[centre][k] for k in range(3)]
+        norm = math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
+        if norm == 0.0:
+            return 0.0  # coincident atoms: no direction, so no judgement
+        units.append([x / norm for x in d])
+    (a0, a1, a2), (b0, b1, b2), (c0, c1, c2) = units
+    return a0 * (b1 * c2 - b2 * c1) - a1 * (b0 * c2 - b2 * c0) + a2 * (b0 * c1 - b1 * c0)
 
 
 def _stereo_findings(
@@ -257,8 +273,60 @@ def _stereo_findings(
     pi: dict[int, int],
     budget: Budget,
 ) -> tuple[tuple[int, ...], tuple[int, ...]]:
-    """``(inverted, unjudged)`` for the tier's ``pi`` (mission R3). Slice 07 fills it; here it is empty."""
-    return (), ()
+    """``(inverted, unjudged)`` for the tier's ``pi`` (mission R3).
+
+    The judged centres are ``stereocentres()`` of ``before``'s graph. ``pi`` is an isomorphism, so
+    that graph is ``g_after`` pulled back through ``pi``: no second bond inference. A centre is
+    judged when ``|V|`` is at least ``_STEREO_MIN_VOLUME`` in both structures. When ``pi`` inverts
+    one, the inversion stands only if no unpinned automorphism ``sigma`` of ``after``'s graph
+    makes ``sigma(pi)`` invert none of the judged centres (identity tried first), so a meso or C2
+    relabel is never a finding. ``TOPOLOGY_SEARCH_LIMIT`` propagates.
+
+    Known limit (slice 05 audit, deviation 1): the search offers ``admissible`` one representative
+    twin assignment per class, so a judged centre that is itself a twin (two atoms bonded to the
+    same four mutually distinct atoms) could be missed; essentially absent in real molecules.
+    """
+    if not pi:
+        return (), ()
+    back = {b: a for a, b in pi.items()}
+    graph = BondGraph(
+        n=len(pi),
+        edges=frozenset(tuple(sorted((back[i], back[j]))) for i, j, _ in g_after.edges),  # type: ignore[misc]
+        protected=frozenset(),
+        supplied=True,
+        isolated=(),
+        atomic_numbers=tuple(before.atomic_numbers),
+    )
+    nbrs: dict[int, list[int]] = {}
+    for i, j in graph.edges:
+        nbrs.setdefault(i, []).append(j)
+        nbrs.setdefault(j, []).append(i)
+    judged: list[tuple[int, list[int], float]] = []  # (centre, sorted neighbours, V_before)
+    unjudged: list[int] = []
+    inverted: list[int] = []
+    for c in sorted(stereocentres(graph, before.atomic_numbers)):
+        ns = sorted(nbrs[c])
+        v0 = _signed_volume(before.coords, c, ns)
+        v1 = _signed_volume(after.coords, pi[c], [pi[m] for m in ns])
+        if abs(v0) < _STEREO_MIN_VOLUME or abs(v1) < _STEREO_MIN_VOLUME:
+            unjudged.append(c)
+            continue
+        judged.append((c, ns, v0))
+        if (v0 > 0) != (v1 > 0):
+            inverted.append(c)
+    if not inverted:
+        return (), tuple(unjudged)
+
+    def keeps_all(sigma: dict[int, int]) -> bool:
+        for c, ns, v0 in judged:
+            v = _signed_volume(after.coords, sigma[pi[c]], [sigma[pi[m]] for m in ns])
+            if abs(v) >= _STEREO_MIN_VOLUME and (v0 > 0) != (v > 0):
+                return False
+        return True
+
+    if find_isomorphism(g_after, g_after, pinned=(), admissible=keeps_all, budget=budget) is not None:
+        return (), tuple(unjudged)
+    return tuple(inverted), tuple(unjudged)
 
 
 # ---- notes and payloads -------------------------------------------------------------------------

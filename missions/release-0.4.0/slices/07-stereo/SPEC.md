@@ -10,7 +10,7 @@ intent: "Fill slice 06's stereo hook with mission R3 exactly (normalised signed 
 depends_on: [OPR.0.4.0.6]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: validators
 parent: eta_chemkit
 hacf_touches: [src/eta_chemkit/validators/topology_diff.py, tests/test_topology_stereo.py, tests/_validator_fixtures.py]
@@ -61,10 +61,10 @@ US13
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Fixtures and failing tests (items 4-5) through the lane; record which fail.
-- [ ] The volume, the threshold and the hook body (items 1-2).
-- [ ] The search continuation and the payloads (item 3).
-- [ ] The whole suite (slice 06's tests unchanged) and the licence gate through the lane; ledger update (`validators`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Fixtures and failing tests (items 4-5) through the lane; record which fail.
+- [x] The volume, the threshold and the hook body (items 1-2).
+- [x] The search continuation and the payloads (item 3).
+- [x] The whole suite (slice 06's tests unchanged) and the licence gate through the lane; ledger update (`validators`) via `hyper_ledger.py` and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test and timing through the host heavy-job lane (`hacf-host.py job run`; the standing grant covers measured runs under 60 s and 300 MB). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 

@@ -812,7 +812,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: validators
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - src/eta_chemkit/validators/*.py
   - src/eta_chemkit/validators/__init__.py
@@ -827,8 +827,9 @@ nodes:
   - tests/test_isomorphism.py
   - src/eta_chemkit/validators/topology_diff.py
   - tests/test_topology_diff.py
+  - tests/test_topology_stereo.py
   description: >-
-    Validation package eta_chemkit.validators (v0.4.0, OPR.0.4.0.1-3, 5, 6); imports
+    Validation package eta_chemkit.validators (v0.4.0, OPR.0.4.0.1-3, 5-7); imports
     core and geom only, not imported by eta_chemkit, core or geom. Exports PROFILES,
     TIERS, ValidationReport, TopologyDiffResult, preflight, diff_topology, graph_key.
     preflight.py: mission R7's contract (argument faults raise INVALID_VALIDATION_INPUT,
@@ -844,9 +845,12 @@ nodes:
     and TopologyDiffResult per R4, R10, R15, R16 (composition, charge state, one bond
     source, IDENTICAL_INDEXED by index, else a pinned find_isomorphism matched component
     by component; at equal element order only H and degree-1 atoms move; index-level
-    bond lists when no map); _stereo_findings is slice 07's empty hook. Tests: test_preflight_validator,
-    test_preflight_valence, test_graph_key, test_isomorphism, test_topology_diff;
-    fixtures in _validator_fixtures.py.
+    bond lists when no map); _stereo_findings is R3's stereo check: normalised signed
+    volume of unit vectors at the stereocentres() of before's graph (|V| >= 0.2 in
+    both), compared under the tier's map and judged up to an unpinned automorphism
+    of after's graph, so meso/C2 relabels are no finding. Tests: test_preflight_validator,
+    test_preflight_valence, test_graph_key, test_isomorphism, test_topology_diff,
+    test_topology_stereo; fixtures in _validator_fixtures.py.
   inputs:
   - data_type: ChemicalAsset, ChemKitError/ErrorCode/ErrorPayload, FrozenModel/FrozenMap
       and IndexPermutation from core
@@ -878,7 +882,7 @@ nodes:
     member_of:
     - eta_chemkit
   provenance:
-    last_slice: OPR.0.4.0.6
+    last_slice: OPR.0.4.0.7
   review:
     reviewed_at: '2027-01-01T05:23:04+00:00'
     reviewed_by: audit:OPR.0.4.0.6

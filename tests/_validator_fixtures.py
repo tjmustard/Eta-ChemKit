@@ -61,6 +61,12 @@ __all__ = [
     "methanol_stretched",
     "swap_atoms",
     "with_state",
+    "MESO_MIRROR",
+    "chfclbr",
+    "flattened_chfclbr",
+    "meso_dichlorodifluoroethane",
+    "mirrored",
+    "reordered",
 ]
 
 OH = 0.96  # angstrom
@@ -669,3 +675,88 @@ def cope_after() -> ChemicalAsset:
 def bicyclopentyl_reordered(k: int = 1) -> ChemicalAsset:
     """Bicyclopentyl with its atoms reordered by relabelling ``k`` (its element sequence differs from decalin's)."""
     return relabel(bicyclopentyl(), k)
+
+
+# ---- slice 07: idealised tetrahedra for the stereo check ---------------------------------------
+
+_TET = [(1.0, 1.0, 1.0), (1.0, -1.0, -1.0), (-1.0, 1.0, -1.0), (-1.0, -1.0, 1.0)]
+
+
+def _scaled(direction: tuple[float, float, float], length: float) -> tuple[float, float, float]:
+    norm = math.sqrt(sum(x * x for x in direction))
+    return tuple(length * x / norm for x in direction)  # type: ignore[return-value]
+
+
+def chfclbr() -> ChemicalAsset:
+    """(R)-or-(S)-CHFClBr, idealised: C 0, H 1, F 2, Cl 3, Br 4 on the four tetrahedral directions."""
+    lengths = [CH, 1.35, 1.77, 1.94]
+    coords = [(0.0, 0.0, 0.0)] + [_scaled(d, r) for d, r in zip(_TET, lengths)]
+    return ChemicalAsset.model_validate(
+        _mapping(["C", "H", "F", "Cl", "Br"], [6, 1, 9, 17, 35], coords)
+    )
+
+
+def mirrored(asset: ChemicalAsset) -> ChemicalAsset:
+    """``asset`` reflected through the plane x = 0 (same atoms and indices, opposite handedness)."""
+    return ChemicalAsset.model_validate(
+        {
+            "symbols": list(asset.symbols),
+            "atomic_numbers": list(asset.atomic_numbers),
+            "coords": [(-x, y, z) for x, y, z in asset.coords],
+            "charge": asset.charge,
+            "multiplicity": asset.multiplicity,
+            "bonds": [{"i": b.i, "j": b.j, "order": b.order} for b in asset.bonds],
+        }
+    )
+
+
+def reordered(asset: ChemicalAsset, order: list[int]) -> ChemicalAsset:
+    """``asset`` with atom ``p`` of the result taken from old atom ``order[p]`` (geometry only)."""
+    return ChemicalAsset.model_validate(
+        _mapping(
+            [asset.symbols[o] for o in order],
+            [asset.atomic_numbers[o] for o in order],
+            [tuple(asset.coords[o]) for o in order],
+            charge=asset.charge,
+            multiplicity=asset.multiplicity,
+        )
+    )
+
+
+def meso_dichlorodifluoroethane() -> ChemicalAsset:
+    """Meso FClHC-CHClF, anti, with an inversion centre at the origin.
+
+    Atoms: C 0-1, H 2-3, F 4-5, Cl 6-7; atom ``2k+1`` is the inversion image of atom ``2k``. The
+    swap of each pair is the mirror automorphism of the graph (``MESO_MIRROR``).
+    """
+    cc = 1.54
+    axial, radial = -1.0 / 3.0, math.sqrt(8.0) / 3.0
+    coords = [(-cc / 2.0, 0.0, 0.0), (cc / 2.0, 0.0, 0.0)]
+    halves = []
+    for length, azimuth in ((CH, 0.0), (1.35, 120.0), (1.77, 240.0)):
+        a = math.radians(azimuth)
+        halves.append(
+            (
+                -cc / 2.0 + length * axial,
+                length * radial * math.cos(a),
+                length * radial * math.sin(a),
+            )
+        )
+    for h in halves:
+        coords += [h, (-h[0], -h[1], -h[2])]
+    return ChemicalAsset.model_validate(
+        _mapping(["C", "C", "H", "H", "F", "F", "Cl", "Cl"], [6, 6, 1, 1, 9, 9, 17, 17], coords)
+    )
+
+
+MESO_MIRROR = [1, 0, 3, 2, 5, 4, 7, 6]
+
+
+def flattened_chfclbr() -> ChemicalAsset:
+    """CHFClBr with its four substituents nearly in one plane, so that ``|V|`` is well below 0.2."""
+    lengths = [CH, 1.35, 1.77, 1.94]
+    directions = [(1.0, 0.0, 0.05), (0.0, 1.0, -0.05), (-1.0, 0.0, 0.05), (0.0, -1.0, -0.05)]
+    coords = [(0.0, 0.0, 0.0)] + [_scaled(d, r) for d, r in zip(directions, lengths)]
+    return ChemicalAsset.model_validate(
+        _mapping(["C", "H", "F", "Cl", "Br"], [6, 1, 9, 17, 35], coords)
+    )
