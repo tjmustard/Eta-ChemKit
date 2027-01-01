@@ -10,7 +10,7 @@ intent: "Release v0.7.0: set __version__ and its pin, document the release in RE
 depends_on: [OPR.0.7.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_core_asset.py, README.md, CHANGELOG.md, docs/Living_Master_Plan.md, docs/ROADMAP.md, "skills/eta-chemkit/**"]
@@ -47,11 +47,11 @@ US15
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Move the pin in `tests/test_core_asset.py` to `"0.7.0"` first; run part 2 through the lane and record the failure.
-- [ ] Bump `__version__`; regenerate `API_REFERENCE.md` if `--check` fails (item 1).
-- [ ] README, CHANGELOG, Living Master Plan working copy, ROADMAP, the Mac check (items 2-5); the claim-by-claim check.
-- [ ] Every part separately through the lane; the floor run; `uv build` and the wheel gate; the remaining gates of item 6.
-- [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, with each part's counts, wall time and max RSS.
+- [x] Move the pin in `tests/test_core_asset.py` to `"0.7.0"` first; run part 2 through the lane and record the failure.
+- [x] Bump `__version__`; regenerate `API_REFERENCE.md` if `--check` fails (item 1).
+- [x] README, CHANGELOG, Living Master Plan working copy, ROADMAP, the Mac check (items 2-5); the claim-by-claim check.
+- [x] Every part separately through the lane; the floor run; `uv build` and the wheel gate; the remaining gates of item 6.
+- [x] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, with each part's counts, wall time and max RSS.
 
 **Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; a part killed at 120 s is a stop for the lead. Stage explicit paths only (never `dist/`). No tag, no push: both wait for TJ's go. No `--no-verify`.
 

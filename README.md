@@ -19,7 +19,8 @@
 - a selectable, closed set of named bond rules for `infer_bonds`, so each caller keeps its own bond graphs: ChemKit's own, Eta-TSOpt's and Eta-RxnCat's RDKit-compatible one (v0.3.1);
 - a pre-flight validator that reports physical and chemical faults before an engine run, a three-tier topology diff that tells a harmless relabelling from a real change, and an exact graph key, all in pure Python and numpy (v0.4.0);
 - one frozen, JSONL-serialisable `CalculationRecord` for every engine run, and a runner contract that drives externally installed engines in an isolated scratch directory and process group with a hard timeout, failing closed: xTB geometry optimisation and PySCF single-point energies ship, MACE and UMA are deferred (v0.5.0);
-- optional RDKit adapters between a SMILES string or an RDKit molecule and the structure, with a seeded, recorded 3D embedding, per-atom formal charges and the `ck-record/2` schema that carries them; the OIN-SMILES adapter is deferred (v0.6.0).
+- optional RDKit adapters between a SMILES string or an RDKit molecule and the structure, with a seeded, recorded 3D embedding, per-atom formal charges and the `ck-record/2` schema that carries them; the OIN-SMILES adapter is deferred (v0.6.0);
+- `eta-chem`, a deterministic command line over the same API (`validate`, `diff`, `align`, `scan dihedral`, `zmat convert`, `run`) whose `--json` output parses as ChemKit models and whose exit status names the model, and an agent skill with a generated API reference (v0.7.0).
 <!-- /hacf:pitch -->
 
 ---
@@ -463,6 +464,91 @@ asset or record reproduces byte for byte. The adapters write `None` when every a
   output geometry (it has no bonds either); the record still carries the input's. A permutation
   (`IndexPermutation.apply`) reorders `formal_charges` with the atoms.
 
+### Command line & agent skill (v0.7.0)
+
+`eta-chem` is a thin command line over the existing public API. It adds no science, no error code and
+no chemistry file format. Install it with the optional `[cli]` extra (the command line is built on
+[Typer](https://typer.tiangolo.com/), which lives only behind that extra):
+
+```sh
+pip install 'eta-chemkit[cli]'
+```
+
+Without the extra, `eta-chem` (and `python -m eta_chemkit.cli`) exits 3 with `MISSING_OPTIONAL_BACKEND`
+and the fix `pip install 'eta-chemkit[cli]'`: as JSON on stdout when `--json` is in the arguments, else
+as `[MISSING_OPTIONAL_BACKEND] ...` on stderr. `--help` and `--version` are included. The base install
+holds neither typer nor shellingham.
+
+| Command | Calls | `--json` document | Exit |
+|---|---|---|---|
+| `eta-chem validate IN [--profile organic\|organometallic\|ts_guess] [--active-bond I,J]...` | `preflight` | `ValidationReport` | 0 passed, 1 not |
+| `eta-chem diff BEFORE AFTER` | `diff_topology` | `TopologyDiffResult` | 1 iff `CHEMICALLY_CHANGED`, else 0 |
+| `eta-chem align MOBILE REFERENCE [--out F] [--force]` | `kabsch_align` | `AlignOutput` | 0 |
+| `eta-chem scan dihedral IN --atoms I,J,K,L --start S --end E --step D [--mode double\|single] [--out-dir DIR] [--force]` | `scan_dihedral` | `ScanOutput` | 0 |
+| `eta-chem zmat convert IN [--to-zmat\|--to-xyz]` | `xyz_to_zmatrix`, `zmatrix_to_xyz` | `ZMatrixOutput` (`--to-xyz`: `ChemicalAsset`) | 0 |
+| `eta-chem run ENGINE IN [--task T] [--executable P] [--python P] [--profile P\|--no-preflight] [--active-bond I,J]... [--timeout S] [--threads N] [--gfn N] [--opt-level L] [--method M] [--basis B] [--xc X] [--record LOG.jsonl] [--out F] [--force]` | `XtbRunner`, `PyscfRunner` | `CalculationRecord` | 0 iff `CONVERGED`, else 1 |
+
+`--version` prints the package version. Atom indices are 0-based. `--json` writes exactly one JSON line
+to stdout and nothing else.
+
+**The `--json` contract is eight models:** five from the API (`ValidationReport`, `TopologyDiffResult`,
+`CalculationRecord`, `ChemicalAsset`, `ErrorPayload`) and three that belong to the command line
+(`AlignOutput`, `ScanOutput`, `ZMatrixOutput`, in `eta_chemkit.cli.models`). `ZMatrixOutput` is also
+what `zmat convert --to-xyz` reads. The default text output is for people and is not a contract.
+
+**Exit codes.** An agent reads the exit code first.
+
+| Exit | Meaning | stdout with `--json` |
+|---|---|---|
+| 0 | ran; the result is good | the command's model |
+| 1 | ran; the result says no (`validate` not passed, `diff` changed, `run` not `CONVERGED`: read `status` and `errors`) | the command's model |
+| 2 | usage error (argument shape only) | nothing; the usage is on stderr |
+| 3 | a `ChemKitError`, or a bad input or environment | `ErrorPayload` |
+| 4 | ran, and the model is complete, but a requested write (`--out`, `--out-dir`, `--record`) failed | the command's model; one `[CODE] message` per failed write on stderr |
+| 70 | an unexpected exception (a bug); traceback on stderr | nothing |
+| 129, 130, 143 | SIGHUP, SIGINT, SIGTERM; a running engine's process group is killed and its scratch removed | nothing |
+| 141 | the reader of stdout closed the pipe | nothing |
+
+For 0, 1 and 4, parse the command's model (for 4, read stderr as well); for 3, parse `ErrorPayload`;
+for anything else, read stderr. Usage errors (exit 2) carry no JSON even under `--json`, because no
+usage error code exists; this is the default built, and whether to add one is open (Q-A in the
+CHANGELOG).
+
+**Limits and rules.**
+- `run` covers `xtb` `opt` and `pyscf` `energy` only. `mace` and `uma` return `MISSING_OPTIONAL_BACKEND`
+  (exit 3) before the input is read, and `pyscf` `opt` is refused; all three wait for v0.8.0.
+  For `run`, exit 1 means the engine ran or could not be started (an absent xtb or PySCF is a
+  `MISSING_OPTIONAL_BACKEND` record: read `record.status` and `record.errors`); exit 3 with
+  `MISSING_OPTIONAL_BACKEND` means no runner exists. Engines are never installed or run for you, and
+  the CLI never falls back from one to another.
+- `scan dihedral --mode` is the SDK's `mode`, not the double-ended Z-matrix builder. `double`: side A
+  (atoms on i's side) rotates by -Δ/2 and side B by +Δ/2; `single`: only side B rotates by Δ. The default is
+  `double`. `--start -180 --end 180 --step 15` gives 24 frames: a last target equal to the first modulo
+  360 is dropped. More than 1,000 frames, or a scan that wraps past 360° (two targets that are the same dihedral), is refused.
+- **No stdin:** `-` is an ordinary file name. `--` ends the options. Messages show a path as it was
+  given. `--force` on an `--out` that is a symlink replaces the link and never writes through it;
+  without `--force` any existing path, even a dangling symlink, counts as present. Nothing is
+  overwritten without `--force`, and the CLI deletes no file. An input over 64 MiB, or one that is
+  not a regular file, is `IO_ERROR`.
+- `eta-chem <command> --help` shows that command's help even when a required argument is missing, or
+  when extra positionals come before `--help`, as argparse did in the first build. Any other usage
+  mistake before `--help`, such as a value that fails its type or a choice, exits 2.
+- `eta-chem --help`, `--version` and each `<command> --help` start without loading numpy, pydantic,
+  scipy, RDKit or any ChemKit subpackage.
+- `import eta_chemkit` is faster: numpy, pydantic and `eta_chemkit.core` load on first use of a name.
+  The public names are the same objects. An import fault in `core` now surfaces at first attribute
+  access rather than at `import eta_chemkit`.
+
+**The agent skill.** `skills/eta-chemkit/SKILL.md` teaches an agent to write one Python script that
+imports `eta_chemkit` (with one runnable example, tested), and `skills/eta-chemkit/API_REFERENCE.md` is
+generated from the live API and the command spec by `tools/gen_api_reference.py`. A test fails when
+either drifts; regenerate with `uv run python -I tools/gen_api_reference.py` and never edit the file
+by hand.
+
+**Tested on** Linux: the suite on Python 3.12, and the generated reference check and its test on Python 3.12, 3.13 and 3.14, in the locked environment and in a lowest-direct floor environment, where one known test fails: on pydantic 2.6.0 a `bool` in `CalculationRecord.settings` reads back as a float (the locked environment is fine; upgrade pydantic; the fix is planned for v0.7.1). **macOS is unverified**; the
+three-command check for a Mac is in the CHANGELOG (`[0.7.0]`) and the Living Master Plan. Windows is not
+supported.
+
 ## Get Started
 
 ### 1. Prerequisites
@@ -474,6 +560,10 @@ asset or record reproduces byte for byte. The adapters write `None` when every a
 ```sh
 uv sync
 ```
+
+For the `eta-chem` command line, install the optional extra: `pip install 'eta-chemkit[cli]'` (in this
+repository `uv sync` installs it as part of the dev group). Without it the base install has no
+command line and `eta-chem` says so (exit 3, `MISSING_OPTIONAL_BACKEND`).
 
 ## Use
 
@@ -505,9 +595,10 @@ The 12 names of `eta_chemkit.core` (also in `eta_chemkit`) are `ChemicalAsset`, 
 
 ## Directory Structure
 
-- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0) and the Z-matrix and ring-scan modules (v0.3.0); `validators/` holds the pre-flight validator, the graph engine, `graph_key` and the topology diff (v0.4.0); `logging/` holds `CalculationRecord` and its JSONL log, and `runners/` the runner contract and the xtb and PySCF runners (v0.5.0); `adapters/` holds the optional RDKit adapter (v0.6.0).
+- `src/eta_chemkit/` - the package: `core/` holds the structure, permutation, element, error and XYZ modules; `geom/` holds the rigid-geometry functions (v0.2.0) and the Z-matrix and ring-scan modules (v0.3.0); `validators/` holds the pre-flight validator, the graph engine, `graph_key` and the topology diff (v0.4.0); `logging/` holds `CalculationRecord` and its JSONL log, and `runners/` the runner contract and the xtb and PySCF runners (v0.5.0); `adapters/` holds the optional RDKit adapter (v0.6.0); `cli/` holds the `eta-chem` command line and its three output models (v0.7.0).
 - `tests/` - the acceptance suite and the licence-gate test.
-- `tools/` - `licence_gate.py`, the exact licence check over the locked and installed environment, and `build_scan_fixtures.py`, which writes scan fixture candidates for review (v0.3.0).
+- `tools/` - `licence_gate.py`, the exact licence check over the locked and installed environment, `build_scan_fixtures.py`, which writes scan fixture candidates for review (v0.3.0), and `gen_api_reference.py`, which generates the skill's API reference (v0.7.0).
+- `skills/eta-chemkit/` - the agent skill: `SKILL.md` and the generated `API_REFERENCE.md` (v0.7.0).
 - `docs/` - the roadmap and the living master plan.
 - `missions/` and `spec/` - the HACF mission, slice and architecture records.
 
@@ -518,7 +609,7 @@ Pre-1.0: the public API may change between minor versions.
 v0.1.0 is tested on Linux with Python 3.12.16, in the locked environment and in a lowest-direct
 environment. Python 3.13 and macOS have not been run. v0.2.0 adds `eta_chemkit.geom`,
 covalent radii and bond inference. v0.3.0 adds the Z-matrix round trip, the ring-scan builders and
-scans, and the fewest-cut selector. v0.3.1 adds the selectable bond rules. v0.4.0 adds the pre-flight validator, the three-tier topology diff and `graph_key`; its limits are listed above and in `CHANGELOG.md`. v0.5.0 adds calculation records and the runner contract with xtb (`opt`) and PySCF (`energy`); MACE and UMA are deferred, and no engine has been run against it. v0.6.0 adds the optional RDKit adapter (tested with RDKit 2026.09.2 on Linux x86-64; macOS not measured) and `formal_charges`; the OIN-SMILES adapter is deferred. Not yet
+scans, and the fewest-cut selector. v0.3.1 adds the selectable bond rules. v0.4.0 adds the pre-flight validator, the three-tier topology diff and `graph_key`; its limits are listed above and in `CHANGELOG.md`. v0.5.0 adds calculation records and the runner contract with xtb (`opt`) and PySCF (`energy`); MACE and UMA are deferred, and no engine has been run against it. v0.6.0 adds the optional RDKit adapter (tested with RDKit 2026.09.2 on Linux x86-64; macOS not measured) and `formal_charges`; the OIN-SMILES adapter is deferred. v0.7.0 adds the `eta-chem` command line (behind the optional `[cli]` extra), the lazy `import eta_chemkit` and the agent skill; it is tested on Linux (Python 3.12 to 3.14, see above), macOS is unverified and Windows is unsupported. Not yet
 included: `SystemState`, element masses, van der Waals radii (and so the van der Waals clash warning), and the extended XYZ and trajectory
 writers.
 
@@ -535,9 +626,10 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 - v0.4.0: Validation & Three-Tier Topology Diff (without the van der Waals clash warning, deferred)
 - v0.5.0: Calculation Logging & External Runner Contract (xtb `opt` and PySCF `energy`; MACE and UMA deferred)
 - v0.6.0: Optional Standalone Adapters (the RDKit adapter and `formal_charges`; OIN-SMILES deferred)
+- v0.7.0: Deterministic CLI & Agent CodeMode Skill (`run` covers xtb `opt` and PySCF `energy`; MACE, UMA and PySCF `opt` wait for v0.8.0)
 
 ### Planned
-- v0.7.0: Deterministic CLI & Agent CodeMode Skill
+- v0.8.0: Runner update (PySCF `opt` through geomeTRIC, MACE and UMA through ASE in the user's environment, the van der Waals clash check with Alvarez 2013 radii)
 - v0.9.0: Verification Harness & Ecosystem Integration Plan
 - v0.9.1: Eta-RxnCat Audit & Migration
 - v0.9.2: Eta-TSOpt Audit & Migration
@@ -556,3 +648,9 @@ MIT. See `LICENSE`. The core dependencies are limited to permissive licences, an
 `tools/licence_gate.py` checks the locked and installed environment against that rule.
 The numpy floor is `>=2.4.1`: earlier numpy releases declare only an ambiguous licence
 classifier, which the gate does not accept.
+
+`eta-chem` needs the optional `[cli]` extra: typer 0.35.0 (MIT), pinned in `uv.lock`, with its tree, of
+which shellingham (ISC) is admitted for that one package by TJ's decision (the gate's `admit` table).
+ruff 0.17.8 is a development-only tool: it is in the dev group and `uv.lock` only, never in the wheel, an
+extra or the runtime environment, and the gate's dev-only table lists its 25 bundled crates and fails if
+ruff ever reaches the wheel or the runtime environment.

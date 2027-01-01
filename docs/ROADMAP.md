@@ -10,10 +10,11 @@
 - v0.4.0: Validation & Three-Tier Topology Diff (the van der Waals clash warning is deferred)
 - v0.5.0: Calculation Logging & External Runner Contract (xtb `opt` and PySCF `energy`; MACE and UMA are deferred)
 - v0.6.0: Optional Standalone Adapters (the RDKit adapter and `formal_charges`; OIN-SMILES is deferred, on hold)
+- v0.7.0: Deterministic CLI & Agent CodeMode Skill (`eta-chem` behind the `[cli]` extra; `run` covers xtb `opt` and PySCF `energy`; macOS unverified)
 
 ## Planned
 
-- v0.7.0: Deterministic CLI & Agent CodeMode Skill
+- v0.8.0: Runner update (PySCF `opt` through geomeTRIC, MACE and UMA through ASE, the van der Waals clash check with Alvarez 2013 radii)
 - v0.9.0: Verification Harness & Ecosystem Integration Plan
 - v0.9.1: Eta-RxnCat Audit & Migration
 - v0.9.2: Eta-TSOpt Audit & Migration
