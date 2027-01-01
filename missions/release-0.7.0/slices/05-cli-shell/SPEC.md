@@ -14,7 +14,7 @@ hacf_status: compiled
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py, pyproject.toml, uv.lock, missions/release-0.7.0/NOTES.md]
-hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_lazy_exports.py, "-q"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py]]
+hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_lazy_exports.py, "-q"], [uv, run, python, "-I", tools/licence_gate.py]]
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
@@ -49,10 +49,10 @@ US4, US5
 - [ ] Write the budget test and the item 6 tests first; run through the lane and record failures.
 - [ ] `COMMANDS`, the parser builder, `main`, `__main__`, the stubs, `[project.scripts]`; `uv sync` so the console script installs (items 1-3).
 - [ ] `_io` (item 4).
-- [ ] Run `tests/test_cli.py`, part 3 and `tests/test_lazy_exports.py` through the lane; measure (item 7); ruff checks; the licence gate.
+- [ ] Run `tests/test_cli.py`, part 3 and `tests/test_lazy_exports.py` through the lane; measure (item 7); the licence gate.
 - [ ] `hypergraph_updater.py --from-diff` (creates the proposed `cli` node per mission §5.8); write the proof with `hyper_spec.py proof`.
 
-**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. Stage explicit paths only. No push.
+**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Stage explicit paths only. No push.
 
 ## 4. The Negative Space (Constraints)
 
@@ -68,7 +68,7 @@ US4, US5
 - [ ] US4: the budget test passes on all three entry paths for `--help`, `--version` and each command's `--help`, with the baseline check; the `choices` equality test passes.
 - [ ] US5 (shell): every R6 usage case exits 2 with empty stdout; each tested R3 row gives its code and exit; `write_new` refuses an existing file and a symlink and leaves no temp file.
 - [ ] The part 3/part 4 measurement and choice are recorded in the proof and `NOTES.md`.
-- [ ] `tests/test_cli.py`, part 3 and `tests/test_lazy_exports.py` pass through the lane; `ruff format --check`, `ruff check` and the licence gate exit 0.
+- [ ] `tests/test_cli.py`, part 3 and `tests/test_lazy_exports.py` pass through the lane; the licence gate exits 0.
 
 ## Source material
 

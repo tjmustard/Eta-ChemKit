@@ -14,7 +14,7 @@ hacf_status: compiled
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py]
-hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py]]
+hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, python, "-I", tools/licence_gate.py]]
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
@@ -50,10 +50,10 @@ US6, US7, US8, US5
 - [ ] Write the tests first (items 1-8) in `tests/test_cli.py`; run it through the lane and record the failures.
 - [ ] `cli/models.py` (item 1).
 - [ ] The three commands in `cli/_commands.py`, each returning `(model, exit_code, writes=())` per §5.2, chemistry imported inside the function (items 2-6).
-- [ ] Run `tests/test_cli.py` and part 3 through the lane, as slice 05 recorded in `NOTES.md` (part 3 with `tests/test_cli.py` if it joined, else part 3 and part 4 separately; `tests/test_cli.py` alone as the oracle lists); `ruff format --check`, `ruff check`, the licence gate.
+- [ ] Run `tests/test_cli.py` and part 3 through the lane, as slice 05 recorded in `NOTES.md` (part 3 with `tests/test_cli.py` if it joined, else part 3 and part 4 separately; `tests/test_cli.py` alone as the oracle lists); the licence gate.
 - [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, with R3's rows marked end-to-end or unit-only.
 
-**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
+**Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
 
 ## 4. The Negative Space (Constraints)
 
@@ -70,7 +70,7 @@ US6, US7, US8, US5
 - [ ] US7: `diff --json` equals `diff_topology(...)`; exit 1 iff `CHEMICALLY_CHANGED`, else 0.
 - [ ] US8: `--to-zmat --json` equals `ZMatrixOutput` of `xyz_to_zmatrix` plus charge and multiplicity; `--to-xyz` round-trips; malformed and non-`ZMatrixOutput` JSON give `INVALID_ZMATRIX`, exit 3, input bytes never echoed.
 - [ ] US5: the parametrised `--json` test passes for every row of item 7; R3's rows are listed as end-to-end or unit-only.
-- [ ] `tests/test_cli.py` and part 3 pass through the lane (R20 as slice 05 recorded); the R10 budget test still passes; `ruff format --check`, `ruff check` and the licence gate exit 0.
+- [ ] `tests/test_cli.py` and part 3 pass through the lane (R20 as slice 05 recorded); the R10 budget test still passes; the licence gate exits 0.
 
 ## Source material
 

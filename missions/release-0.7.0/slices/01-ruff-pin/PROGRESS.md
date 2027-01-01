@@ -6,11 +6,15 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: compiled
+- hacf_status: blocked
 - status: active
-- last event: 2027-01-01T10:15:14+00:00 compiled
+- last event: 2027-01-01T10:29:12+00:00 blocked
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
 
 - 2027-01-01T10:15:14+00:00 compiled - created by hyper_scope.py slice create
+- 2027-01-01T10:22:17+00:00 executing - escape_tracking: v1 Start: 63b2b5eca584a8fdd013c10db17295cdf1988654
+- 2027-01-01T10:23:04+00:00 blocked - STOP at item 2: ruff 0.17.8 wheels bundle 25 non-safe-list crates, not TJ's 23 (adds ruff_unicode_names2 Unicode-DFS-2016 and unicode-ident Unicode-3.0); nothing pinned
+- 2027-01-01T10:29:12+00:00 executing - escape_tracking: v1 Start: 63b2b5eca584a8fdd013c10db17295cdf1988654
+- 2027-01-01T10:29:12+00:00 blocked - STOP again: no ruff release with SBOM holds exactly TJ's 23 (0.15.13-0.17.8 have 24-25; 0.15.12 and older ship no SBOM); nothing pinned

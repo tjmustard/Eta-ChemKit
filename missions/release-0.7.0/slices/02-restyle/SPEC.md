@@ -14,7 +14,7 @@ hacf_status: compiled
 node_id: eta_chemkit
 parent: null
 hacf_touches: ["src/**/*.py", "tests/**/*.py", "tools/**/*.py", pyproject.toml, ".git-blame-ignore-revs", missions/release-0.7.0/NOTES.md]
-hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_geom_transforms.py, tests/test_geom_graph.py, tests/test_zmatrix_ring_scan.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_element_data_quantities.py, tests/test_formal_charges.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/test_lazy_exports.py, tests/test_licence_gate.py, tests/test_preflight_valence.py, tests/test_preflight_validator.py, tests/test_scan_fixtures.py, tests/test_topology_diff.py, tests/test_topology_stereo.py, tests/rdkit_check, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py]]
+hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_geom_transforms.py, tests/test_geom_graph.py, tests/test_zmatrix_ring_scan.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_element_data_quantities.py, tests/test_formal_charges.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/test_lazy_exports.py, tests/test_licence_gate.py, tests/test_preflight_valence.py, tests/test_preflight_validator.py, tests/test_scan_fixtures.py, tests/test_topology_diff.py, tests/test_topology_stereo.py, tests/rdkit_check, tests/test_api_reference.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [uv, run, python, "-I", tools/gen_api_reference.py, "--check"]]
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
@@ -36,23 +36,23 @@ US2
 
 ## Mini-requirements
 
-1. **Step 0, surface snapshot** (before any change): a throwaway script, outside the repository, whose full text goes in the proof, imports `eta_chemkit`, `.geom`, `.validators`, `.runners`, `.logging`, `.adapters` in a fresh interpreter and writes, per module: `sorted(__all__)`, `sorted(dir(m))`, and for each `__all__` name the `inspect.signature` string of a callable, the `model_fields` names and annotations of a pydantic model, or the `repr` of a constant. Its output's sha256 is recorded.
+1. **Step 0, surface snapshot** (before any change): a throwaway script, outside the repository, whose full text goes in the proof, imports `eta_chemkit`, `.cli`, `.geom`, `.validators`, `.runners`, `.logging`, `.adapters` in a fresh interpreter and writes, per module: `sorted(__all__)`, `sorted(dir(m))`, and for each `__all__` name the `inspect.signature` string of a callable, the `model_fields` names and annotations of a pydantic model, or the `repr` of a constant. Its output's sha256 is recorded.
 2. **Step 1, format:** `uv run ruff format src tests tools`. For every changed `.py`, compare `ast.dump(ast.parse(text))` before (from `git show HEAD:<path>`) and after, with each docstring (the first statement of a module, class or function when it is an expression of a `str` constant) replaced by `" ".join(value.split())`. Any difference fails. List the files whose docstrings changed (their change is whitespace only by construction).
 3. **Step 2, safe fixes:** `uv run ruff check --fix src tests tools` (never `--unsafe-fixes`; `F401` is unfixable by config). List each rule code applied and its files; summarise the AST diff of each changed file.
 4. **Step 3, residuals:** each remaining finding gets a `[tool.ruff.lint.per-file-ignores]` entry scoped to that one file and code, listed in the proof and in the mission's `NOTES.md` with a one-line reason (for example: `F401` in an `__init__.py` re-export; `F822` for a lazy `__all__` name). No manual code edit. No global `ignore`.
 5. **Step 4:** re-run the step 0 script; its output is byte-identical (sha256 equal).
-6. **Step 5:** `ruff format --check` and `ruff check` exit 0 on `src tests tools`; parts 1, 2 and 3 pass through the lane with their pre-restyle counts (recorded before step 1 and after).
+6. **Step 5:** `ruff format --check` and `ruff check` exit 0 on `src tests tools`; parts 1, 2 (with `tests/test_api_reference.py`) and 3, and `tests/test_cli.py` as slice 05 recorded, pass through the lane with their pre-restyle counts (recorded before step 1 and after); `tools/gen_api_reference.py --check` exits 0 and `skills/eta-chemkit/API_REFERENCE.md` is byte-unchanged (replan R22: the restyle now also covers `src/eta_chemkit/cli/`, `tools/gen_api_reference.py` and the two new test files).
 7. **Commits:** one restyle commit (the hook lints its staged `.py` files; output quoted). Then a second commit adding `.git-blame-ignore-revs` with a comment line and the restyle commit's full sha.
 8. **Audit set** (mission R15): `hypergraph_updater.py --from-diff` over the restyle commit; the proof lists every flagged node (expected: all 19, `frozen` included) for one audit pass with a per-node checklist that the change is mechanical only.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Run parts 1-3 through the lane and record the counts (before).
+- [ ] Run parts 1-3 and `tests/test_cli.py` through the lane and record the counts (before).
 - [ ] Write the snapshot script outside the repository; record output and sha256 (item 1).
 - [ ] `ruff format`; run the AST compare over every changed file; record (item 2).
 - [ ] `ruff check --fix`; record rules and AST summaries (item 3).
 - [ ] Add per-file ignores for residuals; record reasons in the proof and `NOTES.md` (item 4).
-- [ ] Re-run the snapshot; ruff checks; parts 1-3 through the lane (items 5-6).
+- [ ] Re-run the snapshot; ruff checks; parts 1-3, `tests/test_cli.py` and `gen_api_reference.py --check` through the lane (items 5-6).
 - [ ] Commit the restyle by explicit paths; then `.git-blame-ignore-revs` (item 7).
 - [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof` (item 8).
 
@@ -72,7 +72,7 @@ US2
 - [ ] US2 (format): every changed `.py` is docstring-normalised AST-identical before and after; the docstring-changed files are listed.
 - [ ] US2 (fixes): every applied safe-fix rule is listed with its files and AST summary; every residual has a per-file, per-code ignore with its reason (proof and `NOTES.md`).
 - [ ] US2 (surface): the public-surface snapshot's sha256 is equal before and after, with the script's text in the proof.
-- [ ] US2 (suite): parts 1, 2 and 3 pass through the lane with unchanged counts; `ruff format --check`, `ruff check` and the licence gate exit 0.
+- [ ] US2 (suite): parts 1, 2 and 3 and `tests/test_cli.py` pass through the lane with unchanged counts; `API_REFERENCE.md` is byte-unchanged and `--check` exits 0; `ruff format --check`, `ruff check` and the licence gate exit 0.
 - [ ] `.git-blame-ignore-revs` names the restyle commit's sha; the R15 audit set is listed node by node.
 
 ## Source material

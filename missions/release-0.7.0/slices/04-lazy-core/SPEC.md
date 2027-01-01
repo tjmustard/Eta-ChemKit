@@ -7,14 +7,14 @@ stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
 intent: "Make the 12 core names of eta_chemkit/__init__.py lazy through the existing _LAZY seam (Q-2 A) with mission R9's amendments, so import eta_chemkit loads no numpy, pydantic or eta_chemkit.core while every public name resolves to the same object."
-depends_on: [OPR.0.7.0.3]
+depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
 hacf_status: compiled
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_lazy_exports.py, pyproject.toml]
-hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_geom_transforms.py, tests/test_geom_graph.py, tests/test_zmatrix_ring_scan.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_element_data_quantities.py, tests/test_formal_charges.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/test_lazy_exports.py, tests/test_licence_gate.py, tests/test_preflight_valence.py, tests/test_preflight_validator.py, tests/test_scan_fixtures.py, tests/test_topology_diff.py, tests/test_topology_stereo.py, tests/rdkit_check, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py]]
+hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_geom_transforms.py, tests/test_geom_graph.py, tests/test_zmatrix_ring_scan.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_element_data_quantities.py, tests/test_formal_charges.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/test_lazy_exports.py, tests/test_licence_gate.py, tests/test_preflight_valence.py, tests/test_preflight_validator.py, tests/test_scan_fixtures.py, tests/test_topology_diff.py, tests/test_topology_stereo.py, tests/rdkit_check, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, python, "-I", tools/licence_gate.py]]
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
@@ -37,7 +37,7 @@ US3
 ## Mini-requirements
 
 1. **`_LAZY`**: the 12 core names map to `"eta_chemkit.core"`; a `"core"` entry resolves the submodule `eta_chemkit.core` itself. `__getattr__` stores each resolved object in `globals()` so later access is a plain global lookup. An unknown name still raises `AttributeError` as today.
-2. **`if TYPE_CHECKING:`** block importing every lazy name (core and the existing lazy ones) from its defining module, for type checkers and ruff; no run-time import. Any ruff ignore slice 02 added for this file and made unnecessary here is removed; none is added.
+2. **`if TYPE_CHECKING:`** block importing every lazy name (core and the existing lazy ones) from its defining module, for type checkers and ruff; no run-time import. (Slice 02 restyles this file later; it adds no ignore the block makes unnecessary.)
 3. `__all__`, `__dir__`, eager `__version__` and `from eta_chemkit import X` behave as today.
 4. **Tests** in `tests/test_lazy_exports.py` (additions only): in a subprocess, `import eta_chemkit` leaves `numpy`, `pydantic` and `eta_chemkit.core` out of `sys.modules`; each of the 12 names is the identical object to `eta_chemkit.core.<module>.<name>`; `eta_chemkit.core` is reachable as an attribute after a bare `import eta_chemkit`; after first access the name is in `vars(eta_chemkit)`; a top-level model instance pickles and unpickles equal, and `isinstance` holds across `eta_chemkit.ChemicalAsset` and `eta_chemkit.core.asset.ChemicalAsset`.
 5. **CHANGELOG note** (draft text for slice 10, in this slice's proof): an import fault in `core` now surfaces at first attribute access, not at `import eta_chemkit`.
@@ -46,10 +46,10 @@ US3
 
 - [ ] Write the item 4 tests; run through the lane and record which fail.
 - [ ] Change `eta_chemkit/__init__.py` (items 1-3).
-- [ ] Run parts 1, 2 and 3 through the lane; ruff checks; the licence gate.
+- [ ] Run parts 1, 2 and 3 through the lane; the licence gate.
 - [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
-**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. Stage explicit paths only. No push.
+**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`. ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Stage explicit paths only. No push.
 
 ## 4. The Negative Space (Constraints)
 
@@ -61,7 +61,7 @@ US3
 ## Proof contract
 
 - [ ] US3: the new tests fail before the change (recorded), then pass: no numpy, pydantic or `eta_chemkit.core` after `import eta_chemkit`; same objects for all 12 names; `eta_chemkit.core` reachable; caching; pickling and `isinstance`.
-- [ ] Parts 1, 2 and 3 pass through the lane with their slice 02 counts plus the new tests; `ruff format --check`, `ruff check` and the licence gate exit 0.
+- [ ] Parts 1, 2 and 3 pass through the lane with their v0.6.0 counts plus the new tests; the licence gate exits 0.
 - [ ] The CHANGELOG sentence for slice 10 is in the proof.
 
 ## Source material
@@ -79,4 +79,4 @@ N/A (non-visual slice).
 
 ## Dependencies
 
-- OPR.0.7.0.3 (the ruff chain is complete; this slice's files are linted clean).
+- None (replan R22: the first slice to run; the ruff slices 01-03 now run after slice 09).

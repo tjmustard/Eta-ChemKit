@@ -14,7 +14,7 @@ hacf_status: compiled
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py]
-hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py]]
+hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, python, "-I", tools/licence_gate.py]]
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
@@ -50,10 +50,10 @@ US11, US12, US5
 - [ ] Write the tests first (items 2-8) in `tests/test_cli.py`, with fakes from `make_fake` (the pattern of `tests/test_runners.py`, read only); run through the lane and record the failures.
 - [ ] `run` in `cli/_commands.py`: engine dispatch, the deferral first, option mapping, the runner call, `(record, exit_code, writes)` (items 1-5).
 - [ ] `main`: R1 (a) for `run` before the call, (b)-(d) after it; the signal handlers and `_Terminated`; SIGINT to 130 (items 6-7).
-- [ ] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice, with the R2 cases' times in the proof; `ruff format --check`, `ruff check`, the licence gate.
+- [ ] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice, with the R2 cases' times in the proof; the licence gate.
 - [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
-**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. A part killed at 120 s is a stop for the lead. Stage explicit paths only. No push. No `--no-verify`.
+**Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. A part killed at 120 s is a stop for the lead. Stage explicit paths only. No push. No `--no-verify`.
 
 ## 4. The Negative Space (Constraints)
 
@@ -68,7 +68,7 @@ US11, US12, US5
 - [ ] US11: with fakes, `run --json` parses as `CalculationRecord`; exit 0 iff `CONVERGED`, else 1; absent engine gives a `MISSING_OPTIONAL_BACKEND` record, exit 1; `mace`/`uma` give `ErrorPayload` `MISSING_OPTIONAL_BACKEND`, exit 3, before the input is read, no process started; R17's rules hold; a failed `--out` or `--record` write prints the record and exits 4; the ADR-0033 bad-path test gives the runner's own outcome.
 - [ ] US12: SIGTERM, SIGHUP and SIGINT mid-run exit 143, 129 and 130; after each the fake's process group is gone within 5 s and the scratch directory is empty; stdout empty.
 - [ ] US5: the parametrised `--json` test passes for every row of item 8, with no traceback on stdout.
-- [ ] `tests/test_cli.py` and part 3 pass through the lane under 120 s (R20 as slice 05 recorded); the R10 budget test still passes; `ruff format --check`, `ruff check` and the licence gate exit 0.
+- [ ] `tests/test_cli.py` and part 3 pass through the lane under 120 s (R20 as slice 05 recorded); the R10 budget test still passes; the licence gate exits 0.
 
 ## Source material
 

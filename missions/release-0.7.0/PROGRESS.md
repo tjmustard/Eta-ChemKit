@@ -13,7 +13,7 @@
 <!-- BEGIN HACF GENERATED: slice-table -->
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
-| OPR.0.7.0.1 | 01-ruff-pin | compiled |  | 2027-01-01T10:15:14+00:00 compiled |
+| OPR.0.7.0.1 | 01-ruff-pin | blocked |  | 2027-01-01T10:29:12+00:00 blocked |
 | OPR.0.7.0.2 | 02-restyle | compiled | OPR.0.7.0.1 | 2027-01-01T10:15:14+00:00 compiled |
 | OPR.0.7.0.3 | 03-ruff-gate | compiled | OPR.0.7.0.2 | 2027-01-01T10:15:15+00:00 compiled |
 | OPR.0.7.0.4 | 04-lazy-core | compiled | OPR.0.7.0.3 | 2027-01-01T10:15:15+00:00 compiled |

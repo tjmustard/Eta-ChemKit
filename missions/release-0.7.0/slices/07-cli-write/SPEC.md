@@ -14,7 +14,7 @@ hacf_status: compiled
 node_id: cli
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/cli/**", tests/test_cli.py]
-hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py]]
+hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_records.py, tests/test_runner_contract.py, tests/test_runners.py, tests/test_adapters.py, "-q"], [uv, run, python, "-I", tools/licence_gate.py]]
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
@@ -52,10 +52,10 @@ US9, US10, US5
 - [ ] Write the tests first (items 2-10) in `tests/test_cli.py`; run it through the lane and record the failures.
 - [ ] The R8 target function and its tests (item 3).
 - [ ] `align` and `scan dihedral` in `cli/_commands.py`, returning `(model, exit_code, writes)`; `main` runs R1 (a) before and (b)-(d) after, using slice 05's `_io` (items 1, 2, 4-8); R7's help text in `COMMANDS`.
-- [ ] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice; `ruff format --check`, `ruff check`, the licence gate.
+- [ ] Run `tests/test_cli.py` and part 3 through the lane per slice 05's recorded choice; the licence gate.
 - [ ] `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`, stating whether the SDK's `INVALID_GEOMETRY_INPUT` was reached through the CLI.
 
-**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
+**Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
 
 ## 4. The Negative Space (Constraints)
 
@@ -71,7 +71,7 @@ US9, US10, US5
 - [ ] US9: `align --json` equals `kabsch_align`; `--out` reads back equal; an existing target without `--force` is `IO_ERROR`, exit 3, checked before computing, nothing written; the raced target is refused; a failed write gives the model and exit 4.
 - [ ] US10: `-180 180 15` gives 24 frames; frames equal `scan_dihedral(..., mode=M)` for both modes; R8's refusals give `INVALID_SCAN_DEFINITION`; SDK faults keep their codes; `--out-dir` writes `frame_0000.xyz`... and refuses stale frames per R1 (c); help states R7's meaning.
 - [ ] US5: the parametrised `--json` test passes for every row of item 9, with no traceback on stdout.
-- [ ] `tests/test_cli.py` and part 3 pass through the lane (R20 as slice 05 recorded); the R10 budget test still passes; `ruff format --check`, `ruff check` and the licence gate exit 0.
+- [ ] `tests/test_cli.py` and part 3 pass through the lane (R20 as slice 05 recorded); the R10 budget test still passes; the licence gate exits 0.
 
 ## Source material
 

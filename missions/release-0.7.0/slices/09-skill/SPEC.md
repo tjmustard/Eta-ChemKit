@@ -14,7 +14,7 @@ hacf_status: compiled
 node_id: agent_skill
 parent: eta_chemkit
 hacf_touches: ["skills/eta-chemkit/**", tools/gen_api_reference.py, tests/test_api_reference.py]
-hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_api_reference.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_element_data_quantities.py, tests/test_formal_charges.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/test_lazy_exports.py, tests/test_licence_gate.py, tests/test_preflight_valence.py, tests/test_preflight_validator.py, tests/test_scan_fixtures.py, tests/test_topology_diff.py, tests/test_topology_stereo.py, tests/rdkit_check, tests/test_api_reference.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [uv, run, python, "-I", tools/gen_api_reference.py, "--check"], [uv, run, ruff, format, "--check", src, tests, tools], [uv, run, ruff, check, src, tests, tools], [uv, run, python, "-I", tools/licence_gate.py]]
+hacf_oracle: [[timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_api_reference.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_bond_rules.py, tests/test_bond_rules_tsopt.py, tests/test_core_asset.py, tests/test_core_elements.py, tests/test_element_data_quantities.py, tests/test_formal_charges.py, tests/test_graph_key.py, tests/test_isomorphism.py, tests/test_lazy_exports.py, tests/test_licence_gate.py, tests/test_preflight_valence.py, tests/test_preflight_validator.py, tests/test_scan_fixtures.py, tests/test_topology_diff.py, tests/test_topology_stereo.py, tests/rdkit_check, tests/test_api_reference.py, "-q"], [timeout, "-s", KILL, "120", /usr/bin/time, "-v", uv, run, pytest, tests/test_cli.py, "-q"], [uv, run, python, "-I", tools/gen_api_reference.py, "--check"], [uv, run, python, "-I", tools/licence_gate.py]]
 lore_refs: []
 hacf_legacy_source: null
 hacf_legacy_order: null
@@ -43,18 +43,18 @@ US13, US14
 5. **Drift tests** (US14) in `tests/test_api_reference.py`: `--check` exits 0 on the committed file; the rendering is byte-identical across two runs; with the live API monkeypatched in-process, the rendering differs from the committed file when a public name, a signature, a model field, an `ERROR_CODES` entry or a CLI option is added, removed or changed (one case each); the formatter exits 2 on an unknown default and on a `0x` rendering.
 6. **`API_REFERENCE.md`** is written only by the generator, never by hand.
 7. **R11 environments:** `--check` and `tests/test_api_reference.py` exit 0 on (a) the locked env (3.12.16); (b) the ADR-0004 lowest-direct floor env; (c) CPython 3.13 and (d) 3.14 envs built in a scratch directory outside the repository from `uv export --frozen`, with interpreters from `uv python` (CPython, PSF-2.0). `uv.lock` and `.venv` are unchanged (sha256 before and after in the proof). Every package version installed that is not in `uv.lock` has its licence read first (licence field and LICENSE file only) and recorded in the proof: package, version, licence, how it was read. A licence outside the project's rule is a stop for the lead.
-8. **R19 / R20:** `skills/` stays outside ruff (R4's config); `tools/gen_api_reference.py` and `tests/test_api_reference.py` are ruff-clean. `tests/test_api_reference.py` joins part 2 (R20); part 2 is measured through the lane under 120 s.
+8. **R19 / R20:** `skills/` stays outside ruff (R4's config); `tools/gen_api_reference.py` and `tests/test_api_reference.py` are restyled by slice 02 later (replan R22); the generator's output must not depend on its own formatting. `tests/test_api_reference.py` joins part 2 (R20); part 2 is measured through the lane under 120 s.
 
 ## 3. Implementation Plan (Task List)
 
 - [ ] Write `tests/test_api_reference.py` first (items 2, 3, 5); run it through the lane and record the failures.
 - [ ] `tools/gen_api_reference.py` with its formatters (item 4); generate `API_REFERENCE.md` (item 6).
 - [ ] `SKILL.md` with the marked example (items 1-2).
-- [ ] Run `tests/test_api_reference.py`, part 2 (with it) and `tests/test_cli.py` through the lane, separately; `gen_api_reference.py --check`; `ruff format --check`, `ruff check`, the licence gate.
+- [ ] Run `tests/test_api_reference.py`, part 2 (with it) and `tests/test_cli.py` through the lane, separately; `gen_api_reference.py --check`; the licence gate.
 - [ ] Build and run the floor, 3.13 and 3.14 envs outside the repo through the lane, recording licences first (item 7).
 - [ ] `hypergraph_updater.py --from-diff` (creates the proposed `agent_skill` node per mission §5.8); write the proof with `hyper_spec.py proof`.
 
-**Operating notes.** Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the env builds of item 7 go through the lane too; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
+**Operating notes.** ruff is not installed until slice 01 runs after slice 09 (mission R22), so the pre-commit hook's "ruff not found" skip is expected; slice 02 restyles this slice's files later. Every test run goes through the host heavy-job lane under `timeout -s KILL 120 /usr/bin/time -v`, one part per command, never the whole suite; the env builds of item 7 go through the lane too; the proof records counts, wall time and max RSS. Stage explicit paths only. No push. No `--no-verify`.
 
 ## 4. The Negative Space (Constraints)
 
@@ -69,7 +69,7 @@ US13, US14
 - [ ] US13: frontmatter `name: eta-chemkit` and a non-empty `description` of at most 1,024 characters; exactly one marker directly before a `python` block that runs under pytest and exits 0; every imported name resolves; R5's and R7's statements present; the zero-marker and two-marker cases fail the check.
 - [ ] US14: `gen_api_reference.py --check` and `tests/test_api_reference.py` exit 0 on the locked env, the floor env, 3.13 and 3.14; the add/remove/change cases for a name, a signature, a model field, an `ERROR_CODES` entry and a CLI option each fail without regeneration.
 - [ ] Licence record for every interpreter and package version not in `uv.lock`; `uv.lock` and `.venv` sha256 unchanged.
-- [ ] `tests/test_api_reference.py`, part 2 and `tests/test_cli.py` pass through the lane under 120 s; `ruff format --check`, `ruff check` and the licence gate exit 0.
+- [ ] `tests/test_api_reference.py`, part 2 and `tests/test_cli.py` pass through the lane under 120 s; the licence gate exits 0.
 
 ## Source material
 

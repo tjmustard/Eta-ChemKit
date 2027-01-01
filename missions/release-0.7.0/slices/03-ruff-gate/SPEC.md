@@ -36,7 +36,7 @@ US1
 
 ## Mini-requirements
 
-1. **Table** in `pyproject.toml`: `[[tool.eta-chemkit.licence-gate.dev-only]]` with `package = "ruff"`, `version = "<V>"` (slice 01's), `licence = "MIT"`, `bundled = [{crate = "...", licence = "..."}, ...]` (TJ's 23, as recorded in slice 01's proof), `decision = "TJ ruff A (qitem-20270101095705-6b162491b0601fa9)"`.
+1. **Table** in `pyproject.toml`: `[[tool.eta-chemkit.licence-gate.dev-only]]` with `package = "ruff"`, `version = "<V>"` (slice 01's), `licence = "MIT"`, `bundled = [{crate = "...", licence = "..."}, ...]` (the admitted set of mission Q-R, as recorded in slice 01's proof), `decision = "TJ ruff A (qitem-20270101095705-6b162491b0601fa9)"`.
 2. **Checks** in `tools/licence_gate.py` (R12), a dev-only package passes only when: (1) `uv.lock` holds it at exactly `version`; (2) it is reachable only from `[dependency-groups]`; (3) it is absent from `project.dependencies` and every extra; (4) it is absent from `uv export --frozen --no-dev --all-extras` output; (5) under `--wheel`, absent from the wheel's `Requires-Dist` and file list; (6) when installed in the running env, its `dist-info` SBOM crate list (names and licences) equals `bundled`. A stale entry (not locked, or another version) fails. Each failure prints which check and exits non-zero as the gate's other failures do.
 3. **Tests** in `tests/test_licence_gate.py` (additions only): one pass case, and one failing case per check (1)-(6) plus the stale entry, built from synthetic lock, pyproject, export and wheel fixtures in `tmp_path` the way the file's `build-time` tests are built.
 4. The gate's `allowed` list and its other tables are unchanged.
@@ -60,7 +60,7 @@ US1
 ## Proof contract
 
 - [ ] US1 (gate): the new tests fail before the checks exist (recorded), then `tests/test_licence_gate.py` passes through the lane with one passing and seven failing-case tests added.
-- [ ] US1 (live): `uv run python -I tools/licence_gate.py` exits 0 in the synced dev env, printing ruff as a dev-only package checked at `<V>` with its 23 crates.
+- [ ] US1 (live): `uv run python -I tools/licence_gate.py` exits 0 in the synced dev env, printing ruff as a dev-only package checked at `<V>` with its admitted crates (mission Q-R).
 - [ ] `ruff format --check` and `ruff check` exit 0 on `src tests tools`; `git diff` shows no change to older tests except additions in `tests/test_licence_gate.py`.
 
 ## Source material
