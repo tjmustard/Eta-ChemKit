@@ -6,6 +6,7 @@ import csv
 import functools
 import math
 from importlib import resources
+from typing import NamedTuple
 
 from eta_chemkit.core.errors import ChemKitError, ErrorCode
 
@@ -90,20 +91,39 @@ ELEMENT_DATA_SOURCES: dict[str, str] = {
 _DATA_HEADER = "z,symbol,quantity,source,variant,is_default,value,unit,locator"
 _RADIUS_QUANTITY = "covalent_radius"
 _DEFAULT_SOURCE = "cordero2008"
-_RADIUS_RANGE = (0.2, 2.7)  # angstrom, inclusive
-# The last Z each source must cover, Z 1 to that value with no gap (R10).
-_SOURCE_LAST_Z: dict[str, int] = {"cordero2008": 96, "pyykko2009": 118}
+
+
+class _QuantityRule(NamedTuple):
+    """What a row of one ``(quantity, source)`` must satisfy: a closed range, a unit and the Z coverage."""
+
+    range_lo: float
+    range_hi: float
+    unit: str
+    last_z: int  # Z 1 to this value, every element with exactly one default row (R10)
+
+
+# The rule of every ``(quantity, source)`` the loader accepts (mission R2). A row whose pair has no
+# rule is INVALID_ELEMENT_DATA. No vdW pair is registered until TJ names a source (Q-1).
+_RULES: dict[tuple[str, str], _QuantityRule] = {
+    (_RADIUS_QUANTITY, "cordero2008"): _QuantityRule(0.2, 2.7, "angstrom", 96),
+    (_RADIUS_QUANTITY, "pyykko2009"): _QuantityRule(0.2, 2.7, "angstrom", 118),
+}
+# The quantity each registered source of ``ELEMENT_DATA_SOURCES`` provides.
+_SOURCE_QUANTITY: dict[str, str] = {
+    "cordero2008": _RADIUS_QUANTITY,
+    "pyykko2009": _RADIUS_QUANTITY,
+}
 
 
 class _RadiusTable:
-    """Parsed covalent radii: every row by ``(source, z, variant)`` and the default per ``(source, z)``."""
+    """Parsed element data: every row by ``(quantity, source, z, variant)``, the default per ``(quantity, source, z)``."""
 
     __slots__ = ("by_variant", "defaults")
 
     def __init__(
         self,
-        by_variant: dict[tuple[str, int, str], float],
-        defaults: dict[tuple[str, int], float],
+        by_variant: dict[tuple[str, str, int, str], float],
+        defaults: dict[tuple[str, str, int], float],
     ) -> None:
         self.by_variant = by_variant
         self.defaults = defaults
@@ -119,13 +139,13 @@ def _bad_data(line: int, fault: str) -> ChemKitError:
 
 
 def _parse_table(text: str) -> _RadiusTable:
-    """Validate the element-data CSV text, one source at a time, and return its rows."""
+    """Validate the element-data CSV text against the ``(quantity, source)`` rules and return its rows."""
     lines = text.splitlines()
     if not lines or lines[0] != _DATA_HEADER:
         raise _bad_data(1, "header is not the expected one")
     seen: set[tuple[int, str, str, str]] = set()
-    by_variant: dict[tuple[str, int, str], float] = {}
-    defaults: dict[tuple[str, int], list[float]] = {}
+    by_variant: dict[tuple[str, str, int, str], float] = {}
+    defaults: dict[tuple[str, str, int], list[float]] = {}
     for number, fields in enumerate(csv.reader(lines[1:]), start=2):
         if len(fields) != 9:
             raise _bad_data(number, f"expected 9 fields, found {len(fields)}")
@@ -135,58 +155,65 @@ def _parse_table(text: str) -> _RadiusTable:
         z = int(z_text)
         if symbol != SYMBOLS[z - 1]:
             raise _bad_data(number, f"symbol {symbol!r} does not match z={z}")
-        if source not in ELEMENT_DATA_SOURCES:
-            raise _bad_data(number, f"unregistered source {source!r}")
+        rule = _RULES.get((quantity, source))
+        if rule is None:
+            raise _bad_data(
+                number, f"unregistered quantity {quantity!r} for source {source!r} (no rule)"
+            )
         if flag not in ("true", "false"):
             raise _bad_data(number, "is_default must be 'true' or 'false'")
         try:
             value = float(value_text)
         except ValueError:
             raise _bad_data(number, f"value {value_text!r} is not a number") from None
-        if not math.isfinite(value) or not _RADIUS_RANGE[0] <= value <= _RADIUS_RANGE[1]:
+        if not math.isfinite(value) or not rule.range_lo <= value <= rule.range_hi:
             raise _bad_data(
-                number, f"value {value_text!r} is outside {_RADIUS_RANGE[0]}-{_RADIUS_RANGE[1]}"
+                number,
+                f"value {value_text!r} is outside {rule.range_lo}-{rule.range_hi} "
+                f"for {quantity!r} in {source!r}",
             )
-        if unit != "angstrom":
-            raise _bad_data(number, f"unit {unit!r} is not 'angstrom'")
+        if unit != rule.unit:
+            raise _bad_data(number, f"unit {unit!r} is not {rule.unit!r} for {quantity!r}")
         if not locator.strip():
             raise _bad_data(number, "locator is empty")
         key = (z, quantity, source, variant)
         if key in seen:
             raise _bad_data(number, f"duplicate row for {key!r}")
         seen.add(key)
-        if quantity != _RADIUS_QUANTITY:
-            continue
-        by_variant[(source, z, variant)] = value
-        defaults.setdefault((source, z), [])
+        by_variant[(quantity, source, z, variant)] = value
+        defaults.setdefault((quantity, source, z), [])
         if flag == "true":
-            defaults[(source, z)].append(value)
-    for (source, z), values in defaults.items():
+            defaults[(quantity, source, z)].append(value)
+    for (quantity, source, z), values in defaults.items():
         if len(values) != 1:
             raise _bad_data(
-                0, f"source {source!r} z={z} has {len(values)} default rows, expected exactly 1"
+                0,
+                f"quantity {quantity!r} source {source!r} z={z} has {len(values)} default rows, "
+                "expected exactly 1",
             )
     for source in ELEMENT_DATA_SOURCES:
-        last = _SOURCE_LAST_Z.get(source)
-        if last is None:
-            raise _bad_data(0, f"source {source!r} is registered with no completeness range")
-        for z in range(1, last + 1):
-            if (source, z) not in defaults:
-                raise _bad_data(0, f"source {source!r} has no default {_RADIUS_QUANTITY} row for z={z}")
+        quantity = _SOURCE_QUANTITY.get(source)
+        if quantity is None or (quantity, source) not in _RULES:
+            raise _bad_data(0, f"source {source!r} is registered with no quantity rule")
+    for (quantity, source), rule in _RULES.items():
+        for z in range(1, rule.last_z + 1):
+            if (quantity, source, z) not in defaults:
+                raise _bad_data(
+                    0, f"quantity {quantity!r} source {source!r} has no default row for z={z}"
+                )
     return _RadiusTable(by_variant, {k: v[0] for k, v in defaults.items()})
 
 
 def _parse_element_data(text: str) -> dict[int, float]:
     """Validate the CSV text and return ``{z: default Cordero radius in angstrom}`` (Z 1-96)."""
     table = _parse_table(text)
-    return {
-        z: table.defaults[(_DEFAULT_SOURCE, z)] for z in range(1, _SOURCE_LAST_Z[_DEFAULT_SOURCE] + 1)
-    }
+    last = _RULES[(_RADIUS_QUANTITY, _DEFAULT_SOURCE)].last_z
+    return {z: table.defaults[(_RADIUS_QUANTITY, _DEFAULT_SOURCE, z)] for z in range(1, last + 1)}
 
 
 @functools.cache
 def _default_radii() -> _RadiusTable:
-    """Read, validate and cache the packaged covalent radii on first use."""
+    """Read, validate and cache the packaged element data on first use."""
     try:
         text = (resources.files("eta_chemkit.core") / "data" / "element_data.csv").read_text(
             encoding="utf-8"
@@ -224,7 +251,7 @@ def covalent_radius(
         )
     if variant is not None and not isinstance(variant, str):
         raise _missing(f"variant must be None or a str, not {type(variant).__name__}")
-    last = _SOURCE_LAST_Z[source]
+    last = _RULES[(_RADIUS_QUANTITY, source)].last_z
     name = SYMBOLS[z - 1]
     if z > last:
         raise _missing(
@@ -232,8 +259,8 @@ def covalent_radius(
         )
     table = _default_radii()
     if variant is None:
-        return table.defaults[(source, z)]
-    found = table.by_variant.get((source, z, variant)) if variant else None
+        return table.defaults[(_RADIUS_QUANTITY, source, z)]
+    found = table.by_variant.get((_RADIUS_QUANTITY, source, z, variant)) if variant else None
     if found is None:
         raise _missing(f"no covalent radius is held for {name} in {source} with variant {variant!r}")
     return found

@@ -10,7 +10,7 @@ intent: "Make the element-data loader check each row's range, unit and completen
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: elements
 parent: core
 hacf_touches: [src/eta_chemkit/core/elements.py, tests/test_element_data_quantities.py]
@@ -43,9 +43,9 @@ US16
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Failing tests (item 3) through the lane; record which fail.
-- [ ] Rules and parser (items 1-2).
-- [ ] `tests/test_core_elements.py`, `tests/test_bond_rules*.py`, the whole suite and the licence gate through the lane; ledger update (`elements`) and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
+- [x] Failing tests (item 3) through the lane; record which fail.
+- [x] Rules and parser (items 1-2).
+- [x] `tests/test_core_elements.py`, `tests/test_bond_rules*.py`, the whole suite and the licence gate through the lane; ledger update (`elements`) and `hypergraph_updater.py --from-diff`; write the proof with `hyper_spec.py proof`.
 
 **Operating notes.** Run every test through the host heavy-job lane (`hacf-host.py job run`). Write each proof item with `python3 .agents/scripts/hyper_spec.py proof`, never by hand: v0.3.1's close lint failed on hand-written proofs. Stage explicit paths only.
 
@@ -59,9 +59,9 @@ US16
 
 ## Proof contract
 
-- [ ] The new tests fail on the unchanged code (recorded); then `uv run pytest tests/test_element_data_quantities.py tests/test_core_elements.py tests/test_bond_rules.py -q`, the whole suite and the licence gate exit 0 through the lane.
-- [ ] A synthetic vdW row at 3.4 Å loads under the test rule, and a covalent row at 3.4 Å fails with `INVALID_ELEMENT_DATA`; the default-count and gap faults for a non-covalent quantity fail, with their keys named.
-- [ ] `git diff c42d96b -- tests/test_core_elements.py tests/test_bond_rules.py src/eta_chemkit/core/data/` is empty, and the covalent checksum test passes.
+- [x] The new tests fail on the unchanged code (recorded); then `uv run pytest tests/test_element_data_quantities.py tests/test_core_elements.py tests/test_bond_rules.py -q`, the whole suite and the licence gate exit 0 through the lane.
+- [x] A synthetic vdW row at 3.4 Å loads under the test rule, and a covalent row at 3.4 Å fails with `INVALID_ELEMENT_DATA`; the default-count and gap faults for a non-covalent quantity fail, with their keys named.
+- [x] `git diff c42d96b -- tests/test_core_elements.py tests/test_bond_rules.py src/eta_chemkit/core/data/` is empty, and the covalent checksum test passes.
 
 ## Source material
 
