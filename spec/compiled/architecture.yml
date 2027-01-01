@@ -1048,7 +1048,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/adapters/__init__.py
   - src/eta_chemkit/adapters/_backend.py
@@ -1057,30 +1057,28 @@ nodes:
   - tests/rdkit_check/test_rdkit_adapter.py
   description: >-
     Optional adapters between ChemicalAsset and other chemistry toolkits (release
-    0.6.0). __init__.py: OIN-SMILES deferred pending TJ's go; __all__ = [from_rdkit_mol,
-    from_smiles, to_rdkit_mol] behind a _LAZY map with module __getattr__/__dir__;
-    no third-party import. _backend.py: require(name) imports on demand; ImportError
-    -> MISSING_OPTIONAL_BACKEND 'not installed', other Exception -> 'import raised
-    <type>', from None, no path or text; BaseException propagates (R14b). rdkit_adapter.py:
-    argument checks then require; from_smiles parses (removeHs False, then RemoveHs
-    keeping mapped H, heavy atoms first), refuses dummies, isotopes, non single/double/triple/aromatic
-    bonds and stereo under embed_3d=False, AddHs, seeded single-thread ETKDGv3 (seed
-    0..2**31-1, default 61453) or a 2D depiction, shifts fragments 2..n rigidly along
-    +x 4.0 A past the previous extent (fragment_gap), then the R2 comparator (CIP
-    labels of FindPotentialStereo's specified elements, input tags against AssignStereochemistryFrom3D
-    on copies; mismatch EMBED_FAILED). from_rdkit_mol refuses no conformer, a missing
-    conf_id, unsanitized molecules, query atoms/bonds, enhanced stereo, substance
-    groups, H counts above H neighbours (R16), dummies, isotopes, other bond types,
-    non-3D conformers with stereo and tags disagreeing with the geometry (UNSUPPORTED_STRUCTURE);
-    it works on copies and never mutates the caller's molecule. Shared converter _convert:
-    Kekulizes a copy, formal_charges None when all 0, atom_map_ids None when all 0,
-    multiplicity from eta_chemkit_multiplicity or radical electrons + 1 with an adapter
-    parity check (INVALID_MULTIPLICITY), provenance per mission 5.4 with inherited
-    adapter keys stripped (R13). Every RDKit call is wrapped so only ChemKitError
-    escapes; rdBase.BlockLogs blocks RDKit logs per call. to_rdkit_mol still raises
-    'not yet built' (OPR.0.6.0.4). Tests: tests/test_adapters.py (suite part 3, no
-    rdkit); tests/rdkit_check/test_rdkit_adapter.py (live, check env only; a skip
-    in part 2).
+    0.6.0). __init__.py: OIN-SMILES deferred; __all__ = [from_rdkit_mol, from_smiles,
+    to_rdkit_mol] behind a _LAZY map with module __getattr__/__dir__; no third-party
+    import. _backend.py: require(name) imports on demand; ImportError -> MISSING_OPTIONAL_BACKEND,
+    other Exception -> 'import raised <type>', from None; BaseException propagates
+    (R14b). rdkit_adapter.py: argument checks then require. from_smiles parses (removeHs
+    False, RemoveHs keeping mapped H, heavy atoms first), refuses dummies, isotopes,
+    other bond types and stereo under embed_3d=False, AddHs, seeded single-thread
+    ETKDGv3 or a 2D depiction, shifts fragments 2..n along +x 4.0 A apart, then the
+    R2 stereo comparator (EMBED_FAILED). from_rdkit_mol refuses no conformer, a bad
+    conf_id, unsanitized, query, enhanced-stereo or substance-group molecules, implicit
+    H (R16), dummies, isotopes, other bond types, non-3D conformers with stereo, tags
+    disagreeing with geometry; works on copies. Shared converter: Kekulizes a copy,
+    formal_charges/atom_map_ids None when all 0, multiplicity from eta_chemkit_multiplicity
+    or radical electrons + 1 with a parity check, provenance per mission 5.4 with
+    inherited adapter keys stripped (R13). to_rdkit_mol: refuses formal_charges None
+    with charge != 0 (R3), orders other than 1/2/3 (R9), several atoms without bonds
+    (R20); atoms in order with SetNoImplicit, formal charges and map numbers, one
+    conformer (2D only for 2d_depiction), sanitize with SANITIZE_ALL minus SETAROMATICITY
+    and FINDRADICALS (_sanitize_ops: Kekule kept, no aromatic flags, no radical electrons),
+    stereo from 3D unless a depiction (R12), the four eta_chemkit_* properties. Only
+    ChemKitError escapes; RDKit logs blocked per call. Tests: tests/test_adapters.py
+    (part 3, no rdkit); tests/rdkit_check/test_rdkit_adapter.py (live, check env).
   inputs:
   - data_type: SMILES strings, rdkit.Chem.Mol objects and call arguments
     external: python_caller
@@ -1089,8 +1087,8 @@ nodes:
   - data_type: rdkit package imported on demand from the caller environment
     external: rdkit
   outputs:
-  - data_type: ChemicalAsset from from_smiles and from_rdkit_mol (rdkit.Chem.Mol from
-      to_rdkit_mol in OPR.0.6.0.4); ChemKitError with MISSING_OPTIONAL_BACKEND, INVALID_ADAPTER_INPUT,
+  - data_type: ChemicalAsset from from_smiles and from_rdkit_mol; a new rdkit.Chem.Mol
+      from to_rdkit_mol; ChemKitError with MISSING_OPTIONAL_BACKEND, INVALID_ADAPTER_INPUT,
       INVALID_SMILES, EMBED_FAILED, UNSUPPORTED_STRUCTURE, INVALID_MULTIPLICITY or
       an asset validator code passed through
     external: python_caller
@@ -1103,6 +1101,6 @@ nodes:
   provenance:
     last_slice: OPR.0.6.0.4
   review:
-    reviewed_at: '2027-01-01T09:15:46+00:00'
-    reviewed_by: audit:OPR.0.6.0.3
+    reviewed_at: '2027-01-01T09:35:50+00:00'
+    reviewed_by: audit:OPR.0.6.0.4
     summary: patched description, outputs

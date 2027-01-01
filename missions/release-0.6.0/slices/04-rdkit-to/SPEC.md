@@ -2,7 +2,7 @@
 id: OPR.0.6.0.4
 slice: 04-rdkit-to
 mission: release-0.6.0
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Build to_rdkit_mol with formal charges per R3, the asset's Kekule bonds
 depends_on: [OPR.0.6.0.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: adapters
 parent: eta_chemkit
 hacf_touches: ["src/eta_chemkit/adapters/*.py", tests/test_adapters.py, tests/rdkit_check/test_rdkit_adapter.py]
