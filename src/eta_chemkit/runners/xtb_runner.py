@@ -72,6 +72,7 @@ _FAILED = re.compile(
     r"\*\*\* FAILED TO CONVERGE GEOMETRY OPTIMIZATION IN\s+\d+\s+ITERATIONS \*\*\*"
 )
 _ENERGY = re.compile(r"TOTAL ENERGY\s+(-?\d+\.\d+)\s+Eh")
+_ENERGY_MARK = "TOTAL ENERGY"
 _NO_SIGNAL = (
     "xtb's documentation names no positive success signal for the {task!r} task, so ChemKit "
     "does not run it (only 'opt' is supported)"
@@ -83,7 +84,12 @@ def _invalid(message: str) -> ChemKitError:
 
 
 class XtbRunner(RunnerContract):
-    """Run ``xtb --opt`` in a scratch directory; see the module docstring for the table."""
+    """Run ``xtb --opt`` in a scratch directory; see the module docstring for the table.
+
+    Per-instance state: the asset's charge and multiplicity are kept on the instance between
+    ``_write_job`` and ``_argv`` (the contract's ``_argv`` gets no asset). Sequential reuse of one
+    instance, with different assets, is safe; one instance must not run from two threads at once.
+    """
 
     _engine = "xtb"
     _supported_tasks = ("opt",)
@@ -151,8 +157,10 @@ class XtbRunner(RunnerContract):
     def _parse(self, scratch: Path, task: str, exit_code: int, stdout_text: str) -> Outcome:
         converged = _CONVERGED.search(stdout_text) is not None
         failed = _FAILED.search(stdout_text) is not None or (scratch / "NOT_CONVERGED").exists()
-        energies = _ENERGY.findall(stdout_text)
-        energy = float(energies[-1]) if energies else None
+        # The LAST line holding the marker must parse; an earlier good row is never a fallback.
+        rows = [line for line in stdout_text.splitlines() if _ENERGY_MARK in line]
+        match = _ENERGY.search(rows[-1]) if rows else None
+        energy = float(match.group(1)) if match else None
         if failed and converged:  # contradictory final state: trust neither
             return Outcome(success=False, missing="a consistent final state (converged and failed)")
         if failed:

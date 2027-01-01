@@ -76,6 +76,19 @@ def test_exit_zero_without_signal_or_value_is_unparseable(tmp_path, case):
     assert _codes(rec) == [ErrorCode.ENGINE_OUTPUT_UNPARSEABLE]
 
 
+def test_malformed_last_energy_row_is_not_replaced_by_an_earlier_row(tmp_path):
+    bad = fe.fake_body(
+        None,
+        stdout=fe.XTB_CONVERGED + "\n" + fe.xtb_energy_box() + "| TOTAL ENERGY  -9.9x Eh |\n",
+        files={"xtbopt.xyz": fe.write_xyz(WATER)},
+        probe=fe.XTB_BANNER,
+    )
+    rec = _xtb(tmp_path, bad).run(WATER, "opt")
+    assert rec.status == "RUNTIME_ERROR"
+    assert _codes(rec) == [ErrorCode.ENGINE_OUTPUT_UNPARSEABLE]
+    assert rec.energy_hartree is None
+
+
 def test_contradictory_final_state_is_unparseable(tmp_path):
     rec = _opt(tmp_path, "both")
     assert rec.status == "RUNTIME_ERROR"
