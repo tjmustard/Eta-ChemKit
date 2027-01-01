@@ -12,6 +12,7 @@
 
 - proof/01-qa.md - qa PASS: full suite exit 0, 1384 passed 7 skipped in 46.6 s through the grant; licence gate exit 0; collapsed 10^4 case 0.80 s, 32.4 MB
 - proof/02-guard.md - guard CLEAR: split suite parts 1+2 exit 0 (25.3 s, 16.4 s), licence gate exit 0; INVALID_ATOM_MAP now reported
+- proof/03-qa.md - qa PASS: split suite 604+782 passed exit 0, licence gate exit 0, INVALID_ATOM_MAP reported
 
 ## Residue / caveats
 
