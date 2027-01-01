@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: 30 runner tests + parts 1-3 + licence gate exit 0; opt-only per R3
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
