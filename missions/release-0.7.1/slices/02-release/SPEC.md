@@ -51,21 +51,21 @@ each under 60 s and 300 MB; any over 50 s is reported before it is repeated; a k
 retried (host queue, tell the lead). **H1** is the one host-queue job. File copies, `git`, `cmp`,
 `sha256sum` and `grep` are not lane jobs. The whole suite never runs at once.
 
-- [ ] Items 1-5 (version, pins, documents).
-- [ ] Scratch `A2` = `git archive HEAD` (slice 01's commit in it) + this slice's working `src/eta_chemkit/__init__.py`, `tests/test_core_asset.py`, `tests/test_lazy_exports.py` (sha256 recorded).
-- [ ] **H1** (host queue, `hacf-host.py job run --job chemkit-opr-0-7-1-2-reinstall-floor -- bash <scratch>/release-setup.sh`), each step under `/usr/bin/time -v`: in the repo, `uv sync --offline --reinstall-package eta-chemkit` (the planned reinstall after the bump); in `A2`, slice 01's floor recipe unchanged (lowest-direct lock, export, venv, hashed install, editable install, the licence gate in that env). Record each step's figures and the resolved versions (a version unlike slice 01's is a stop).
-- [ ] **L1** locked part 1: `uv run pytest -q tests/test_geom_transforms.py tests/test_geom_graph.py tests/test_zmatrix_ring_scan.py`
-- [ ] **L2** locked part 2: `uv run pytest -q tests/test_bond_rules.py tests/test_bond_rules_tsopt.py tests/test_core_asset.py tests/test_core_elements.py tests/test_element_data_quantities.py tests/test_formal_charges.py tests/test_graph_key.py tests/test_isomorphism.py tests/test_lazy_exports.py tests/test_licence_gate.py tests/test_preflight_valence.py tests/test_preflight_validator.py tests/test_scan_fixtures.py tests/test_topology_diff.py tests/test_topology_stereo.py tests/rdkit_check`
-- [ ] **L3** locked part 3: `uv run pytest -q tests/test_records.py tests/test_runner_contract.py tests/test_runners.py tests/test_adapters.py tests/test_api_reference.py`
-- [ ] **L4** locked part 4: `uv run pytest -q tests/test_cli.py`
-- [ ] **L5-L8** floor parts 1-4: the same file lists, `<A2 floor python> -m pytest -q ...`, cwd `A2`.
-- [ ] **L9** `uv run python -I tools/licence_gate.py`
-- [ ] **L10** `uv run python -I tools/gen_api_reference.py --check`
-- [ ] **L11** `uv run ruff format --check src tests tools`
-- [ ] **L12** `uv run ruff check src tests tools`
-- [ ] **L13** `uv build` (first run = its measurement under the kill)
-- [ ] **L14** `uv run python -I tools/licence_gate.py --wheel dist/eta_chemkit-0.7.1-py3-none-any.whl`
-- [ ] Item 6's `git diff` checks. Stage explicit paths only (never `dist/`); `hypergraph_updater.py --from-diff`; proof with `hyper_spec.py proof`, each job's command, counts, wall, max RSS and exit.
+- [x] Items 1-5 (version, pins, documents).
+- [x] Scratch `A2` = `git archive HEAD` (slice 01's commit in it) + this slice's working `src/eta_chemkit/__init__.py`, `tests/test_core_asset.py`, `tests/test_lazy_exports.py` (sha256 recorded).
+- [x] **H1** (host queue, `hacf-host.py job run --job chemkit-opr-0-7-1-2-reinstall-floor -- bash <scratch>/release-setup.sh`), each step under `/usr/bin/time -v`: in the repo, `uv sync --offline --reinstall-package eta-chemkit` (the planned reinstall after the bump); in `A2`, slice 01's floor recipe unchanged (lowest-direct lock, export, venv, hashed install, editable install, the licence gate in that env). Record each step's figures and the resolved versions (a version unlike slice 01's is a stop).
+- [x] **L1** locked part 1: `uv run pytest -q tests/test_geom_transforms.py tests/test_geom_graph.py tests/test_zmatrix_ring_scan.py`
+- [x] **L2** locked part 2: `uv run pytest -q tests/test_bond_rules.py tests/test_bond_rules_tsopt.py tests/test_core_asset.py tests/test_core_elements.py tests/test_element_data_quantities.py tests/test_formal_charges.py tests/test_graph_key.py tests/test_isomorphism.py tests/test_lazy_exports.py tests/test_licence_gate.py tests/test_preflight_valence.py tests/test_preflight_validator.py tests/test_scan_fixtures.py tests/test_topology_diff.py tests/test_topology_stereo.py tests/rdkit_check`
+- [x] **L3** locked part 3: `uv run pytest -q tests/test_records.py tests/test_runner_contract.py tests/test_runners.py tests/test_adapters.py tests/test_api_reference.py`
+- [x] **L4** locked part 4: `uv run pytest -q tests/test_cli.py`
+- [x] **L5-L8** floor parts 1-4: the same file lists, `<A2 floor python> -m pytest -q ...`, cwd `A2`.
+- [x] **L9** `uv run python -I tools/licence_gate.py`
+- [x] **L10** `uv run python -I tools/gen_api_reference.py --check`
+- [x] **L11** `uv run ruff format --check src tests tools`
+- [x] **L12** `uv run ruff check src tests tools`
+- [x] **L13** `uv build` (first run = its measurement under the kill)
+- [x] **L14** `uv run python -I tools/licence_gate.py --wheel dist/eta_chemkit-0.7.1-py3-none-any.whl`
+- [x] Item 6's `git diff` checks. Stage explicit paths only (never `dist/`); `hypergraph_updater.py --from-diff`; proof with `hyper_spec.py proof`, each job's command, counts, wall, max RSS and exit.
 
 ## 4. The Negative Space (Constraints)
 
