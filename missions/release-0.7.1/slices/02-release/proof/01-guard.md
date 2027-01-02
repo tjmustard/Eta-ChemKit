@@ -17,7 +17,7 @@ money_evidence: L1-L8 exit 0, floor pass and skip counts equal locked (604+1s, 1
 
 ## Guard: OPR.0.7.1.2 (release v0.7.1, slice 02-release)
 
-Start de67f8d; Base 9ac7b16. One host-queue job, `chemkit-opr-0-7-1-2-gate` (script `~/.hacf/eta-chemkit-hacf/loops/opr-0-7-1-2/b1-gate.sh`, its text below), each step under `timeout -s KILL` and `/usr/bin/time -v`, stopping at the first failure. Submitted once; it waited in the host queue, then ran to the end (exit 0).
+Start de67f8d; Base 9ac7b16. One host-queue job, `chemkit-opr-0-7-1-2-gate` (script `<loop dir>/b1-gate.sh`, its text below), each step under `timeout -s KILL` and `/usr/bin/time -v`, stopping at the first failure. Submitted once; it waited in the host queue, then ran to the end (exit 0).
 
 | Step | Command | Result | Wall | Max RSS | Exit |
 |---|---|---|---|---|---|
@@ -62,7 +62,7 @@ Start de67f8d; Base 9ac7b16. One host-queue job, `chemkit-opr-0-7-1-2-gate` (scr
 ```
 #!/usr/bin/env bash
 set -u
-. /home/tjmustard/.hacf/eta-chemkit-hacf/loops/opr-0-7-1-2/lib.sh
+. <loop dir>/lib.sh
 BATCH=b1; LOG=$D/b1.log; : > "$LOG"
 cd "$R" || exit 1
 S=missions/release-0.7.1/slices/02-release
