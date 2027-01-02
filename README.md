@@ -20,7 +20,8 @@
 - a pre-flight validator that reports physical and chemical faults before an engine run, a three-tier topology diff that tells a harmless relabelling from a real change, and an exact graph key, all in pure Python and numpy (v0.4.0);
 - one frozen, JSONL-serialisable `CalculationRecord` for every engine run, and a runner contract that drives externally installed engines in an isolated scratch directory and process group with a hard timeout, failing closed: xTB geometry optimisation and PySCF single-point energies ship, MACE and UMA are deferred (v0.5.0);
 - optional RDKit adapters between a SMILES string or an RDKit molecule and the structure, with a seeded, recorded 3D embedding, per-atom formal charges and the `ck-record/2` schema that carries them; the OIN-SMILES adapter is deferred (v0.6.0);
-- `eta-chem`, a deterministic command line over the same API (`validate`, `diff`, `align`, `scan dihedral`, `zmat convert`, `run`) whose `--json` output parses as ChemKit models and whose exit status names the model, and an agent skill with a generated API reference (v0.7.0).
+- `eta-chem`, a deterministic command line over the same API (`validate`, `diff`, `align`, `scan dihedral`, `zmat convert`, `run`) whose `--json` output parses as ChemKit models and whose exit status names the model, and an agent skill with a generated API reference (v0.7.0);
+- a `bool` in a calculation record's `settings` is written and read back as a `bool` on every supported Pydantic, not as a float (v0.7.1).
 <!-- /hacf:pitch -->
 
 ---
@@ -549,6 +550,13 @@ by hand.
 three-command check for a Mac is in the CHANGELOG (`[0.7.0]`) and the Living Master Plan. Windows is not
 supported.
 
+### Settings keep their type (v0.7.1)
+
+A `bool` in `CalculationRecord.settings` is written as `true` or `false` on every supported Pydantic.
+On Pydantic releases below 2.6.0 it had been written as `1.0` or `0.0` and read back as a float. The
+fix is a field serialiser in `logging/records.py`; the annotation and validation are unchanged, and the
+`pydantic>=2.6` floor is not raised. Lines already written keep their float and are not migrated.
+
 ## Get Started
 
 ### 1. Prerequisites
@@ -627,6 +635,7 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 - v0.5.0: Calculation Logging & External Runner Contract (xtb `opt` and PySCF `energy`; MACE and UMA deferred)
 - v0.6.0: Optional Standalone Adapters (the RDKit adapter and `formal_charges`; OIN-SMILES deferred)
 - v0.7.0: Deterministic CLI & Agent CodeMode Skill (`run` covers xtb `opt` and PySCF `energy`; MACE, UMA and PySCF `opt` wait for v0.8.0)
+- v0.7.1: Point release: `bool` in `settings` keeps its type on the Pydantic floor (the v0.7.0 known issue, fixed)
 
 ### Planned
 - v0.8.0: Runner update (PySCF `opt` through geomeTRIC, MACE and UMA through ASE in the user's environment, the van der Waals clash check with Alvarez 2013 radii)

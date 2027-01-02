@@ -13,11 +13,17 @@ Agents read this file first to see where to pick up, and update it after each ta
 - [x] Mission `release-0.3.0` (v0.3.0 Z-matrix and ring scan engine): all five slices audited PASS
   (OPR.0.3.0.1-5), documented. `replans: 1` (e85dc6a), `stories: STORY-0001`. Merge and ship are
   open (TJ's call).
-- [ ] Next: no milestone is started. Open: element masses and van der Waals radii (OPEN-2, TJ's
+- [x] Mission `release-0.7.1` (v0.7.1 point release: the `bool` in `settings` keeps its type on the
+  Pydantic floor): both slices audited PASS, documented. `replans: 0`, `stories: none`. The current
+  release is v0.7.1; v0.8.0 (the runner update) is next and not started. This file was not kept
+  current for v0.4.0 to v0.7.0; `docs/Living_Master_Plan.md` is the record for those.
+- [ ] Next: v0.8.0 is not started. Open: element masses and van der Waals radii (OPEN-2, TJ's
   licence decision); a faster fewest-cut search for very large ring blocks (a later release).
 
 ## Session State
-- Branch `feature/v0.3.0-zmatrix-ring-scan`, base `a98a1c4` (the plan commit on `main`). Feature
+- Branch `feature/v0.7.1-floor-fix`, cut from `9ac7b16` (v0.7.0). Nothing is pushed or tagged; the
+  lead tags and pushes after its release gate, on TJ's word.
+- Older branch history, for reference: `feature/v0.3.0-zmatrix-ring-scan`, base `a98a1c4` (the plan commit on `main`). Feature
   commits run `a98a1c4..HEAD`, one per slice with audit closes, then the docs commit. Nothing is
   pushed or tagged (`origin` is public; push only on TJ's word).
 - `CHANGELOG.md` has `## [0.3.0] - 2026-12-31` and an empty `[Unreleased]`. The release section
