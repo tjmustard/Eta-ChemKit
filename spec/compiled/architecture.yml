@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: eta_chemkit
   dimension: System
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - README.md
@@ -31,7 +31,7 @@ nodes:
     import eta_chemkit loads no numpy, pydantic or subpackage. pyproject.toml: hatchling,
     version from __init__.py, Python >=3.12, deps pydantic>=2.6, numpy>=2.4.1, script
     eta-chem (cli.main:main), extra cli = typer>=0.35.0 (oin, rdkit empty), dev group
-    pytest, eta-chemkit[cli], ruff==0.17.8, [tool.ruff] (R4; 10 per-file ignores),
+    pytest>=8, eta-chemkit[cli], ruff==0.17.8, [tool.ruff] (R4; 10 per-file ignores),
     and [tool.eta-chemkit.licence-gate]: allowed (MIT, BSD-2-Clause, BSD-3-Clause,
     Apache-2.0), deny (ase), licence maps, admits (typing-extensions PSF-2.0; shellingham
     ISC; numpy 0BSD/Zlib/CC0-1.0), lock-only (colorama 0.4.6), build-time (pathspec
@@ -80,8 +80,8 @@ nodes:
   provenance:
     last_slice: OPR.0.7.1.1
   review:
-    reviewed_at: '2027-01-01T13:35:10+00:00'
-    reviewed_by: audit:OPR.0.7.0.10
+    reviewed_at: '2027-01-02T03:36:45+00:00'
+    reviewed_by: audit:OPR.0.7.1.1
     summary: patched description
 - id: core
   dimension: Module
@@ -927,36 +927,37 @@ nodes:
     summary: reviewed; nothing patched
 - id: logging
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - src/eta_chemkit/logging/*.py
   - tests/test_records.py
   - src/eta_chemkit/logging/records.py
   description: >-
-    Calculation records and their strict JSONL log (OPR.0.5.0.1; mission release-0.5.0
-    R1, R13, 5.5; ck-record/2 slice OPR.0.6.0.2). Package eta_chemkit.logging, not
-    the stdlib logging: absolute imports only, never imports runners; importing it
-    loads validators and geom. logging/__init__.py: __all__ = [CalculationRecord,
-    STATUSES, append_jsonl, read_jsonl]. logging/records.py: STATUSES (CONVERGED,
-    SCF_FAILED, MAX_STEPS, TIMEOUT, MISSING_OPTIONAL_BACKEND, RUNTIME_ERROR, PREFLIGHT_FAILED);
-    RECORD_SCHEMA ck-record/1 (default), RECORD_SCHEMAS (ck-record/1, ck-record/2);
-    _RUNNER_OUTCOME_CODES and _ALLOWED_ERROR_CODES (R1 status-to-codes table; PREFLIGHT_FAILED
-    takes any registered code but the seven runner-outcome codes). CalculationRecord:
-    FrozenModel with mission 5.5 fields, record_schema Literal[ck-record/1, ck-record/2].
-    Its after-validator derives the schema (ck-record/2 iff input_asset or output_asset
-    has formal_charges not None, zeros included): left out, record_schema takes it;
-    stated and different, ValueError. It then raises ValueError for R1 violations,
-    CONVERGED without energy_hartree or with an ERROR, non-CONVERGED without an ERROR,
-    opt+CONVERGED without output_asset, output_asset outside opt or with other symbols/order,
-    topology_diff without output_asset, n_imag_freqs outside hess, errors not ordered
-    ERROR, WARNING, INFO. append_jsonl(record, path): CalculationRecord only (else
-    INVALID_RECORD), O_WRONLY|O_APPEND|O_CREAT 0o644, flock LOCK_EX, one os.write
-    looping on short writes, no fsync; OSError -> IO_ERROR naming the basename. read_jsonl(path):
-    strict, tuple in file order, () for an empty file; accepts both schemas, refuses
-    any other before validation; malformed JSON, non-UTF-8, non-object, unknown schema,
-    validation failure (message names the line's schema), empty or torn final line
-    -> INVALID_RECORD naming the 1-based line; OSError -> IO_ERROR. Tests: tests/test_records.py
-    (71 tests); ck-record/2 cases in tests/test_formal_charges.py (node asset).
+    Calculation records and their strict JSONL log (OPR.0.5.0.1, OPR.0.6.0.2, OPR.0.7.1.1).
+    Package eta_chemkit.logging (not stdlib): absolute imports only, never imports
+    runners; importing it loads validators and geom. logging/__init__.py: __all__
+    = [CalculationRecord, STATUSES, append_jsonl, read_jsonl]. logging/records.py:
+    STATUSES (CONVERGED, SCF_FAILED, MAX_STEPS, TIMEOUT, MISSING_OPTIONAL_BACKEND,
+    RUNTIME_ERROR, PREFLIGHT_FAILED); RECORD_SCHEMA ck-record/1 (default), RECORD_SCHEMAS
+    (ck-record/1, ck-record/2); _RUNNER_OUTCOME_CODES and _ALLOWED_ERROR_CODES (R1
+    status-to-codes; PREFLIGHT_FAILED takes any registered code but the 7 runner-outcome
+    codes). CalculationRecord: FrozenModel with mission 5.5 fields, record_schema
+    Literal[ck-record/1, ck-record/2]. Its after-validator derives the schema (ck-record/2
+    iff an input or output asset has formal_charges not None, zeros included): left
+    out, record_schema takes it; stated and different, ValueError. It then raises
+    ValueError for R1 violations, CONVERGED without energy_hartree or with an ERROR,
+    non-CONVERGED without an ERROR, opt+CONVERGED without output_asset, output_asset
+    outside opt or with other symbols/order, topology_diff without output_asset, n_imag_freqs
+    outside hess, errors not ordered ERROR, WARNING, INFO. settings dump by runtime
+    type (private field_serializer _settings_by_runtime_type -> dict[str, Any]). append_jsonl(record,
+    path): CalculationRecord only (else INVALID_RECORD), O_WRONLY|O_APPEND|O_CREAT
+    0o644, flock LOCK_EX, os.write looped on short writes, no fsync; OSError -> IO_ERROR
+    naming the basename. read_jsonl(path): strict, tuple in file order, () if empty;
+    accepts both schemas, refuses any other before validation; malformed JSON, non-UTF-8,
+    non-object, unknown schema, validation failure (message names its schema), empty
+    or torn final line -> INVALID_RECORD naming the 1-based line; OSError -> IO_ERROR.
+    Tests: tests/test_records.py (84); ck-record/2 cases in test_formal_charges.py
+    (node asset).
   inputs:
   - data_type: ChemicalAsset, ErrorCode/ERROR_CODES/ErrorPayload/ChemKitError and
       FrozenModel/FrozenMap from core
@@ -980,12 +981,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.1.1
   review:
-    reviewed_at: '2027-01-01T13:35:10+00:00'
-    reviewed_by: audit:OPR.0.7.0.10
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-02T03:36:45+00:00'
+    reviewed_by: audit:OPR.0.7.1.1
+    summary: patched description
 - id: runners
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/runners/__init__.py
   - src/eta_chemkit/runners/contract.py
@@ -1052,8 +1053,8 @@ nodes:
   provenance:
     last_slice: OPR.0.7.1.1
   review:
-    reviewed_at: '2027-01-01T13:35:10+00:00'
-    reviewed_by: audit:OPR.0.7.0.10
+    reviewed_at: '2027-01-02T03:36:45+00:00'
+    reviewed_by: audit:OPR.0.7.1.1
     summary: reviewed; nothing patched
 - id: adapters
   dimension: Module
@@ -1115,7 +1116,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: cli
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - src/eta_chemkit/cli/**
   - tests/test_cli.py
@@ -1173,12 +1174,12 @@ nodes:
   provenance:
     last_slice: OPR.0.7.1.1
   review:
-    reviewed_at: '2027-01-01T13:35:10+00:00'
-    reviewed_by: audit:OPR.0.7.0.10
+    reviewed_at: '2027-01-02T03:36:45+00:00'
+    reviewed_by: audit:OPR.0.7.1.1
     summary: reviewed; nothing patched
 - id: agent_skill
   dimension: Module
-  status: needs_review
+  status: clean
   files:
   - tools/gen_api_reference.py
   - tests/test_api_reference.py
@@ -1217,6 +1218,6 @@ nodes:
   provenance:
     last_slice: OPR.0.7.1.1
   review:
-    reviewed_at: '2027-01-01T13:35:10+00:00'
-    reviewed_by: audit:OPR.0.7.0.10
+    reviewed_at: '2027-01-02T03:36:45+00:00'
+    reviewed_by: audit:OPR.0.7.1.1
     summary: reviewed; nothing patched

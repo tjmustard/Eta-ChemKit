@@ -2,7 +2,7 @@
 id: OPR.0.7.1.1
 slice: 01-settings-bool
 mission: release-0.7.1
-status: active
+status: done
 stage: wip
 verified: "2027-01-01 against scaffold (hyper_scope slice create)"
 created: "2027-01-01"
@@ -10,7 +10,7 @@ intent: "Make a bool, int, float and str in CalculationRecord.settings keep thei
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: logging
 parent: null
 hacf_touches: [src/eta_chemkit/logging/records.py, tests/test_records.py, pyproject.toml, uv.lock]
