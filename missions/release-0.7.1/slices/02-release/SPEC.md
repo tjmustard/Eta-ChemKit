@@ -10,7 +10,7 @@ intent: "Release v0.7.1: set __version__ and its two pins, document the fix in t
 depends_on: [OPR.0.7.1.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: eta_chemkit
 parent: null
 hacf_touches: [src/eta_chemkit/__init__.py, tests/test_core_asset.py, tests/test_lazy_exports.py, README.md, CHANGELOG.md, docs/Living_Master_Plan.md, docs/ROADMAP.md]

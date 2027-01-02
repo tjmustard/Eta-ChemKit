@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-guard.md - guard CLEAR: L1-L8 exit 0, floor pass and skip counts equal locked (604+1s, 1059+7s, 308, 432); L9-L14 exit 0; wheel Requires-Dist unchanged
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

@@ -16,6 +16,29 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 
+## [0.7.1] - 2027-01-02
+
+### Fixed
+- **A `bool` in `CalculationRecord.settings` is written as `true`/`false` on every supported Pydantic.**
+  On Pydantic releases below the one that fixed union serialisation (2.6.0 measured), a `bool` was
+  written as `1.0`/`0.0` and read back as a float; this had been so since v0.5.0 and was the v0.7.0
+  known issue. Lines the bug already wrote keep a float, which still compares `==` to the bool (and
+  hashes equal); they are not migrated. The fix is a field serialiser in `logging/records.py`; the
+  annotation, validation and the locked-environment bytes are unchanged, and the direct
+  `pydantic>=2.6` floor is not raised.
+
+### Changed
+- Dev dependency `pytest>=8` (development only; nothing in the wheel's requirements moves).
+
+### Notes
+- **Rulings (lead rulings under TJ's standing rule, defaults taken; not TJ's answers):** Q-A = A
+  (serialiser in `records.py`, floor stays), Q-B = A (dev `pytest>=8`), Q-C = B (`read_xyz` quoting the
+  offending line) and Q-D = B (the pre-help placeholder message) both deferred to a later release.
+
+### Data licence
+`python3 .agents/scripts/hyper_data.py release-lines` prints no line for this release: no data file
+changed since v0.7.0 (`git diff --stat v0.7.0 -- src/eta_chemkit/core/data/ SOURCES.yml` is empty).
+
 ## [0.7.0] - 2027-01-01
 
 ### Added

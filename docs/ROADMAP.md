@@ -11,10 +11,10 @@
 - v0.5.0: Calculation Logging & External Runner Contract (xtb `opt` and PySCF `energy`; MACE and UMA are deferred)
 - v0.6.0: Optional Standalone Adapters (the RDKit adapter and `formal_charges`; OIN-SMILES is deferred, on hold)
 - v0.7.0: Deterministic CLI & Agent CodeMode Skill (`eta-chem` behind the `[cli]` extra; `run` covers xtb `opt` and PySCF `energy`; macOS unverified)
+- v0.7.1: Point release: `bool` in `settings` keeps its type on the Pydantic floor (the v0.7.0 known issue, fixed)
 
 ## Planned
 
-- v0.7.1: Point release: fix the pydantic-floor bool round trip in `settings` (the v0.7.0 known issue)
 - v0.8.0: Runner update (PySCF `opt` through geomeTRIC, MACE and UMA through ASE, the van der Waals clash check with Alvarez 2013 radii)
 - v0.9.0: Verification Harness & Ecosystem Integration Plan
 - v0.9.1: Eta-RxnCat Audit & Migration

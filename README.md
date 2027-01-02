@@ -545,7 +545,7 @@ generated from the live API and the command spec by `tools/gen_api_reference.py`
 either drifts; regenerate with `uv run python -I tools/gen_api_reference.py` and never edit the file
 by hand.
 
-**Tested on** Linux: the suite on Python 3.12, and the generated reference check and its test on Python 3.12, 3.13 and 3.14, in the locked environment and in a lowest-direct floor environment, where one known test fails: on pydantic 2.6.0 a `bool` in `CalculationRecord.settings` reads back as a float (the locked environment is fine; upgrade pydantic; the fix is planned for v0.7.1). **macOS is unverified**; the
+**Tested on** Linux: as of v0.7.1 the suite on Python 3.12, in the locked environment and in a lowest-direct floor environment, with no known failure. The generated reference check and its test on Python 3.13 and 3.14 were last run for v0.7.0. **macOS is unverified**; the
 three-command check for a Mac is in the CHANGELOG (`[0.7.0]`) and the Living Master Plan. Windows is not
 supported.
 
