@@ -14,5 +14,5 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.0.7.1.1 | 01-settings-bool | audited |  | 2027-01-02T03:36:46+00:00 audited |
-| OPR.0.7.1.2 | 02-release | executed | OPR.0.7.1.1 | 2027-01-02T05:20:15+00:00 executed |
+| OPR.0.7.1.2 | 02-release | audited | OPR.0.7.1.1 | 2027-01-02T05:30:36+00:00 audited |
 <!-- END HACF GENERATED: slice-table -->
